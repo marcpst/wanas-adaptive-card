@@ -1,4 +1,4 @@
-/* WANAS Adaptive Card 3.8.9
+/* WANAS Adaptive Card 3.8.10
  * Independent Lovelace card for WANAS 355V XF, built from scratch for Home Assistant 2026.12.2.
  * Theme tokens only, native HA components with HTML fallbacks, mock-only tests.
  * No imports, no network, no direct Modbus, no automatic device writes.
@@ -7,7 +7,7 @@
 (function () {
   "use strict";
 
-  const VERSION = "3.8.9";
+  const VERSION = "3.8.10";
   const SCHEMA_VERSION = 4;
   const CARD_TYPE = "wanas-adaptive-v3-card";
   const EDITOR_TYPE = "wanas-adaptive-v3-card-editor";
@@ -2330,12 +2330,15 @@
     .wa3-diag-panel { min-width: 0; padding: calc(13px * var(--halcyon-pad, 1)) calc(10px * var(--halcyon-pad, 1)) calc(11px * var(--halcyon-pad, 1)); border: 0; border-radius: 0 0 var(--wa3-diag-radius) var(--wa3-diag-radius); background: var(--wa3-diag-bg); color: var(--wa3-diag-muted); font-family: var(--wa3-font-body); font-size: var(--wa3-fs-12); line-height: 1.45; overflow: hidden; }
     .wa3-diag-group { min-width: 0; }
     .wa3-diag-group + .wa3-diag-group { margin-top: calc(11px * var(--halcyon-gap, 1)); padding-top: calc(10px * var(--halcyon-gap, 1)); border-top: 1px solid var(--wa3-diag-rule); }
-    .wa3-diag-group-title { margin: 0 0 5px; padding: 0 calc(6px * var(--halcyon-pad, 1)); color: var(--wa3-diag-muted); font-family: var(--halcyon-label-font, var(--wa3-font-body)); font-size: var(--wa3-fs-10); font-weight: calc(600 + var(--halcyon-weight-shift, 0)); line-height: var(--wa3-lh-condensed); letter-spacing: var(--halcyon-label-spacing, normal); text-transform: var(--halcyon-label-case, none); overflow-wrap: anywhere; }
-    .wa3-diag-rows { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-    .wa3-diag-row { display: grid; grid-template-columns: minmax(0, 44fr) minmax(0, 56fr); align-items: baseline; gap: 10px; width: 100%; min-width: 0; margin: 0; padding: calc(4px * var(--halcyon-pad, 1)) calc(6px * var(--halcyon-pad, 1)); border: 0; border-radius: var(--wa3-diag-radius-sm); background: transparent; color: var(--wa3-diag-muted); font: inherit; line-height: inherit; text-align: left; }
-    .wa3-diag-key { min-width: 0; color: var(--wa3-diag-muted); font-family: var(--halcyon-label-font, var(--wa3-font-body)); font-size: var(--wa3-fs-10); font-weight: calc(var(--wa3-fw-medium) + var(--halcyon-weight-shift, 0)); line-height: 1.45; letter-spacing: var(--halcyon-label-spacing, normal); text-transform: var(--halcyon-label-case, none); overflow-wrap: anywhere; }
-    .wa3-diag-value { min-width: 0; color: var(--wa3-diag-value); font-family: var(--halcyon-num-font, var(--wa3-font-body)); font-size: var(--wa3-fs-12); font-weight: var(--halcyon-num-weight, var(--wa3-fw-bold)); font-variant-numeric: tabular-nums; line-height: 1.45; letter-spacing: var(--halcyon-num-spacing, normal); overflow-wrap: anywhere; white-space: normal; }
+    .wa3-diag-group-title { margin: 0 0 6px; padding: 0 calc(6px * var(--halcyon-pad, 1)); color: var(--wa3-diag-strong); font-family: var(--halcyon-label-font, var(--wa3-font-body)); font-size: var(--wa3-fs-10); font-weight: calc(600 + var(--halcyon-weight-shift, 0)); line-height: var(--wa3-lh-condensed); letter-spacing: var(--halcyon-label-spacing, normal); text-transform: var(--halcyon-label-case, none); overflow-wrap: anywhere; }
+    .wa3-diag-rows { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .wa3-diag-row { display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: 100%; min-width: 0; margin: 0; padding: calc(4px * var(--halcyon-pad, 1)) calc(6px * var(--halcyon-pad, 1)); border: 0; border-radius: var(--wa3-diag-radius-sm); background: transparent; color: var(--wa3-diag-muted); font: inherit; line-height: inherit; text-align: left; }
+    .wa3-diag-key { display: block; width: 100%; max-width: 100%; min-width: 0; color: var(--wa3-diag-muted); font-family: var(--halcyon-label-font, var(--wa3-font-body)); font-size: var(--wa3-fs-10); font-weight: calc(var(--wa3-fw-medium) + var(--halcyon-weight-shift, 0)); line-height: 1.45; letter-spacing: var(--halcyon-label-spacing, normal); text-transform: uppercase; overflow-wrap: anywhere; }
+    .wa3-diag-value { display: block; width: 100%; max-width: 100%; min-width: 0; color: var(--wa3-diag-value); font-family: var(--halcyon-num-font, var(--wa3-font-body)); font-size: var(--wa3-fs-12); font-weight: var(--halcyon-num-weight, var(--wa3-fw-bold)); font-variant-numeric: tabular-nums; line-height: 1.45; letter-spacing: var(--halcyon-num-spacing, normal); overflow-wrap: anywhere; white-space: normal; }
     .wa3-diag-row[data-tone="danger"] .wa3-diag-value { color: var(--wa3-diag-strong); font-weight: calc(600 + var(--halcyon-weight-shift, 0)); }
+    .wa3-diag-row[data-tone="ok"] .wa3-diag-value { color: var(--success-color, var(--state-active-color, var(--wa3-diag-value))); }
+    .wa3-diag-row[data-tone="warn"] .wa3-diag-value { color: var(--warning-color, var(--wa3-diag-value)); }
+    .wa3-diag-row[data-tone="muted"] .wa3-diag-value { color: var(--wa3-diag-muted); font-weight: var(--wa3-fw-body); }
     .wa3-diag-row[data-empty="true"] .wa3-diag-value { color: var(--wa3-diag-muted); font-weight: var(--wa3-fw-body); }
     .wa3-empty { padding: 8px 0; color: var(--secondary-text-color, CanvasText); font-size: var(--wa3-fs-13); }
     .wa3-fatal { padding: 12px; border: 1px solid var(--error-color, currentColor); border-radius: var(--ha-card-border-radius, 12px); background: color-mix(in srgb, var(--error-color, CanvasText) 12%, var(--card-background-color, Canvas)); color: var(--primary-text-color, CanvasText); }
@@ -2803,11 +2806,12 @@
     const configWarnings = normalized.warnings || [];
     const configErrors = normalized.errors || [];
     const device = target.device || null;
-    const unsupported = [
-      "Tryb Auto — integracja WANAS 0.2.1 nie udostępnia potwierdzonego rejestru ani usługi; 0 oznacza postój, nie Auto.",
-      "Dodawanie i usuwanie okresów harmonogramu — integracja ma stałe 5 okresów.",
-      "Bezpośredni zapis rejestrów Modbus i parametrów serwisowych — niedostępny w UI; karta używa wyłącznie publicznych encji i usług HA.",
+    const limitations = [
+      { key: "auto-mode", title: "Tryb automatyczny", description: "Integracja WANAS 0.2.1 nie udostępnia potwierdzonego rejestru ani usługi pozwalającej zweryfikować ten tryb. Wartość 0 oznacza postój, nie Auto." },
+      { key: "schedule", title: "Harmonogram", description: "Integracja obsługuje stałe 5 okresów harmonogramu; dodawanie i usuwanie okresów nie jest dostępne." },
+      { key: "service-registers", title: "Zapis parametrów serwisowych", description: "Bezpośredni zapis rejestrów Modbus i parametrów serwisowych nie jest dostępny w interfejsie karty. Karta używa wyłącznie publicznych encji i usług Home Assistant." },
     ];
+    const unsupported = limitations.map((item) => `${item.title} — ${item.description}`);
     const textValue = (value) => (typeof value === "string" ? value.trim() : (value === null || value === undefined ? "" : String(value).trim()));
     const connectionRec = rec("connection_status");
     const connectionAttrs = connectionRec && connectionRec.exists ? (connectionRec.attributes || {}) : {};
@@ -2927,12 +2931,16 @@
     const communicationTone = communication.status === "COMMUNICATION ERROR" ? "danger" : communication.status === "OK" ? "ok" : "warn";
     const heartbeatTone = heartbeat.status === "OK" ? "ok" : (heartbeat.status === "STALE" || heartbeat.status === "MISSING" || heartbeat.status === "UNAVAILABLE") ? "warn" : "neutral";
     const countTone = (count, badTone = "warn") => (count > 0 ? badTone : "ok");
-    const connectionDetailsText = `last_error: ${lastErrorText || "—"} · reconnect_attempts: ${reconnectAttempts === null ? "—" : String(reconnectAttempts)}`;
+    const reconnectText = reconnectAttempts === null ? "" : String(Math.trunc(reconnectAttempts));
     const heartbeatText = heartbeat.status === "OK" || heartbeat.status === "STALE" ? `${heartbeat.status} · ${heartbeat.ageMinutes} min` : `${heartbeat.status} — ${heartbeat.reason}`;
     const deviceInfo = {
       name: textValue(device?.name), manufacturer: textValue(device?.manufacturer), model: textValue(device?.model),
       firmware: textValue(device?.sw_version), serial: textValue(device?.serial_number), deviceId: textValue(target.deviceRegistryId),
     };
+    // HA's presentation registries do not expose the config-entry manifest version, and the
+    // micpub integration does not publish one in its entities or device metadata. Never infer it.
+    const integrationVersion = "Niedostępna";
+    const softwareInfo = { cardVersion: VERSION, integrationVersion, integrationVersionSource: "unavailable" };
     const deviceTiles = [
       { key: "device-name", label: "Nazwa urządzenia", icon: "mdi:devices", value: deviceInfo.name },
       { key: "manufacturer", label: "Producent", icon: "mdi:factory", value: deviceInfo.manufacturer },
@@ -2945,33 +2953,40 @@
       { key: "connection", label: "Status połączenia", icon: online ? "mdi:wifi" : "mdi:wifi-off", value: connectionText, tone: communicationTone },
       { key: "communication-status", label: "Klasyfikacja komunikacji", icon: "mdi:lan-connect", value: communication.status, tone: communicationTone },
       { key: "heartbeat", label: "Heartbeat", icon: "mdi:heart-pulse", value: heartbeatText, tone: heartbeatTone },
-      { key: "connection-details", label: "Szczegóły połączenia", icon: "mdi:information-outline", value: connectionDetailsText, tone: "neutral" },
+      { key: "last-error", label: "Ostatni błąd połączenia", icon: "mdi:alert-outline", value: lastErrorText, tone: lastErrorText ? "warn" : "neutral" },
+      { key: "reconnect-attempts", label: "Liczba ponownych prób połączenia", icon: "mdi:refresh", value: reconnectText, tone: reconnectAttempts !== null && reconnectAttempts > 0 ? "warn" : "neutral" },
       { key: "integration", label: "Integracja WANAS", icon: "mdi:router-wireless", value: integrationText, tone: integrationTone },
       { key: "readouts", label: "Odczyt danych", icon: "mdi:database-check-outline", value: `${requiredReadable}/${requiredTotal}`, tone: readoutTone },
+      { key: "stale-threshold", label: "Próg świeżości heartbeat", icon: "mdi:clock-outline", value: String(staleMinutes), unit: "min", tone: "neutral" },
+    ];
+    const softwareTiles = [
+      { key: "card-version", label: "Wersja karty", icon: "mdi:tag-outline", value: softwareInfo.cardVersion, tone: "neutral" },
+      { key: "integration-version", label: "Wersja integracji WANAS", icon: "mdi:puzzle-outline", value: softwareInfo.integrationVersion, tone: "muted" },
+    ];
+    const entityTiles = [
+      { key: "validation", label: "Walidacja konfiguracji", icon: "mdi:check-decagram-outline", value: validationText, tone: validationTone },
       { key: "missing", label: "Brakujące encje", icon: "mdi:database-alert-outline", value: String(missing.length), tone: countTone(missing.length) },
       { key: "unavailable", label: "Niedostępne encje", icon: "mdi:cloud-off-outline", value: String(unavailable.length), tone: countTone(unavailable.length) },
       { key: "unknown", label: "Nieznane wartości", icon: "mdi:help-circle-outline", value: String(unknown.length), tone: countTone(unknown.length) },
       { key: "stale", label: "Nieaktualne odczyty", icon: "mdi:clock-alert-outline", value: String(stale.length), tone: countTone(stale.length) },
-      { key: "stale-threshold", label: "Próg świeżości (heartbeat)", icon: "mdi:clock-outline", value: String(staleMinutes), unit: "min", tone: "neutral" },
-    ];
-    const configurationTiles = [
-      { key: "device-errors", label: "Aktywne błędy", icon: "mdi:alert-circle-outline", value: String(errors.length), tone: countTone(errors.length, "danger") },
-      { key: "warnings", label: "Ostrzeżenia konfiguracji", icon: "mdi:alert-outline", value: String(configWarnings.length), tone: countTone(configWarnings.length) },
-      { key: "config-errors", label: "Błędy konfiguracji", icon: "mdi:alert-octagon-outline", value: String(configErrors.length), tone: countTone(configErrors.length, "danger") },
-      { key: "validation", label: "Walidacja konfiguracji", icon: "mdi:check-decagram-outline", value: validationText, tone: validationTone },
-      { key: "optional", label: "Opcjonalne bez wartości", icon: "mdi:information-outline", value: String(optional.length), tone: optional.length ? "info" : "ok" },
-      { key: "unsupported", label: "Ograniczenia integracji", icon: "mdi:information-outline", value: String(unsupported.length), tone: "neutral" },
+      { key: "optional", label: "Opcjonalne encje bez wartości", icon: "mdi:information-outline", value: String(optional.length), tone: optional.length ? "info" : "ok" },
       { key: "mapping-registry", label: "Mapowanie z rejestru HA", icon: "mdi:database-check-outline", value: String(mapping.registry), tone: mapping.registry > 0 ? (mapping.missing ? "warn" : "ok") : "neutral" },
       { key: "mapping-overrides", label: "Jawne nadpisania YAML", icon: "mdi:form-textbox", value: String(mapping.overrides), tone: mapping.overrides ? "info" : "neutral" },
       { key: "mapping-disabled", label: "Wyłączone role (YAML null)", icon: "mdi:eye-off-outline", value: String(mapping.disabled), tone: mapping.disabled ? "info" : "neutral" },
       { key: "mapping-missing", label: "Brakujące mapowania", icon: "mdi:map-marker-alert-outline", value: String(mapping.missing), tone: mapping.missing ? "warn" : "ok" },
+    ];
+    const warningTiles = [
+      { key: "device-errors", label: "Aktywne błędy", icon: "mdi:alert-circle-outline", value: String(errors.length), tone: countTone(errors.length, "danger") },
+      { key: "warnings", label: "Ostrzeżenia konfiguracji", icon: "mdi:alert-outline", value: String(configWarnings.length), tone: countTone(configWarnings.length) },
+      { key: "config-errors", label: "Błędy konfiguracji", icon: "mdi:alert-octagon-outline", value: String(configErrors.length), tone: countTone(configErrors.length, "danger") },
+      { key: "unsupported", label: "Ograniczenia integracji", icon: "mdi:information-outline", value: String(limitations.length), tone: "neutral" },
     ];
     const notices = [];
     errors.forEach((err) => notices.push({ key: `device-error-${err.key}`, severity: "danger", icon: "mdi:alert-circle", label: err.label, helper: err.entityId ? `Aktywny błąd urządzenia · ${err.entityId}` : "Aktywny błąd urządzenia" }));
     if (target.error) notices.push({ key: "target-error", severity: "danger", icon: "mdi:alert-circle-outline", label: "Błąd wyboru urządzenia", helper: target.error });
     configErrors.forEach((message, index) => notices.push({ key: `config-error-${index}`, severity: "danger", icon: "mdi:alert-octagon-outline", label: "Błąd konfiguracji", helper: String(message) }));
     configWarnings.forEach((message, index) => notices.push({ key: `config-warning-${index}`, severity: "warn", icon: "mdi:alert-outline", label: "Ostrzeżenie konfiguracji", helper: String(message) }));
-    if (communication.status === "COMMUNICATION ERROR") notices.push({ key: "connection", severity: "danger", status: "COMMUNICATION ERROR", icon: "mdi:wifi-off", label: communication.warningLabel, helper: `COMMUNICATION ERROR · Status połączenia: ${connectionText}. ${connectionDetailsText}.` });
+    if (communication.status === "COMMUNICATION ERROR") notices.push({ key: "connection", severity: "danger", status: "COMMUNICATION ERROR", icon: "mdi:wifi-off", label: communication.warningLabel, helper: `COMMUNICATION ERROR · Status połączenia: ${connectionText}. Ostatni błąd połączenia: ${lastErrorText || "—"}; liczba ponownych prób: ${reconnectAttempts === null ? "—" : reconnectText}.` });
     missing.forEach((item) => notices.push({ key: `missing-${item.key}`, severity: "warn", status: "MISSING", icon: "mdi:database-alert-outline", label: item.label, helper: `MISSING · Brakująca encja · ${item.entityId || "—"}` }));
     unavailable.forEach((item) => notices.push({ key: `unavailable-${item.key}`, severity: "warn", status: "UNAVAILABLE", icon: "mdi:cloud-off-outline", label: item.label, helper: `UNAVAILABLE · Niedostępna encja · ${item.entityId || "—"}` }));
     unknown.forEach((item) => notices.push({ key: `unknown-${item.key}`, severity: "warn", status: "UNKNOWN", icon: "mdi:help-circle-outline", label: item.label, helper: `UNKNOWN · Nieznana wartość · ${item.entityId || "—"}` }));
@@ -2980,19 +2995,48 @@
     const hasProblems = !!(errors.length || configErrors.length || configWarnings.length || target.error || communication.status !== "OK" || missing.length || unavailable.length || unknown.length || stale.length);
     if (!hasProblems) notices.push({ key: "no-issues", severity: "ok", status: "OK", icon: "mdi:check-circle-outline", label: "Brak błędów i ostrzeżeń", helper: "Komunikacja działa poprawnie, a wymagane encje są dostępne." });
     unsupported.forEach((message, index) => notices.push({ key: `unsupported-${index + 1}`, severity: "info", status: "UNSUPPORTED", icon: "mdi:information-outline", label: "Ograniczenie integracji", helper: String(message) }));
+    const activeErrorCount = errors.length + configErrors.length + communicationError + (target.error ? 1 : 0);
+    const communicationSummaryText = communication.status === "OK"
+      ? "OK — połączenie działa poprawnie"
+      : communication.status === "COMMUNICATION ERROR"
+        ? `COMMUNICATION ERROR — ${communication.warningLabel || "błąd komunikacji"}`
+        : `${communication.status} — ${communication.reason}`;
+    const requiredSummaryText = requiredReadable === requiredTotal && stale.length === 0
+      ? `${requiredReadable}/${requiredTotal} — wymagane encje są dostępne`
+      : `${requiredReadable}/${requiredTotal} — wymagane encje wymagają uwagi`;
+    const issuesSummaryText = activeErrorCount || configWarnings.length
+      ? `Błędy: ${activeErrorCount} · Ostrzeżenia: ${configWarnings.length}`
+      : "Brak aktywnych błędów i ostrzeżeń";
+    let overallMessage = "Komunikacja działa poprawnie, a wymagane encje są dostępne.";
+    if (hasProblems) {
+      if (communication.status !== "OK") overallMessage = communication.status === "COMMUNICATION ERROR" ? "Wykryto błąd komunikacji — sprawdź szczegóły połączenia." : "Stan komunikacji nie jest potwierdzony — sprawdź szczegóły połączenia.";
+      else if (requiredReadable < requiredTotal || stale.length > 0) overallMessage = `Komunikacja działa poprawnie, ale wymagane encje wymagają uwagi (${requiredReadable}/${requiredTotal}).`;
+      else overallMessage = "Komunikacja i wymagane encje działają poprawnie, ale wykryto aktywne błędy lub ostrzeżenia.";
+    }
+    const overall = { healthy: !hasProblems, communication: communicationSummaryText, requiredEntities: requiredSummaryText, issues: issuesSummaryText, message: overallMessage };
+    const summaryTiles = [
+      { key: "summary-communication", label: "Stan komunikacji", icon: "mdi:lan-connect", value: communicationSummaryText, tone: communicationTone },
+      { key: "summary-required", label: "Stan wymaganych encji", icon: "mdi:database-check-outline", value: requiredSummaryText, tone: readoutTone },
+      { key: "summary-issues", label: "Błędy i ostrzeżenia", icon: "mdi:alert-circle-outline", value: issuesSummaryText, tone: activeErrorCount ? "danger" : configWarnings.length ? "warn" : "ok" },
+      { key: "summary-message", label: "Podsumowanie", icon: "mdi:check-circle-outline", value: overallMessage, tone: !hasProblems ? "ok" : activeErrorCount ? "danger" : "warn" },
+    ];
     const diagnostics = {
       entities, communication, heartbeat, freshness: { status: heartbeat.status, reliable: heartbeat.reliable, source: heartbeat.source, thresholdMinutes: staleMinutes, ageMinutes: heartbeat.ageMinutes },
-      classifications, missing, unavailable, unknown, optional, stale, warnings: configWarnings, configErrors, unsupported, staleMinutes, deviceInfo, mapping,
+      classifications, missing, unavailable, unknown, optional, stale, warnings: configWarnings, configErrors, unsupported, limitations, staleMinutes, deviceInfo, software: softwareInfo, mapping,
       summary: {
         readable: readableEntities, requiredReadable, optionalReadable, total: totalEntities, requiredTotal, optionalTotal,
         mappingRegistry: mapping.registry, mappingOverrides: mapping.overrides, mappingDisabled: mapping.disabled, mappingMissing: mapping.missing,
         missing: missing.length, unavailable: unavailable.length, unknown: unknown.length, optional: optional.length, stale: stale.length,
-        communicationError, unsupported: unsupported.length,
+        communicationError, unsupported: unsupported.length, cardVersion: softwareInfo.cardVersion, integrationVersion: softwareInfo.integrationVersion,
       },
+      overall,
       groups: [
         { key: "device", title: "Informacje o urządzeniu", tiles: deviceTiles },
-        { key: "communication", title: "Komunikacja i odczyty", tiles: communicationTiles },
-        { key: "configuration", title: "Konfiguracja i komunikaty", tiles: configurationTiles },
+        { key: "communication", title: "Komunikacja i połączenie", tiles: communicationTiles },
+        { key: "software", title: "Wersje oprogramowania", tiles: softwareTiles },
+        { key: "entity-diagnostics", title: "Walidacja i dostępność encji", tiles: entityTiles },
+        { key: "warnings-limitations", title: "Ostrzeżenia i ograniczenia integracji", tiles: warningTiles },
+        { key: "summary", title: "Podsumowanie diagnostyki", tiles: summaryTiles },
       ],
       notices,
     };
@@ -3802,45 +3846,40 @@
     _renderDiagnostics(model) {
       const diag = model.diagnostics;
       const open = !!this._ui.diagnosticsOpen;
-      const tileByKey = {};
-      for (const group of diag.groups || []) for (const tile of group.tiles || []) tileByKey[tile.key] = tile;
-      const rowFromTile = (key) => {
-        const tile = tileByKey[key];
+      const rowFromTile = (tile) => {
         if (!tile) return null;
         const raw = tile.value === null || tile.value === undefined ? "" : String(tile.value).trim();
         const unit = tile.unit ? ` ${tile.unit}` : "";
         return { key: tile.key, label: tile.label, value: raw ? `${raw}${unit}` : "—", tone: tile.tone || "neutral", empty: !raw };
       };
-      const tileRows = (keys) => keys.map(rowFromTile).filter(Boolean);
       const detailRow = (key, label, value, tone = "warn") => {
         const raw = value === null || value === undefined ? "" : String(value).trim();
         return { key, label, value: raw || "—", tone, empty: !raw };
       };
-      const groups = [
-        { key: "device", title: "Informacje o urządzeniu", rows: tileRows(["device-name", "manufacturer", "model", "firmware", "serial", "device-id"]) },
-        { key: "communication", title: "Komunikacja i odczyty", rows: tileRows(["connection", "communication-status", "heartbeat", "connection-details", "integration", "readouts", "stale-threshold"]) },
-        { key: "entity-diagnostics", title: "Walidacja i diagnostyka encji", rows: tileRows(["validation", "missing", "unavailable", "unknown", "optional", "stale"]) },
-        { key: "warnings-limitations", title: "Ostrzeżenia i ograniczenia", rows: tileRows(["device-errors", "warnings", "config-errors", "unsupported", "mapping-registry", "mapping-overrides", "mapping-disabled", "mapping-missing"]) },
-      ];
-      const entityRows = groups[2].rows;
-      for (const item of diag.missing || []) entityRows.push(detailRow(`missing-${item.key}`, `Brakująca encja: ${item.label}`, item.entityId || "—", "warn"));
-      for (const item of diag.unavailable || []) entityRows.push(detailRow(`unavailable-${item.key}`, `Niedostępna encja: ${item.label}`, item.entityId || "—", "warn"));
-      for (const item of diag.unknown || []) entityRows.push(detailRow(`unknown-${item.key}`, `Nieznana wartość: ${item.label}`, item.entityId || "—", "warn"));
-      for (const item of diag.optional || []) entityRows.push(detailRow(`optional-${item.key}`, `Opcjonalna encja bez wartości: ${item.label}`, `${item.stateStatus} · ${item.entityId || "—"}`, "info"));
-      for (const item of diag.stale || []) entityRows.push(detailRow(`stale-${item.key}`, `Nieaktualny odczyt: ${item.label}`, `${item.ageMinutes} min · ${item.entityId || "—"}`, "warn"));
-      const warningRows = groups[3].rows;
-      for (const err of model.errors || []) warningRows.push(detailRow(`device-error-${err.key}`, `Błąd urządzenia: ${err.label}`, err.entityId || "—", "danger"));
-      if (model.target && model.target.error) warningRows.push(detailRow("target-error", "Błąd wyboru urządzenia", model.target.error, "danger"));
-      (diag.warnings || []).forEach((message, index) => warningRows.push(detailRow(`config-warning-${index}`, `Ostrzeżenie konfiguracji ${index + 1}`, String(message), "warn")));
-      (diag.configErrors || []).forEach((message, index) => warningRows.push(detailRow(`config-error-${index}`, `Błąd konfiguracji ${index + 1}`, String(message), "danger")));
-      const communication = diag.communication || { status: "UNKNOWN", lastError: null, reconnectAttempts: null };
-      if (communication.status === "COMMUNICATION ERROR") {
-        const details = `COMMUNICATION ERROR · Status połączenia: ${model.connectionText}. last_error: ${communication.lastError || "—"}; reconnect_attempts: ${communication.reconnectAttempts === null ? "—" : communication.reconnectAttempts}.`;
-        warningRows.push(detailRow("connection-warning", communication.warningLabel || "Brak połączenia z urządzeniem", details, "danger"));
-      }
-      (diag.unsupported || []).forEach((message, index) => warningRows.push(detailRow(`unsupported-${index + 1}`, `Ograniczenie integracji ${index + 1}`, String(message), "info")));
-      const noIssues = (diag.notices || []).find((notice) => notice.key === "no-issues");
-      if (noIssues) warningRows.push({ key: "no-issues", label: noIssues.label, value: noIssues.helper || noIssues.label, tone: "ok", empty: false });
+      const groups = (diag.groups || []).map((group) => ({
+        key: group.key,
+        title: group.title,
+        rows: (group.tiles || []).map(rowFromTile).filter(Boolean),
+      }));
+      const insertAfter = (groupKey, tileKey, rows) => {
+        if (!rows.length) return;
+        const group = groups.find((item) => item.key === groupKey);
+        if (!group) return;
+        const index = group.rows.findIndex((row) => row.key === tileKey);
+        if (index < 0) group.rows.push(...rows);
+        else group.rows.splice(index + 1, 0, ...rows);
+      };
+      insertAfter("entity-diagnostics", "missing", (diag.missing || []).map((item) => detailRow(`missing-${item.key}`, item.label, `missing · ${item.entityId || "—"}`, "warn")));
+      insertAfter("entity-diagnostics", "unavailable", (diag.unavailable || []).map((item) => detailRow(`unavailable-${item.key}`, item.label, `unavailable · ${item.entityId || "—"}`, "warn")));
+      insertAfter("entity-diagnostics", "unknown", (diag.unknown || []).map((item) => detailRow(`unknown-${item.key}`, item.label, `unknown · ${item.entityId || "—"}`, "warn")));
+      insertAfter("entity-diagnostics", "stale", (diag.stale || []).map((item) => detailRow(`stale-${item.key}`, item.label, `stale · ${item.ageMinutes} min · ${item.entityId || "—"}`, "warn")));
+      insertAfter("entity-diagnostics", "optional", (diag.optional || []).map((item) => detailRow(`optional-${item.key}`, item.label, `${item.stateStatus} · ${item.entityId || "—"}`, "info")));
+      const activeErrorRows = (model.errors || []).map((err) => detailRow(`device-error-${err.key}`, err.label, `błąd urządzenia · ${err.entityId || "—"}`, "danger"));
+      if (model.target && model.target.error) activeErrorRows.push(detailRow("target-error", "Błąd wyboru urządzenia", model.target.error, "danger"));
+      insertAfter("warnings-limitations", "device-errors", activeErrorRows);
+      insertAfter("warnings-limitations", "warnings", (diag.warnings || []).map((message, index) => detailRow(`config-warning-${index}`, `Ostrzeżenie konfiguracji ${index + 1}`, String(message), "warn")));
+      insertAfter("warnings-limitations", "config-errors", (diag.configErrors || []).map((message, index) => detailRow(`config-error-${index}`, `Błąd konfiguracji ${index + 1}`, String(message), "danger")));
+      insertAfter("warnings-limitations", "unsupported", (diag.limitations || []).map((item) => detailRow(`unsupported-${item.key}`, item.title, item.description, "info")));
       const rowHtml = (row) => `<div class="wa3-diag-row" data-wa3-diag-row="${esc(row.key)}" data-tone="${esc(row.tone || "neutral")}"${row.empty ? ' data-empty="true"' : ""}><span class="wa3-diag-key" data-wa3-diag-key>${esc(row.label)}</span><span class="wa3-diag-value" data-wa3-diag-value>${esc(row.value)}</span></div>`;
       const groupHtml = (group) => `<section class="wa3-diag-group" data-wa3-diag-group="${esc(group.key)}"><h4 class="wa3-diag-group-title">${esc(group.title)}</h4><div class="wa3-diag-rows" data-wa3-diag-rows>${group.rows.map(rowHtml).join("")}</div></section>`;
       return `<section class="wa3-section wa3-diagnostics-section" data-wa3-diagnostics><details class="wa3-diagnostics" data-wa3-diagnostics-details${open ? " open" : ""}><summary class="wa3-diag-summary" data-focus="diagnostics-summary"><span class="wa3-icon-circle wa3-diag-well" aria-hidden="true">${icoWrap("mdi:stethoscope")}</span><span class="wa3-diag-summary-title">Diagnostyka</span><span class="wa3-diag-chevron" aria-hidden="true">${icoWrap("mdi:chevron-down", "small")}</span></summary><div class="wa3-diag-body" data-wa3-diag-body><div class="wa3-diag-panel" role="group" aria-label="Diagnostyka" data-wa3-diag-panel>${groups.map(groupHtml).join("")}</div></div></details></section>`;

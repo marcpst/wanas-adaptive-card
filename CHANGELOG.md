@@ -2,6 +2,31 @@
 
 All notable changes to WANAS Adaptive Card are documented here.
 
+## [3.8.10] — 2026-12-29
+
+**Reorganize the diagnostics panel layout**
+
+### Changed
+
+- Rebuilt the read-only diagnostics presentation into six ordered sections: device information, communication and connection, software versions, entity validation and availability, warnings and integration limitations, and a final diagnostics summary.
+- Changed every diagnostic row from a two-column key/value grid to a stacked layout with an uppercase label above its value. Long values, identifiers and `entity_id`s wrap within the panel on mobile and desktop widths without horizontal overflow.
+- Split communication details into separate readable rows: **Ostatni błąd połączenia** and **Liczba ponownych prób połączenia**. The aggregate **Szczegóły połączenia** row and raw `last_error` / `reconnect_attempts` labels were removed; backend error codes/messages are shown unchanged and reconnect attempts are presented as an integer.
+- Added a software-version section showing the card version from `VERSION` and the WANAS integration version. Home Assistant's presentation registries and the current micpub integration expose no reliable integration-version value, so the card intentionally shows **Niedostępna** instead of guessing or deriving it from the card version or device firmware.
+- Replaced repeated detail-label prefixes with clean per-entity entries. All twelve optional external sensors are listed under **Opcjonalne encje bez wartości**, using the sensor name as the label and `state · entity_id` as the value. Missing, unavailable, unknown and stale detail rows follow the same pattern.
+- Presented integration limitations as three named items with descriptions, and replaced the old conditional no-issues row with a dynamic final summary covering communication state, required-entity availability and active errors or warnings. The healthy summary text is shown only when no problem exists.
+- Preserved the existing status-tone semantics and theme tokens, including green for `ok` and the warning token for `warn`, plus the 3.8.8/3.8.9 freshness, heartbeat, optional-entity, mapping and configuration diagnostics.
+
+### Compatibility
+
+- Card version: `3.8.10`.
+- Configuration schema version: `4` (unchanged, compatible with existing YAML, explicit `entities` overrides, `null` disables, legacy keys, device selection and mapping precedence).
+- Custom element name: `wanas-adaptive-v3-card` (unchanged).
+- No changes to the micpub WANAS integration, backend, entities, services, Modbus registers, device communication, controls or schedule logic. Diagnostics remains read-only and calls no services or writes to the unit.
+
+### Tests
+
+- Updated Node and Firefox diagnostics coverage for the six-section model, stacked label/value geometry, readable communication rows, version fallback, all twelve optional entity entries, named limitations, dynamic summary variants, theme/status colors, long-ID wrapping and unchanged behavior of mapping, controls, schedule and services.
+
 ## [3.8.9] — 2026-12-29
 
 **Fix entity mapping from the Home Assistant registry**

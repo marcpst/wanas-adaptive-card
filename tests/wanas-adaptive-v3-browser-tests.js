@@ -166,14 +166,14 @@
     await group("G1: ładowanie, rejestracja, render główny i wszystkie sekcje", async () => {
       api.clearStorage();
       const { card, hass } = await fresh(baseConfig({ name: "Rekuperacja" }), {});
-      eq(window.WanasAdaptiveV3Card.version, "3.8.9", "wersja globalna");
+      eq(window.WanasAdaptiveV3Card.version, "3.8.10", "wersja globalna");
       check(customElements.get("wanas-adaptive-v3-card"), "zarejestrowany custom element karty");
       check(customElements.get("wanas-adaptive-v3-card-editor"), "zarejestrowany custom element edytora");
       eq(window.WanasAdaptiveV3Card.internals.CARD_TYPE, "wanas-adaptive-v3-card", "identyfikator CARD_TYPE");
       const entries = (window.customCards || []).filter((c) => c.type === "wanas-adaptive-v3-card");
       eq(entries.length, 1, "jeden wpis customCards v3");
       eq(entries[0].name, "WANAS Adaptive 3.8", "nazwa wpisu customCards");
-      eq(card.dataset.wa3Version, "3.8.9", "dataset wersji");
+      eq(card.dataset.wa3Version, "3.8.10", "dataset wersji");
       eq(card.dataset.wa3CardType, undefined, "brak nadmiarowego atrybutu typu");
       eq(card.dataset.wa3Online, "true", "dataset online");
       eq(card.dataset.wa3Preview, undefined, "brak wewnętrznego datasetu podglądu");
@@ -1630,7 +1630,7 @@
       api.setStageWidth(800);
       let { card } = await fresh(customConfig, {});
       await api.waitFor(() => { const img = q(card, ".wa3-unit-image"); return img && img.complete && img.naturalWidth === 320; }, 2500);
-      eq(card.dataset.wa3Version, "3.8.9", "karta 3.8.9 z własną grafiką");
+      eq(card.dataset.wa3Version, "3.8.10", "karta 3.8.10 z własną grafiką");
       eq(q(card, "[data-wa3-diagram]").dataset.wa3ImageMode, "custom", "diagram w trybie własnej grafiki");
       const img = q(card, ".wa3-unit-image");
       check(!!img, "renderowany jest obraz własny <img>");
@@ -2090,7 +2090,7 @@
       // Konfiguracja z edytora renderuje się w karcie (end-to-end)
       const richOpts = { byKey: { xf_func_enabled: "on", supply_airflow: "120", extract_airflow: "118", ghe_func_enabled: "on", humidifier_func_enabled: "on", heater_func_enabled: "on", cooler_func_enabled: "on", zone_damper_func_enabled: "on" } };
       const { card: richCard } = await fresh(richConfig, richOpts);
-      eq(richCard.dataset.wa3Version, "3.8.9", "karta z konfiguracji edytora ma wersję 3.8.9");
+      eq(richCard.dataset.wa3Version, "3.8.10", "karta z konfiguracji edytora ma wersję 3.8.10");
       await api.waitFor(() => { const im = q(richCard, ".wa3-unit-image"); return im && im.complete && im.naturalWidth === 320; }, 2500);
       eq(q(richCard, "[data-wa3-diagram]").dataset.wa3ImageMode, "custom", "diagram z edytora w trybie custom");
       eq(q(richCard, ".wa3-unit-image").getAttribute("src"), richConfig.unit_diagram.image.url, "diagram z edytora używa osadzonego pliku data URI");
@@ -4210,7 +4210,7 @@
         card.hass = hass; await api.waitFrames(2);
         return text(q(card, "[data-wa3-date]"));
       };
-      eq(card.dataset.wa3Version, "3.8.9", "3.8.9: testuje wersję 3.8.9");
+      eq(card.dataset.wa3Version, "3.8.10", "3.8.10: testuje wersję 3.8.10");
       eq(text(q(card, "[data-wa3-date]")), "20.12.2026", "3.8.3: domyślne locale pl-PL daje 20.12.2026");
       eq(await setLocale("en-US"), "12/20/2026", "3.8.3: en-US language → 12/20/2026");
       eq(await setLocale("de-DE"), "20.12.2026", "3.8.3: de-DE language → 20.12.2026");
@@ -4258,7 +4258,7 @@
       function rr(el) { return el.getBoundingClientRect(); }
       check(cycleOk, "3.8.3: 100 kolejnych aktualizacji daty i godziny przy 240 px nie zawija ani nie przesuwa pastylek");
       eq(text(q(ccard, "[data-wa3-date]")), "22.12.2026", "3.8.3: po cyklu widoczna jest ostatnia data liczbowa");
-      check(window.__WA383_NUMERIC_DATE_ALIVE === 73 && ccard.isConnected && ccard.dataset.wa3Version === "3.8.9", "3.8.9: zmiany locale i cykl danych nie przeładowały strony ani karty");
+      check(window.__WA383_NUMERIC_DATE_ALIVE === 73 && ccard.isConnected && ccard.dataset.wa3Version === "3.8.10", "3.8.10: zmiany locale i cykl danych nie przeładowały strony ani karty");
       eq(test.serviceCalls.length, 0, "G21: locale, daty i aktualizacje nie wywołują usług"); eq(test.wsCalls.length, 0, "G21: brak WebSocket"); eq(test.networkAttempts.length, 0, "G21: brak sieci"); noRuntimeErrors();
       api.applyTheme("default-light"); api.resetStageWidth(); cleanup();
     });
@@ -5185,9 +5185,9 @@
       const panelRect = panel.getBoundingClientRect();
       check(Math.abs(openSummaryRect.bottom - panelRect.top) <= 1, "G31: panel przylega do nagłówka bez szczeliny (jeden kontener)");
       check(Math.abs(panelRect.width - telemetryRect.width) <= 1 && Math.abs(panelRect.left - telemetryRect.left) <= 1 && Math.abs(panelRect.right - telemetryRect.right) <= 1, "G31: rozwinięty panel zajmuje pełną szerokość karty");
-      eq(JSON.stringify(qa(card, ".wa3-diag-group-title").map((el) => text(el))), JSON.stringify(["Informacje o urządzeniu", "Komunikacja i odczyty", "Walidacja i diagnostyka encji", "Ostrzeżenia i ograniczenia"]), "G31: cztery logiczne grupy diagnostyczne");
+      eq(JSON.stringify(qa(card, ".wa3-diag-group-title").map((el) => text(el))), JSON.stringify(["Informacje o urządzeniu", "Komunikacja i połączenie", "Wersje oprogramowania", "Walidacja i dostępność encji", "Ostrzeżenia i ograniczenia integracji", "Podsumowanie diagnostyki"]), "G31: sześć głównych sekcji diagnostyki w kolejności A-F");
       const groupEls = qa(card, ".wa3-diag-group");
-      eq(groupEls.length, 4, "G31: panel zawiera cztery grupy");
+      eq(groupEls.length, 6, "G31: panel zawiera sześć grup");
       for (let i = 1; i < groupEls.length; i += 1) {
         const gs = getComputedStyle(groupEls[i]);
         check(gs.borderTopStyle === "solid" && parseFloat(gs.borderTopWidth) >= 1 && gs.borderTopColor !== "rgba(0, 0, 0, 0)" && gs.borderTopColor !== "transparent", `G31: grupa ${i + 1} ma delikatny separator poziomy`);
@@ -5199,8 +5199,8 @@
       check(panel.querySelectorAll("button, a, input, select, textarea, .wa3-icon-circle, ha-icon, .wa3-ico, .wa3-fallback-icon").length === 0, "G31: wiersze parametrów nie mają ikon, przycisków ani kontrolek");
       eq(diagSection.querySelectorAll(".wa3-icon-circle").length, 1, "G31: jedyna okrągła ikona w diagnostyce należy do nagłówka");
       const rows = qa(card, ".wa3-diag-row");
-      eq(rows.length, 43, "G31: wszystkie parametry mapowania, opcjonalne encje i komunikaty są wierszami");
-      eq(new Set(rows.map((el) => el.dataset.wa3DiagRow)).size, 43, "G31: klucze wierszy są unikalne");
+      eq(rows.length, 50, "G31: wszystkie parametry, opcjonalne encje, aktywny błąd i ograniczenia są wierszami");
+      eq(new Set(rows.map((el) => el.dataset.wa3DiagRow)).size, 50, "G31: klucze wierszy są unikalne");
       check(rows.every((el) => el.children.length === 2 && el.children[0].classList.contains("wa3-diag-key") && el.children[1].classList.contains("wa3-diag-value") && text(el.children[0]).length > 0 && text(el.children[1]).length > 0), "G31: każdy wiersz ma dokładnie etykietę i wartość");
       check(rows.every((el) => { const cs = getComputedStyle(el); return (cs.backgroundColor === "rgba(0, 0, 0, 0)" || cs.backgroundColor === "transparent") && parseFloat(cs.borderTopWidth) === 0 && cs.boxShadow === "none"; }), "G31: wiersze nie mają własnych teł, ramek ani cieni (brak kafelków)");
       eq(rowKey("device-name"), "Nazwa urządzenia", "G31: etykieta wiersza nazwy urządzenia");
@@ -5212,12 +5212,19 @@
       eq(rowValue("device-id"), "dev-mock-wanas", "G31: identyfikator urządzenia pochodzi z rejestru HA");
       eq(rowKey("connection"), "Status połączenia", "G31: etykieta statusu połączenia");
       eq(rowValue("connection"), "Połączono", "G31: status połączenia pochodzi z encji connection_status");
+      eq(rowKey("card-version"), "Wersja karty", "G31: wersja karty ma osobną etykietę");
+      eq(rowValue("card-version"), "3.8.10", "G31: wersja karty pochodzi z VERSION");
+      eq(rowKey("integration-version"), "Wersja integracji WANAS", "G31: wersja integracji ma osobną etykietę");
+      eq(rowValue("integration-version"), "Niedostępna", "G31: wersja integracji jest Niedostępna, gdy HA nie udostępnia wiarygodnych metadanych");
       eq(rowValue("communication-status"), "OK", "G31: klasyfikacja komunikacji jest OK przy connection_status=on");
       eq(rowKey("communication-status"), "Klasyfikacja komunikacji", "G31: wiersz klasyfikacji komunikacji ma czytelną etykietę");
       check(/^OK · \d+ min$/.test(rowValue("heartbeat")), `G31: heartbeat ma status OK i wiek w minutach (${rowValue("heartbeat")})`);
-      eq(rowKey("connection-details"), "Szczegóły połączenia", "G31: szczegóły połączenia są osobnym wierszem");
-      includes(rowValue("connection-details"), "last_error: —", "G31: szczegóły połączenia pokazują brak last_error");
-      includes(rowValue("connection-details"), "reconnect_attempts: 0", "G31: szczegóły połączenia pokazują reconnect_attempts");
+      eq(rowEl("connection-details"), null, "G31: usunięto zbiorczy wiersz Szczegóły połączenia");
+      eq(rowKey("last-error"), "Ostatni błąd połączenia", "G31: last_error ma czytelną polską etykietę");
+      eq(rowValue("last-error"), "—", "G31: pusty last_error jest prezentowany jako kreska");
+      eq(rowKey("reconnect-attempts"), "Liczba ponownych prób połączenia", "G31: reconnect_attempts ma czytelną polską etykietę");
+      eq(rowValue("reconnect-attempts"), "0", "G31: reconnect_attempts=0 jest liczbą całkowitą oznaczającą brak ponownych prób");
+      check(!panel.textContent.includes("last_error:") && !panel.textContent.includes("reconnect_attempts:"), "G31: panel nie pokazuje technicznych nazw atrybutów");
       eq(rowValue("integration"), "Wykryta", "G31: status integracji wynika z wykrytego urządzenia WANAS");
       eq(rowValue("readouts"), "57/57", "G31: odczyt danych pokazuje wyłącznie wymagane encje");
       eq(rowValue("missing"), "0", "G31: licznik brakujących encji");
@@ -5239,14 +5246,15 @@
       eq(rowEl("mapping-missing").dataset.tone, "ok", "G31: brak brakujących mapowań ma ton ok");
       check(!rowEl("fallback-note") && !rowEl("fallback") && !panel.textContent.includes("Mapowanie zastępcze"), "G31: brak wiersza i komunikatu mapowania zastępczego");
       const deviceErrorRow = rowEl("device-error-extract_air_pressure_sensor_error");
-      check(!!deviceErrorRow && deviceErrorRow.dataset.tone === "danger" && text(deviceErrorRow.querySelector(".wa3-diag-key")).startsWith("Błąd urządzenia:") && text(deviceErrorRow.querySelector(".wa3-diag-value")) === api.id("extract_air_pressure_sensor_error"), "G31: aktywny błąd urządzenia jest wierszem z identyfikatorem encji");
+      check(!!deviceErrorRow && deviceErrorRow.dataset.tone === "danger" && text(deviceErrorRow.querySelector(".wa3-diag-key")) === "Błąd czujnika ciśnienia powietrza wywiewu" && text(deviceErrorRow.querySelector(".wa3-diag-value")) === `błąd urządzenia · ${api.id("extract_air_pressure_sensor_error")}`, "G31: aktywny błąd urządzenia ma nazwę encji i identyfikator w wartości");
       const optionalRow = rowEl("optional-extsen_th_humidity_livingroom");
-      check(!!optionalRow && optionalRow.dataset.tone === "info" && text(optionalRow.querySelector(".wa3-diag-key")).startsWith("Opcjonalna encja bez wartości:") && text(optionalRow.querySelector(".wa3-diag-value")) === `unknown · ${api.id("extsen_th_humidity_livingroom")}`, "G31: opcjonalny czujnik unknown jest informacyjnym wierszem OPTIONAL label/value");
+      check(!!optionalRow && optionalRow.dataset.tone === "info" && text(optionalRow.querySelector(".wa3-diag-key")) === "Wilgotność salonu" && text(optionalRow.querySelector(".wa3-diag-value")) === `unknown · ${api.id("extsen_th_humidity_livingroom")}`, "G31: opcjonalny czujnik ma nazwę jako etykietę i unknown · entity_id jako wartość");
       check(rowEl("unknown-extsen_th_humidity_livingroom") === null, "G31: opcjonalny unknown nie jest wierszem wymaganego UNKNOWN");
       eq(rowEl("optional").dataset.tone, "info", "G31: licznik opcjonalnych bez wartości ma ton informacyjny");
-      const unsupportedRow = rowEl("unsupported-1");
-      check(!!unsupportedRow && unsupportedRow.dataset.tone === "info" && rowKey("unsupported-1") === "Ograniczenie integracji 1" && rowValue("unsupported-1").includes("Tryb Auto"), "G31: ograniczenia integracji są pełnymi wierszami tekstowymi");
-      eq(rowEl("no-issues"), null, "G31: przy wykrytym błędzie nie pojawia się wiersz braku błędów");
+      const unsupportedRow = rowEl("unsupported-auto-mode");
+      check(!!unsupportedRow && unsupportedRow.dataset.tone === "info" && rowKey("unsupported-auto-mode") === "Tryb automatyczny" && rowValue("unsupported-auto-mode").includes("Integracja WANAS 0.2.1") && rowValue("unsupported-auto-mode").includes("0 oznacza postój, nie Auto"), "G31: ograniczenia integracji mają nazwę i pełny opis bez numerowanego prefiksu");
+      eq(rowEl("no-issues"), null, "G31: dawny wiersz no-issues został zastąpiony sekcją podsumowania");
+      check(!!rowEl("summary-message") && rowEl("summary-message").dataset.tone === "danger" && rowValue("summary-message").includes("aktywne błędy lub ostrzeżenia"), "G31: aktywny błąd jest uwzględniony w dynamicznym podsumowaniu");
 
       const keyEl = rowEl("device-name").querySelector(".wa3-diag-key");
       const valueEl = rowEl("device-name").querySelector(".wa3-diag-value");
@@ -5256,23 +5264,23 @@
       check(valueStyle.color !== keyStyle.color && valueStyle.color !== "rgba(0, 0, 0, 0)" && keyStyle.color !== "rgba(0, 0, 0, 0)", "G31: wartość ma mocniejszy kontrast niż etykieta drugorzędna");
       check(keyStyle.textAlign === "left" && valueStyle.textAlign === "left", "G31: etykieta i wartość są wyrównane do lewej");
       check(parseFloat(keyStyle.letterSpacing) === 0 || keyStyle.letterSpacing === "normal", "G31: etykiety nie mają wymuszonego rozstrzelenia poza tokenem motywu");
-      const columnRows = ["device-name", "connection", "validation", "unsupported-1"].map(rowEl);
-      let baseKeyLeft = null; let baseValueLeft = null;
-      for (const row of columnRows) {
+      check(keyStyle.textTransform === "uppercase", "G31: etykiety parametrów są prezentowane wielkimi literami");
+      const stackedRows = ["device-name", "connection", "validation", "unsupported-service-registers"].map(rowEl);
+      let baseKeyLeft = null;
+      for (const row of stackedRows) {
         const kRect = row.querySelector(".wa3-diag-key").getBoundingClientRect();
         const vRect = row.querySelector(".wa3-diag-value").getBoundingClientRect();
-        const ratioLeft = kRect.width / (kRect.width + vRect.width); const ratioRight = vRect.width / (kRect.width + vRect.width);
-        check(ratioLeft >= 0.43 && ratioLeft <= 0.45 && ratioRight >= 0.55 && ratioRight <= 0.57, `G31: kolumny wiersza mają proporcje 44/56 (${ratioLeft.toFixed(3)}/${ratioRight.toFixed(3)})`);
-        check(kRect.left < vRect.left && vRect.left >= kRect.right - 0.5, "G31: etykieta jest w lewej kolumnie, wartość w prawej");
-        if (baseKeyLeft === null) { baseKeyLeft = kRect.left; baseValueLeft = vRect.left; }
-        else check(Math.abs(kRect.left - baseKeyLeft) <= 0.8 && Math.abs(vRect.left - baseValueLeft) <= 0.8, "G31: kolumny są stabilnie wyrównane między wszystkimi wierszami");
+        check(kRect.top < vRect.top && kRect.bottom <= vRect.top + 0.5, "G31: etykieta jest nad wartością, a nie w kolumnie obok");
+        check(Math.abs(kRect.width - vRect.width) <= 1 && Math.abs(kRect.left - vRect.left) <= 0.8, "G31: etykieta i wartość zajmują pełną wewnętrzną szerokość wiersza");
+        if (baseKeyLeft === null) baseKeyLeft = kRect.left;
+        else check(Math.abs(kRect.left - baseKeyLeft) <= 0.8, "G31: wiersze są stabilnie wyrównane do lewej między sekcjami");
       }
-      const longValueEl = rowEl("unsupported-1").querySelector(".wa3-diag-value");
+      const longValueEl = rowEl("unsupported-service-registers").querySelector(".wa3-diag-value");
       const longValueStyle = getComputedStyle(longValueEl);
       const longValueRect = longValueEl.getBoundingClientRect();
       check(longValueStyle.whiteSpace !== "nowrap" && longValueStyle.textOverflow !== "ellipsis" && longValueStyle.overflowWrap === "anywhere", "G31: długie wartości nie są ucinane wielokropkiem ani wymuszane w jednej linii");
-      check(longValueEl.scrollWidth <= Math.ceil(longValueEl.clientWidth) + 1 && longValueRect.height > parseFloat(longValueStyle.fontSize) * 1.45 + 2, "G31: długa wartość zawija się w całości w prawej kolumnie");
-      includes(rowValue("unsupported-3"), "rejestrów Modbus i parametrów serwisowych", "G31: pełny tekst długiej wartości jest obecny w DOM");
+      check(longValueEl.scrollWidth <= Math.ceil(longValueEl.clientWidth) + 1 && longValueRect.height > parseFloat(longValueStyle.fontSize) * 1.45 + 2, "G31: długa wartość zawija się w całości pod etykietą");
+      includes(rowValue("unsupported-service-registers"), "rejestrów Modbus i parametrów serwisowych", "G31: pełny tekst długiej wartości jest obecny w DOM");
 
       const activeBefore = card._ui.activeSection;
       hass.states[api.id("connection_status")].state = "off";
@@ -5285,7 +5293,7 @@
       eq(rowValue("connection"), "rozłączono", "G31: wiersz połączenia aktualizuje się wraz z danymi");
       eq(rowEl("connection").dataset.tone, "danger", "G31: wiersz połączenia zmienia ton na danger");
       eq(rowValue("communication-status"), "COMMUNICATION ERROR", "G31: potwierdzony stan off aktualizuje klasyfikację na COMMUNICATION ERROR");
-      check(!!rowEl("connection-warning") && rowEl("connection-warning").dataset.tone === "danger" && rowKey("connection-warning") === "Brak połączenia z urządzeniem" && rowValue("connection-warning").includes("rozłączono") && rowValue("connection-warning").includes("COMMUNICATION ERROR"), "G31: ostrzeżenie o braku połączenia pojawia się jako wiersz label/value z klasyfikacją");
+      check(rowEl("connection-warning") === null && rowEl("communication-status").dataset.tone === "danger" && rowEl("summary-message").dataset.tone === "danger" && rowValue("summary-message").includes("błąd komunikacji") && rowValue("summary-communication").includes("COMMUNICATION ERROR"), "G31: utrata połączenia aktualizuje klasyfikację i dynamiczne podsumowanie bez duplikującego wiersza ostrzeżenia");
       q(card, '[data-wa3-header-nav="settings"]').click();
       await api.waitFrames(2);
       eq(card._ui.activeSection, "settings", "G31: pastylka Ustawienia otwiera Ustawienia niezależnie od diagnostyki");
@@ -5326,17 +5334,16 @@
         check(Math.abs(currentPanelRect.width - telemetryRect.width) <= 1 && Math.abs(currentPanelRect.left - telemetryRect.left) <= 1 && Math.abs(currentPanelRect.right - telemetryRect.right) <= 1, `G31 width ${width}: panel pełnej szerokości`);
         check(currentPanel.scrollWidth <= Math.ceil(currentPanel.clientWidth) + 1, `G31 width ${width}: panel nie ma poziomego overflow`);
         const currentRows = qa(card, ".wa3-diag-row");
-        for (const key of ["device-name", "connection", "validation", "unsupported-1"]) {
+        for (const key of ["device-name", "connection", "validation", "unsupported-service-registers"]) {
           const row = rowEl(key);
           const kRect = row.querySelector(".wa3-diag-key").getBoundingClientRect();
           const vRect = row.querySelector(".wa3-diag-value").getBoundingClientRect();
-          const ratioLeft = kRect.width / (kRect.width + vRect.width);
-          check(kRect.left < vRect.left && ratioLeft >= 0.43 && ratioLeft <= 0.45, `G31 width ${width}: wiersz ${key} zachowuje dwukolumnowy układ 44/56`);
-          check(kRect.left >= currentPanelRect.left - 1 && vRect.right <= currentPanelRect.right + 1, `G31 width ${width}: wiersz ${key} mieści się w panelu`);
+          check(kRect.top < vRect.top && kRect.bottom <= vRect.top + 0.5, `G31 width ${width}: wiersz ${key} zachowuje układ etykieta nad wartością`);
+          check(kRect.left >= currentPanelRect.left - 1 && vRect.right <= currentPanelRect.right + 1 && kRect.right <= currentPanelRect.right + 1, `G31 width ${width}: wiersz ${key} mieści się w panelu`);
           check(row.scrollWidth <= Math.ceil(row.clientWidth) + 1 && row.querySelector(".wa3-diag-key").scrollWidth <= Math.ceil(row.querySelector(".wa3-diag-key").clientWidth) + 1 && row.querySelector(".wa3-diag-value").scrollWidth <= Math.ceil(row.querySelector(".wa3-diag-value").clientWidth) + 1, `G31 width ${width}: wiersz ${key} zawija treść bez poziomego overflow`);
         }
         check(currentRows.every((row) => { const r = row.getBoundingClientRect(); return r.left >= currentPanelRect.left - 1 && r.right <= currentPanelRect.right + 1; }), `G31 width ${width}: wszystkie wiersze mieszczą się w panelu`);
-        const narrowLongValue = rowEl("unsupported-1").querySelector(".wa3-diag-value");
+        const narrowLongValue = rowEl("unsupported-service-registers").querySelector(".wa3-diag-value");
         check(narrowLongValue.scrollWidth <= Math.ceil(narrowLongValue.clientWidth) + 1 && narrowLongValue.getBoundingClientRect().height > parseFloat(getComputedStyle(narrowLongValue).fontSize) * 1.45 + 2, `G31 width ${width}: długi tekst zawija się bez obcinania`);
         const groupRect = q(card, ".wa3-diag-group-title").getBoundingClientRect();
         check(groupRect.width > 0 && groupRect.left >= currentPanelRect.left && groupRect.right <= currentPanelRect.right + 1, `G31 width ${width}: nagłówek grupy pozostaje w panelu`);
@@ -5406,6 +5413,7 @@
       const rowEl = (key) => q(card, `[data-wa3-diag-row="${key}"]`);
       const rowValue = (key) => { const el = rowEl(key); return el ? text(el.querySelector(".wa3-diag-value")) : ""; };
       const rowKey = (key) => { const el = rowEl(key); return el ? text(el.querySelector(".wa3-diag-key")) : ""; };
+      const healthySummary = () => { const el = rowEl("summary-message"); return !!el && el.dataset.tone === "ok" && rowValue("summary-message") === "Komunikacja działa poprawnie, a wymagane encje są dostępne."; };
       const staleDetailRows = () => qa(card, '[data-wa3-diag-row^="stale-"]').filter((el) => el.dataset.wa3DiagRow !== "stale-threshold");
       const setState = async (key, value, opts = {}) => {
         const id = api.id(key);
@@ -5429,7 +5437,7 @@
       check(rowValue("stale") === "0" && staleDetailRows().length === 0, "G32: brak fałszywych stale w stanie bazowym");
       check(!!rowEl("optional-extsen_th_humidity_livingroom") && rowEl("optional-extsen_th_humidity_livingroom").dataset.tone === "info", "G32: opcjonalny unknown ma informacyjny wiersz OPTIONAL");
       check(!rowEl("unknown-extsen_th_humidity_livingroom"), "G32: opcjonalny unknown nie ma wiersza wymaganego UNKNOWN");
-      check(!!rowEl("no-issues") && rowEl("no-issues").dataset.tone === "ok", "G32: same opcjonalne unknown nie blokują braku błędów");
+      check(healthySummary() && rowValue("summary-issues") === "Brak aktywnych błędów i ostrzeżeń", "G32: same opcjonalne unknown nie blokują zdrowego podsumowania");
 
       // 1. Stabilne wartości z dawnymi timestampami przy prawidłowym heartbeacie
       const oldTimestamp = new Date(Date.now() - 3 * 3600 * 1000).toISOString();
@@ -5444,28 +5452,28 @@
       eq(rowValue("stale"), "0", "G32/1: stabilne wartości z dawnym last_updated nie są stale");
       check(staleDetailRows().length === 0, "G32/1: brak wierszy stale dla stabilnych encji");
       check(/^OK · \d+ min$/.test(rowValue("heartbeat")), "G32/1: prawidłowy heartbeat pozostaje OK");
-      check(rowEl("no-issues") && rowEl("no-issues").dataset.tone === "ok", "G32/1: stabilny stan z heartbeatem ma brak błędów");
+      check(healthySummary(), "G32/1: stabilny stan z heartbeatem ma zdrowy komunikat podsumowania");
 
       // 2. Wymagana encja unknown -> UNKNOWN, bez zmiany opcjonalnych i bez trwałego stanu
       const outdoorId = api.id("outdoor_temp");
       const outdoorSaved = JSON.parse(JSON.stringify(hass.states[outdoorId]));
       await setState("outdoor_temp", "unknown");
-      check(!!rowEl("unknown-outdoor_temp") && rowEl("unknown-outdoor_temp").dataset.tone === "warn" && rowKey("unknown-outdoor_temp") === "Nieznana wartość: Temperatura zewnętrzna", "G32/2: wymagana unknown ma wiersz UNKNOWN z tonem warn");
+      check(!!rowEl("unknown-outdoor_temp") && rowEl("unknown-outdoor_temp").dataset.tone === "warn" && rowKey("unknown-outdoor_temp") === "Temperatura zewnętrzna" && rowValue("unknown-outdoor_temp").startsWith("unknown · "), "G32/2: wymagana unknown ma wiersz UNKNOWN z nazwą encji i tonem warn");
       eq(rowValue("unknown"), "1", "G32/2: licznik wymaganych UNKNOWN wzrasta do 1");
       eq(rowValue("optional"), "12", "G32/2: opcjonalne encje pozostają osobną kategorią OPTIONAL");
-      check(!rowEl("no-issues"), "G32/2: wymagana unknown blokuje no-issues");
+      check(!healthySummary() && rowValue("summary-required").includes("wymagają uwagi"), "G32/2: wymagana unknown blokuje zdrowy komunikat podsumowania");
       check(!!rowEl("optional-extsen_th_humidity_livingroom") && rowEl("optional-extsen_th_humidity_livingroom").dataset.tone === "info", "G32/2: opcjonalny wiersz nadal jest informacyjny");
       hass.states[outdoorId] = JSON.parse(JSON.stringify(outdoorSaved));
       hass.states[outdoorId].last_updated = new Date().toISOString(); hass.states[outdoorId].last_changed = hass.states[outdoorId].last_updated;
       card.hass = hass; await api.waitFrames(3);
-      check(!rowEl("unknown-outdoor_temp") && !!rowEl("no-issues") && rowValue("unknown") === "0", "G32/2: powrót prawidłowej wartości usuwa UNKNOWN bez trwałego stanu");
+      check(!rowEl("unknown-outdoor_temp") && healthySummary() && rowValue("unknown") === "0", "G32/2: powrót prawidłowej wartości usuwa UNKNOWN bez trwałego stanu");
 
       // 3. Wymagana unavailable -> UNAVAILABLE na innym liczniku
       hass.states[outdoorId] = JSON.parse(JSON.stringify(outdoorSaved));
       hass.states[outdoorId].state = "unavailable";
       hass.states[outdoorId].last_updated = new Date().toISOString();
       card.hass = hass; await api.waitFrames(3);
-      check(!!rowEl("unavailable-outdoor_temp") && rowEl("unavailable-outdoor_temp").dataset.tone === "warn" && rowKey("unavailable-outdoor_temp") === "Niedostępna encja: Temperatura zewnętrzna", "G32/3: wymagana unavailable ma własny wiersz UNAVAILABLE");
+      check(!!rowEl("unavailable-outdoor_temp") && rowEl("unavailable-outdoor_temp").dataset.tone === "warn" && rowKey("unavailable-outdoor_temp") === "Temperatura zewnętrzna" && rowValue("unavailable-outdoor_temp").startsWith("unavailable · "), "G32/3: wymagana unavailable ma własny wiersz UNAVAILABLE z nazwą encji");
       check(rowValue("unavailable") === "1" && rowValue("unknown") === "0", "G32/3: unavailable nie jest liczone jako unknown");
       check(rowEl("connection").dataset.tone !== "danger" && rowValue("communication-status") === "OK", "G32/3: pojedyncza unavailable nie jest COMMUNICATION ERROR");
       hass.states[outdoorId] = JSON.parse(JSON.stringify(outdoorSaved));
@@ -5477,8 +5485,8 @@
       const filterSaved = JSON.parse(JSON.stringify(hass.states[filterId]));
       delete hass.states[filterId];
       card.hass = hass; await api.waitFrames(3);
-      check(!!rowEl("missing-filter_wear_status") && rowEl("missing-filter_wear_status").dataset.tone === "warn" && rowKey("missing-filter_wear_status") === "Brakująca encja: Zużycie filtra", "G32/4: brak wymaganej encji ma wiersz MISSING");
-      check(rowValue("missing") === "1" && rowValue("optional") === "12" && !rowEl("no-issues"), "G32/4: MISSING jest liczone osobno i blokuje no-issues");
+      check(!!rowEl("missing-filter_wear_status") && rowEl("missing-filter_wear_status").dataset.tone === "warn" && rowKey("missing-filter_wear_status") === "Zużycie filtra" && rowValue("missing-filter_wear_status").startsWith("missing · "), "G32/4: brak wymaganej encji ma wiersz MISSING z nazwą encji");
+      check(rowValue("missing") === "1" && rowValue("optional") === "12" && !healthySummary(), "G32/4: MISSING jest liczone osobno i blokuje zdrowy komunikat");
       hass.states[filterId] = JSON.parse(JSON.stringify(filterSaved));
       hass.states[filterId].last_updated = new Date().toISOString();
       card.hass = hass; await api.waitFrames(3);
@@ -5486,8 +5494,8 @@
       const optionalSaved = JSON.parse(JSON.stringify(hass.states[optionalId]));
       delete hass.states[optionalId];
       card.hass = hass; await api.waitFrames(3);
-      check(!!rowEl("optional-extsen_th_temp_livingroom") && rowEl("optional-extsen_th_temp_livingroom").dataset.tone === "info" && rowKey("optional-extsen_th_temp_livingroom") === "Opcjonalna encja bez wartości: Temperatura salonu", "G32/4: brak opcjonalnej encji ma informacyjny wiersz OPTIONAL");
-      check(rowValue("missing") === "0" && rowValue("optional") === "12" && !!rowEl("no-issues"), "G32/4: brak opcjonalnej encji nie zwiększa MISSING wymaganych i nie blokuje no-issues");
+      check(!!rowEl("optional-extsen_th_temp_livingroom") && rowEl("optional-extsen_th_temp_livingroom").dataset.tone === "info" && rowKey("optional-extsen_th_temp_livingroom") === "Temperatura salonu" && rowValue("optional-extsen_th_temp_livingroom").startsWith("missing · "), "G32/4: brak opcjonalnej encji ma informacyjny wiersz OPTIONAL z nazwą encji");
+      check(rowValue("missing") === "0" && rowValue("optional") === "12" && healthySummary(), "G32/4: brak opcjonalnej encji nie zwiększa MISSING wymaganych i nie blokuje zdrowego komunikatu");
       includes(rowValue("optional-extsen_th_temp_livingroom"), "missing ·", "G32/4: wiersz OPTIONAL zachowuje pierwotny stan missing");
       hass.states[optionalId] = JSON.parse(JSON.stringify(optionalSaved));
       hass.states[optionalId].last_updated = new Date().toISOString();
@@ -5498,23 +5506,23 @@
       const connSaved = JSON.parse(JSON.stringify(hass.states[connId]));
       await setState("connection_status", "off");
       eq(rowValue("communication-status"), "COMMUNICATION ERROR", "G32/5: connection_status=off daje COMMUNICATION ERROR");
-      check(!!rowEl("connection-warning") && rowEl("connection-warning").dataset.tone === "danger" && rowValue("connection-warning").includes("COMMUNICATION ERROR") && rowValue("connection-warning").includes("rozłączono"), "G32/5: potwierdzona utrata komunikacji ma wiersz danger COMMUNICATION ERROR");
+      check(!rowEl("connection-warning") && rowEl("communication-status").dataset.tone === "danger" && rowEl("summary-message").dataset.tone === "danger" && rowValue("summary-message").includes("błąd komunikacji") && rowValue("summary-communication").includes("COMMUNICATION ERROR"), "G32/5: potwierdzona utrata komunikacji aktualizuje klasyfikację danger i dynamiczne podsumowanie");
       check(rowEl("connection").dataset.tone === "danger" && rowValue("stale") === "0", "G32/5: wiersz połączenia zmienia ton, a brak komunikacji nie jest fałszywym stale");
       hass.states[connId] = JSON.parse(JSON.stringify(connSaved));
       hass.states[connId].last_updated = new Date().toISOString();
       card.hass = hass; await api.waitFrames(3);
-      check(rowValue("communication-status") === "OK" && !rowEl("connection-warning") && !!rowEl("no-issues"), "G32/5: powrót połączenia usuwa COMMUNICATION ERROR");
+      check(rowValue("communication-status") === "OK" && !rowEl("connection-warning") && healthySummary(), "G32/5: powrót połączenia usuwa COMMUNICATION ERROR i przywraca zdrowy komunikat");
 
       // 6. Heartbeat: potwierdzony STALE tylko dla heartbeatu, potem powrót do OK; brak danych nie tworzy STALE
       const timeId = api.id("device_time");
       const timeSaved = JSON.parse(JSON.stringify(hass.states[timeId]));
       await setState("device_time", timeSaved.state, { oldMs: 30 * 60 * 1000 });
       check(/^STALE · \d+ min$/.test(rowValue("heartbeat")), `G32/6: przeterminowany heartbeat ma status STALE (${rowValue("heartbeat")})`);
-      check(rowValue("stale") === "1" && !!rowEl("stale-device_time") && rowEl("stale-device_time").dataset.tone === "warn" && rowKey("stale-device_time") === "Nieaktualny odczyt: Czas urządzenia", "G32/6: potwierdzony STALE heartbeatu ma własny wiersz");
+      check(rowValue("stale") === "1" && !!rowEl("stale-device_time") && rowEl("stale-device_time").dataset.tone === "warn" && rowKey("stale-device_time") === "Czas urządzenia" && /^stale · \d+ min · /.test(rowValue("stale-device_time")), "G32/6: potwierdzony STALE heartbeatu ma własny wiersz z nazwą encji i czasem");
       check(staleDetailRows().length === 1 && staleDetailRows()[0].dataset.wa3DiagRow === "stale-device_time", "G32/6: STALE heartbeatu nie oznacza wszystkich stabilnych encji");
-      check(!rowEl("no-issues"), "G32/6: potwierdzony STALE blokuje no-issues");
+      check(!healthySummary() && rowValue("summary-required").includes("wymagają uwagi"), "G32/6: potwierdzony STALE blokuje zdrowy komunikat");
       await setState("device_time", timeSaved.state);
-      check(rowValue("stale") === "0" && !rowEl("stale-device_time") && rowValue("heartbeat").startsWith("OK ·") && !!rowEl("no-issues"), "G32/6: aktualizacja heartbeatu wraca do OK bez trwałego STALE");
+      check(rowValue("stale") === "0" && !rowEl("stale-device_time") && rowValue("heartbeat").startsWith("OK ·") && healthySummary(), "G32/6: aktualizacja heartbeatu wraca do OK bez trwałego STALE");
       delete hass.states[timeId];
       card.hass = hass; await api.waitFrames(3);
       check(rowValue("stale") === "0" && rowValue("heartbeat") === "MISSING — brak wymaganej encji device_time" && !!rowEl("missing-device_time"), "G32/6: brak heartbeat daje MISSING i nie tworzy STALE");
@@ -5535,7 +5543,7 @@
       hass.states[timeId].last_updated = new Date().toISOString();
       hass.states[timeId].last_changed = hass.states[timeId].last_updated;
       card.hass = hass; await api.waitFrames(3);
-      check(rowValue("communication-status") === "OK" && rowValue("heartbeat").startsWith("OK ·") && !!rowEl("no-issues"), "G32/7: pełny powrót danych przywraca OK i brak błędów");
+      check(rowValue("communication-status") === "OK" && rowValue("heartbeat").startsWith("OK ·") && healthySummary(), "G32/7: pełny powrót danych przywraca OK i zdrowy komunikat");
 
       // 8. Pozostałe sekcje i interakcje pozostają nietknięte
       q(card, '[data-wa3-header-nav="settings"]').click(); await api.waitFrames(2);
@@ -5715,6 +5723,178 @@
       q(card, ".wa3-diag-summary").click(); await api.waitFrames(3);
       check(q(card, '[data-wa3-diag-row="mapping-overrides"] .wa3-diag-value').textContent.trim() === "4" && q(card, '[data-wa3-diag-row="mapping-disabled"] .wa3-diag-value').textContent.trim() === "2" && q(card, '[data-wa3-diag-row="mapping-registry"] .wa3-diag-value').textContent.trim() === "63" && !!q(card, '[data-wa3-diag-row="missing-manual_fan_speed"]') && !!q(card, '[data-wa3-diag-row="optional-extsen_th_temp_livingroom"]'), "G33/E: panel pokazuje rzeczywiste liczniki i statusy YAML");
       noRuntimeErrors();
+      cleanup(); api.clearStorage(); api.applyTheme("default-light"); api.resetStageWidth();
+    });
+
+    await group("G34: 3.8.10 — nowy układ diagnostyki, podsumowanie, wersje, ograniczenia i kolory statusów", async () => {
+      const diagCfg = baseConfig({ name: "Rekuperacja", sections: { diagnostics: true }, diagnostics: { stale_after_minutes: 7 } });
+      const cssColor = (expr) => { const probe = document.createElement("span"); probe.style.color = expr; document.body.appendChild(probe); const value = getComputedStyle(probe).color; probe.remove(); return value; };
+      const rowElOn = (card, key) => q(card, `[data-wa3-diag-row="${key}"]`);
+      const rowVal = (card, key) => { const el = rowElOn(card, key); return el ? text(el.querySelector(".wa3-diag-value")) : ""; };
+      const rowLab = (card, key) => { const el = rowElOn(card, key); return el ? text(el.querySelector(".wa3-diag-key")) : ""; };
+      const openDiag = async (card) => { const summary = q(card, ".wa3-diag-summary"); check(!!summary, "G34: nagłówek diagnostyki istnieje"); if (summary) { summary.click(); await api.waitFrames(3); } };
+
+      cleanup(); api.clearStorage(); api.applyTheme("default-light"); api.resetStageWidth();
+      let loaded = await fresh(diagCfg, {}, { openSection: null });
+      let card = loaded.card; let hass = loaded.hass;
+      await openDiag(card);
+      const panel = q(card, "[data-wa3-diag-panel]");
+      check(!!panel && q(card, "details[data-wa3-diag-details], details[data-wa3-diagnostics-details]").open, "G34: panel diagnostyczny jest otwarty do testów 3.8.10");
+      eq(JSON.stringify(qa(card, ".wa3-diag-group-title").map((el) => text(el))), JSON.stringify(["Informacje o urządzeniu", "Komunikacja i połączenie", "Wersje oprogramowania", "Walidacja i dostępność encji", "Ostrzeżenia i ograniczenia integracji", "Podsumowanie diagnostyki"]), "G34: wszystkie sekcje A-F są widoczne w wymaganej kolejności");
+      const rows = qa(card, ".wa3-diag-row");
+      eq(rows.length, 49, "G34: zdrowy fixture ma 34 parametry, 12 pozycji opcjonalnych i 3 ograniczenia");
+      check(rows.every((row) => { const cs = getComputedStyle(row); const keyRect = row.querySelector(".wa3-diag-key").getBoundingClientRect(); const valRect = row.querySelector(".wa3-diag-value").getBoundingClientRect(); return cs.display === "flex" && cs.flexDirection === "column" && keyRect.top < valRect.top && keyRect.bottom <= valRect.top + 0.5; }), "G34: każdy wiersz ma etykietę nad wartością (flex column), bez układu dwóch kolumn");
+      check(rows.every((row) => row.children.length === 2 && row.children[0].classList.contains("wa3-diag-key") && row.children[1].classList.contains("wa3-diag-value") && getComputedStyle(row.children[0]).textTransform === "uppercase"), "G34: każdy wiersz ma dwie części, a etykieta jest prezentowana wielkimi literami");
+      check(!panel.textContent.includes("Szczegóły połączenia") && !panel.textContent.includes("last_error:") && !panel.textContent.includes("reconnect_attempts:"), "G34: panel nie zawiera zbiorczego wiersza ani technicznych nazw atrybutów");
+      check(panel.textContent.includes("Informacje o urządzeniu") && panel.textContent.includes("Komunikacja i połączenie") && panel.textContent.includes("Wersje oprogramowania") && panel.textContent.includes("Walidacja i dostępność encji") && panel.textContent.includes("Ostrzeżenia i ograniczenia integracji") && panel.textContent.includes("Podsumowanie diagnostyki"), "G34: wszystkie sześć nagłówków głównych jest obecnych w DOM");
+
+      // Podsumowanie dynamiczne: stan zdrowy oraz kolor z tokenu motywu.
+      eq(rowLab(card, "summary-communication"), "Stan komunikacji", "G34: podsumowanie ma etykietę stanu komunikacji");
+      eq(rowVal(card, "summary-communication"), "OK — połączenie działa poprawnie", "G34: podsumowanie opisuje działającą komunikację");
+      eq(rowLab(card, "summary-required"), "Stan wymaganych encji", "G34: podsumowanie ma etykietę stanu wymaganych encji");
+      eq(rowVal(card, "summary-required"), "57/57 — wymagane encje są dostępne", "G34: podsumowanie opisuje dostępność wymaganych encji");
+      eq(rowLab(card, "summary-issues"), "Błędy i ostrzeżenia", "G34: podsumowanie ma etykietę błędów i ostrzeżeń");
+      eq(rowVal(card, "summary-issues"), "Brak aktywnych błędów i ostrzeżeń", "G34: zdrowy stan nie raportuje aktywnych błędów ani ostrzeżeń");
+      eq(rowVal(card, "summary-message"), "Komunikacja działa poprawnie, a wymagane encje są dostępne.", "G34: zdrowy stan ma wymagany komunikat podsumowania");
+      eq(rowElOn(card, "summary-message").dataset.tone, "ok", "G34: zdrowy komunikat ma ton ok");
+      eq(getComputedStyle(rowElOn(card, "summary-message").querySelector(".wa3-diag-value")).color, cssColor("var(--success-color)"), "G34: ton ok korzysta z istniejącego zielonego tokenu --success-color");
+      eq(getComputedStyle(rowElOn(card, "mapping-registry").querySelector(".wa3-diag-value")).color, cssColor("var(--success-color)"), "G34: poprawny licznik mapowania również używa zielonego tokenu motywu");
+      eq(getComputedStyle(rowElOn(card, "integration-version").querySelector(".wa3-diag-value")).color, cssColor("var(--secondary-text-color)"), "G34: Niedostępna korzysta z istniejącego tokenu tekstu drugorzędnego");
+
+      // Wersje oprogramowania.
+      eq(rowLab(card, "card-version"), "Wersja karty", "G34: wersja karty ma osobną etykietę");
+      eq(rowVal(card, "card-version"), "3.8.10", "G34: wersja karty pochodzi z VERSION");
+      eq(rowLab(card, "integration-version"), "Wersja integracji WANAS", "G34: wersja integracji ma osobną etykietę");
+      eq(rowVal(card, "integration-version"), "Niedostępna", "G34: brak wiarygodnych metadanych wersji integracji daje Niedostępna");
+      check(card._model.diagnostics.software.integrationVersionSource === "unavailable" && card._model.diagnostics.software.integrationVersion !== card._model.diagnostics.software.cardVersion, "G34: wersja integracji nie jest zgadywana ani brana z wersji karty");
+
+      // 12 encji opcjonalnych: nagłówek kategorii, nazwa encji i stan · entity_id, bez prefiksu.
+      eq(rowLab(card, "optional"), "Opcjonalne encje bez wartości", "G34: lista opcjonalnych ma czytelny nagłówek kategorii");
+      eq(rowVal(card, "optional"), "12", "G34: licznik opcjonalnych encji bez wartości wynosi 12");
+      const optionalRows = qa(card, '[data-wa3-diag-row^="optional-"]');
+      eq(optionalRows.length, 12, "G34: wszystkie 12 opcjonalnych encji są osobnymi elementami listy");
+      check(optionalRows.every((row) => row.dataset.tone === "info"), "G34: wszystkie pozycje opcjonalne zachowują ton informacyjny");
+      check(optionalRows.every((row) => { const label = text(row.querySelector(".wa3-diag-key")); const value = text(row.querySelector(".wa3-diag-value")); return label.length > 0 && !label.startsWith("Opcjonalna encja bez wartości:") && /^unknown · sensor\./.test(value); }), "G34: pozycje opcjonalne mają nazwę encji i wartość unknown · entity_id bez powtarzanego prefiksu");
+      check(optionalRows.some((row) => row.dataset.wa3DiagRow === "optional-extsen_th_humidity_livingroom" && text(row.querySelector(".wa3-diag-key")) === "Wilgotność salonu" && text(row.querySelector(".wa3-diag-value")) === `unknown · ${api.id("extsen_th_humidity_livingroom")}`), "G34: przykładowa pozycja opcjonalna ma dokładnie wymagany format");
+      eq(qa(card, '[data-wa3-diag-row="unknown-extsen_th_humidity_livingroom"]').length, 0, "G34: opcjonalne nie są liczone jako wymagane UNKNOWN");
+      check(!panel.textContent.includes("Opcjonalna encja bez wartości:") && !panel.textContent.includes("Brakująca encja:") && !panel.textContent.includes("Nieznana wartość:") && !panel.textContent.includes("Nieaktualny odczyt:"), "G34: panel nie powtarza starych prefiksów w etykietach szczegółów");
+
+      // Ograniczenia integracji jako nazwana lista.
+      eq(rowLab(card, "unsupported"), "Ograniczenia integracji", "G34: sekcja E ma nagłówek listy ograniczeń");
+      eq(rowVal(card, "unsupported"), "3", "G34: liczba ograniczeń integracji pozostaje 3");
+      const limitationRows = qa(card, '[data-wa3-diag-row^="unsupported-"]');
+      eq(limitationRows.length, 3, "G34: wszystkie trzy ograniczenia są osobnymi elementami listy");
+      eq(JSON.stringify(limitationRows.map((row) => text(row.querySelector(".wa3-diag-key")))), JSON.stringify(["Tryb automatyczny", "Harmonogram", "Zapis parametrów serwisowych"]), "G34: ograniczenia mają nazwy zamiast numerów porządkowych");
+      check(limitationRows.every((row) => text(row.querySelector(".wa3-diag-value")).length > 25 && row.dataset.tone === "info"), "G34: każde ograniczenie ma opis i zachowuje ton informacyjny");
+      check(limitationRows[0].textContent.includes("0 oznacza postój, nie Auto") && limitationRows[1].textContent.includes("stałe 5 okresów") && limitationRows[2].textContent.includes("publicznych encji i usług Home Assistant"), "G34: opisy ograniczeń zachowują pierwotne znaczenie");
+      check(!panel.textContent.includes("Ograniczenie integracji 1") && !panel.textContent.includes("Ograniczenie integracji 2"), "G34: nie ma numerowanych etykiet ograniczeń");
+
+      // Ostatni błąd połączenia i liczba ponownych prób: oryginalna treść błędu i liczba całkowita.
+      eq(rowLab(card, "last-error"), "Ostatni błąd połączenia", "G34: last_error ma polską etykietę");
+      eq(rowVal(card, "last-error"), "—", "G34: brak last_error pokazuje kreskę");
+      eq(rowLab(card, "reconnect-attempts"), "Liczba ponownych prób połączenia", "G34: reconnect_attempts ma polską etykietę");
+      eq(rowVal(card, "reconnect-attempts"), "0", "G34: zero oznacza brak ponownych prób i jest prezentowane jako liczba całkowita");
+      const connId = api.id("connection_status");
+      hass.states[connId].attributes.last_error = "E42: Modbus timeout — oryginalny kod";
+      hass.states[connId].attributes.reconnect_attempts = 2;
+      hass.states[connId].last_updated = new Date().toISOString();
+      card.hass = hass; await api.waitFrames(3);
+      eq(rowVal(card, "last-error"), "E42: Modbus timeout — oryginalny kod", "G34: kod i treść błędu backendu są prezentowane bez tłumaczenia i zmiany");
+      eq(rowElOn(card, "last-error").dataset.tone, "warn", "G34: obecny błąd połączenia ma ton ostrzeżenia");
+      eq(rowVal(card, "reconnect-attempts"), "2", "G34: dodatnia liczba ponownych prób jest wyświetlana jako liczba całkowita");
+      eq(rowVal(card, "communication-status"), "COMMUNICATION ERROR", "G34: błąd atrybutów przy connection_status=on daje COMMUNICATION ERROR");
+      eq(rowElOn(card, "summary-message").dataset.tone, "danger", "G34: błąd komunikacji nadaje podsumowaniu ton danger");
+      includes(rowVal(card, "summary-message"), "błąd komunikacji", "G34: podsumowanie informuje o błędzie komunikacji");
+      includes(rowVal(card, "summary-issues"), "Błędy: 1", "G34: podsumowanie liczy aktywny błąd komunikacji");
+      delete hass.states[connId].attributes.last_error;
+      hass.states[connId].attributes.reconnect_attempts = 0;
+      hass.states[connId].last_updated = new Date().toISOString();
+      card.hass = hass; await api.waitFrames(3);
+      eq(rowVal(card, "last-error"), "—", "G34: usunięcie last_error wraca do kreski");
+      eq(rowVal(card, "reconnect-attempts"), "0", "G34: powrót reconnect_attempts do zera jest czytelny");
+      eq(rowVal(card, "communication-status"), "OK", "G34: powrót atrybutów przywraca OK");
+      eq(rowVal(card, "summary-message"), "Komunikacja działa poprawnie, a wymagane encje są dostępne.", "G34: powrót komunikacji przywraca zdrowy komunikat");
+
+      // Wersja urządzenia nie jest wersją integracji.
+      loaded = await fresh(diagCfg, { deviceMeta: { manufacturer: "Wanas", model: "Display V2", sw_version: "FW-DEVICE-1.2.3", serial_number: "SN-3.8.10" } }, { openSection: null });
+      card = loaded.card; await openDiag(card);
+      eq(rowVal(card, "firmware"), "FW-DEVICE-1.2.3", "G34: firmware pochodzi z metadanych urządzenia HA");
+      eq(rowVal(card, "serial"), "SN-3.8.10", "G34: numer seryjny pochodzi wyłącznie z serial_number");
+      eq(rowVal(card, "integration-version"), "Niedostępna", "G34: sw_version urządzenia nie jest prezentowane jako wersja integracji");
+      check(rowVal(card, "device-id") === "dev-mock-wanas" && rowVal(card, "device-id") !== rowVal(card, "serial"), "G34: identyfikator rejestru urządzenia nie jest numerem seryjnym");
+
+      // Dynamiczne podsumowanie przy ostrzeżeniu konfiguracji.
+      const warnCfg = baseConfig({ name: "Warn", sections: { diagnostics: true }, unknown_diagnostic_field: true });
+      loaded = await fresh(warnCfg, {}, { openSection: null });
+      card = loaded.card; await openDiag(card);
+      check(card._model.diagnostics.warnings.length >= 1 && !card._model.diagnostics.overall.healthy, "G34: ostrzeżenie konfiguracji ustawia overall.healthy=false");
+      eq(rowVal(card, "validation"), "Ostrzeżenia", "G34: walidacja konfiguracji pokazuje Ostrzeżenia");
+      eq(rowVal(card, "summary-issues"), "Błędy: 0 · Ostrzeżenia: 1", "G34: podsumowanie raportuje liczbę ostrzeżeń konfiguracji");
+      eq(rowElOn(card, "summary-issues").dataset.tone, "warn", "G34: ostrzeżenie nadaje wierszowi podsumowania ton warn");
+      eq(getComputedStyle(rowElOn(card, "summary-message").querySelector(".wa3-diag-value")).color, cssColor("var(--warning-color)"), "G34: ton warn korzysta z istniejącego tokenu --warning-color");
+      includes(rowVal(card, "summary-message"), "aktywne błędy lub ostrzeżenia", "G34: podsumowanie nie chwali zdrowiem przy ostrzeżeniu");
+      check(!!rowElOn(card, "config-warning-0") && rowVal(card, "config-warning-0").length > 0, "G34: szczegół ostrzeżenia konfiguracji pozostaje widoczny");
+
+      // Dynamiczne podsumowanie przy aktywnym błędzie urządzenia.
+      loaded = await fresh(diagCfg, { byKey: { extract_air_pressure_sensor_error: "on" } }, { openSection: null });
+      card = loaded.card; await openDiag(card);
+      eq(rowVal(card, "device-errors"), "1", "G34: licznik aktywnych błędów urządzenia wynosi 1");
+      eq(rowVal(card, "summary-issues"), "Błędy: 1 · Ostrzeżenia: 0", "G34: podsumowanie raportuje aktywny błąd urządzenia");
+      eq(rowElOn(card, "summary-message").dataset.tone, "danger", "G34: aktywny błąd nadaje podsumowaniu ton danger");
+      includes(rowVal(card, "summary-message"), "aktywne błędy lub ostrzeżenia", "G34: aktywny błąd blokuje zdrowy komunikat");
+      check(rowVal(card, "summary-message") !== "Komunikacja działa poprawnie, a wymagane encje są dostępne.", "G34: przy aktywnym błędzie nie pojawia się komunikat o braku błędów");
+
+      // Dynamiczne podsumowanie przy utracie komunikacji.
+      loaded = await fresh(diagCfg, { byKey: { connection_status: "off" } }, { openSection: null });
+      card = loaded.card; await openDiag(card);
+      eq(rowVal(card, "communication-status"), "COMMUNICATION ERROR", "G34: connection_status=off daje COMMUNICATION ERROR");
+      includes(rowVal(card, "summary-communication"), "COMMUNICATION ERROR", "G34: podsumowanie komunikacji pokazuje klasyfikację błędu");
+      includes(rowVal(card, "summary-message"), "Wykryto błąd komunikacji", "G34: podsumowanie generuje komunikat o błędzie komunikacji");
+      eq(rowElOn(card, "summary-message").dataset.tone, "danger", "G34: utrata komunikacji ma ton danger");
+      eq(rowVal(card, "summary-issues"), "Błędy: 1 · Ostrzeżenia: 0", "G34: błąd komunikacji jest liczony jako aktywny błąd");
+
+      // Dynamiczne podsumowanie przy niepełnych wymaganych encjach.
+      loaded = await fresh(diagCfg, { byKey: { outdoor_temp: "unknown" } }, { openSection: null });
+      card = loaded.card; await openDiag(card);
+      eq(rowVal(card, "summary-required"), "56/57 — wymagane encje wymagają uwagi", "G34: podsumowanie wykrywa brak wymaganej encji");
+      includes(rowVal(card, "summary-message"), "wymagane encje wymagają uwagi (56/57)", "G34: komunikat podsumowania opisuje problem wymaganych encji");
+      check(rowVal(card, "summary-message") !== "Komunikacja działa poprawnie, a wymagane encje są dostępne.", "G34: przy brakującej wymaganej encji nie pojawia się zdrowy komunikat");
+      eq(rowElOn(card, "summary-message").dataset.tone, "warn", "G34: problem wymaganej encji ma ton warn");
+
+      // Motywy: zielony/warning/muted wynikają z aktywnych tokenów, w tym Halcyon.
+      loaded = await fresh(diagCfg, {}, { openSection: null });
+      card = loaded.card; await openDiag(card);
+      for (const themeName of ["default-light", "default-dark", "halcyon-modern-dark", "halcyon-modern-light", "halcyon-tactile-dark"]) {
+        api.applyTheme(themeName); await api.waitFrames(2); await api.waitMs(320);
+        eq(getComputedStyle(rowElOn(card, "summary-message").querySelector(".wa3-diag-value")).color, cssColor("var(--success-color)"), `${themeName}: zdrowy status korzysta z tokenu sukcesu motywu`);
+        eq(getComputedStyle(rowElOn(card, "integration-version").querySelector(".wa3-diag-value")).color, getComputedStyle(rowElOn(card, "summary-message").querySelector(".wa3-diag-key")).color, `${themeName}: Niedostępna i etykiety korzystają z tokenu tekstu drugorzędnego`);
+      }
+      api.applyTheme("default-light"); await api.waitFrames(2); await api.waitMs(320);
+
+      // Długie identyfikatory i wartości zawijają się na telefonie i desktopie.
+      const longEntityId = `sensor.wanas_${"dlugi_identyfikator_".repeat(8)}koniec`;
+      loaded = await fresh(diagCfg, { entityIdByKey: { extsen_th_humidity_livingroom: longEntityId } }, { openSection: null });
+      card = loaded.card; await openDiag(card);
+      const longRow = rowElOn(card, "optional-extsen_th_humidity_livingroom");
+      check(!!longRow && text(longRow.querySelector(".wa3-diag-value")) === `unknown · ${longEntityId}`, "G34: diagnostyka używa długiego rzeczywistego entity_id z rejestru HA");
+      for (const width of [240, 390, 900]) {
+        api.setStageWidth(width); await api.waitFrames(3);
+        const currentCard = q(card, ".wa3-card");
+        const currentPanel = q(card, "[data-wa3-diag-panel]");
+        const currentRow = rowElOn(card, "optional-extsen_th_humidity_livingroom");
+        const keyRect = currentRow.querySelector(".wa3-diag-key").getBoundingClientRect();
+        const valEl = currentRow.querySelector(".wa3-diag-value");
+        const valRect = valEl.getBoundingClientRect();
+        check(currentCard.scrollWidth <= Math.ceil(currentCard.clientWidth) + 1 && currentPanel.scrollWidth <= Math.ceil(currentPanel.clientWidth) + 1, `G34 width ${width}: brak poziomego overflow karty i panelu`);
+        check(keyRect.top < valRect.top && keyRect.bottom <= valRect.top + 0.5, `G34 width ${width}: długi wiersz zachowuje etykietę nad wartością`);
+        check(valEl.scrollWidth <= Math.ceil(valEl.clientWidth) + 1 && valRect.height > parseFloat(getComputedStyle(valEl).fontSize) * 2, `G34 width ${width}: długi entity_id zawija się w całości bez ucinania`);
+      }
+
+      api.applyTheme("default-light"); api.resetStageWidth(); await api.waitFrames(2);
+      noRuntimeErrors();
+      eq(test.serviceCalls.length, 0, "G34: diagnostyka 3.8.10 nie wywołuje usług");
+      eq(test.wsCalls.length, 0, "G34: diagnostyka 3.8.10 nie wywołuje WebSocket");
+      eq(test.networkAttempts.length, 0, "G34: diagnostyka 3.8.10 nie wykonuje prób sieciowych");
       cleanup(); api.clearStorage(); api.applyTheme("default-light"); api.resetStageWidth();
     });
 
