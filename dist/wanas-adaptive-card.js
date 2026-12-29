@@ -1,4 +1,4 @@
-/* WANAS Adaptive Card 3.8.7
+/* WANAS Adaptive Card 3.8.8
  * Independent Lovelace card for WANAS 355V XF, built from scratch for Home Assistant 2026.12.2.
  * Theme tokens only, native HA components with HTML fallbacks, mock-only tests.
  * No imports, no network, no direct Modbus, no automatic device writes.
@@ -7,7 +7,7 @@
 (function () {
   "use strict";
 
-  const VERSION = "3.8.7";
+  const VERSION = "3.8.8";
   const SCHEMA_VERSION = 4;
   const CARD_TYPE = "wanas-adaptive-v3-card";
   const EDITOR_TYPE = "wanas-adaptive-v3-card-editor";
@@ -120,18 +120,20 @@
     extract_temp: { label: "Temperatura wywiewu", group: "monitoring", fallbackId: `sensor.${DEVICE_PREFIX}temperatura_wywiewu` },
     extra_temp: { label: "Dodatkowa temperatura", group: "monitoring", fallbackId: `sensor.${DEVICE_PREFIX}dodatkowa_temperatura` },
     filter_wear_status: { label: "Zużycie filtra", group: "monitoring", fallbackId: `sensor.${DEVICE_PREFIX}zuzycie_filtra` },
-    extsen_th_humidity_livingroom: { label: "Wilgotność salonu", group: "extra", legacyKey: "ext_humidity_livingroom", fallbackId: `sensor.${DEVICE_PREFIX}wilgotnosc_salonu` },
-    extsen_th_humidity_bathroom1: { label: "Wilgotność łazienki 1", group: "extra", legacyKey: "ext_humidity_bathroom1", fallbackId: `sensor.${DEVICE_PREFIX}wilgotnosc_lazienki_1` },
-    extsen_th_humidity_bathroom2: { label: "Wilgotność łazienki 2", group: "extra", legacyKey: "ext_humidity_bathroom2", fallbackId: `sensor.${DEVICE_PREFIX}wilgotnosc_lazienki_2` },
-    extsen_co2th_co2_dayzone: { label: "CO₂ strefa dzienna", group: "extra", legacyKey: "ext_co2_dayzone", fallbackId: `sensor.${DEVICE_PREFIX}co2_strefa_dzienna` },
-    extsen_co2th_co2_nightzone: { label: "CO₂ strefa nocna", group: "extra", legacyKey: "ext_co2_nightzone", fallbackId: `sensor.${DEVICE_PREFIX}co2_strefa_nocna` },
-    extsen_co2th_humidity_dayzone: { label: "Wilgotność strefy dziennej", group: "extra", legacyKey: "ext_humidity_dayzone", fallbackId: `sensor.${DEVICE_PREFIX}wilgotnosc_strefy_dziennej` },
-    extsen_co2th_humidity_nightzone: { label: "Wilgotność strefy nocnej", group: "extra", legacyKey: "ext_humidity_nightzone", fallbackId: `sensor.${DEVICE_PREFIX}wilgotnosc_strefy_nocnej` },
-    extsen_th_temp_livingroom: { label: "Temperatura salonu", group: "extra", legacyKey: "ext_temp_livingroom", fallbackId: `sensor.${DEVICE_PREFIX}temperatura_salonu` },
-    extsen_th_temp_bathroom1: { label: "Temperatura łazienki 1", group: "extra", legacyKey: "ext_temp_bathroom1", fallbackId: `sensor.${DEVICE_PREFIX}temperatura_lazienki_1` },
-    extsen_th_temp_bathroom2: { label: "Temperatura łazienki 2", group: "extra", legacyKey: "ext_temp_bathroom2", fallbackId: `sensor.${DEVICE_PREFIX}temperatura_lazienki_2` },
-    extsen_co2th_temp_dayzone: { label: "Temperatura strefy dziennej", group: "extra", legacyKey: "ext_temp_dayzone", fallbackId: `sensor.${DEVICE_PREFIX}temperatura_strefy_dziennej` },
-    extsen_co2th_temp_nightzone: { label: "Temperatura strefy nocnej", group: "extra", legacyKey: "ext_temp_nightzone", fallbackId: `sensor.${DEVICE_PREFIX}temperatura_strefy_nocnej` },
+    // Opcjonalne czujniki dodatkowe: sekcja extraGroups ukrywa je bez wartości,
+    // a brak sprzętu nie może być raportowany jako awaria wymaganej encji.
+    extsen_th_humidity_livingroom: { label: "Wilgotność salonu", group: "extra", optional: true, legacyKey: "ext_humidity_livingroom", fallbackId: `sensor.${DEVICE_PREFIX}wilgotnosc_salonu` },
+    extsen_th_humidity_bathroom1: { label: "Wilgotność łazienki 1", group: "extra", optional: true, legacyKey: "ext_humidity_bathroom1", fallbackId: `sensor.${DEVICE_PREFIX}wilgotnosc_lazienki_1` },
+    extsen_th_humidity_bathroom2: { label: "Wilgotność łazienki 2", group: "extra", optional: true, legacyKey: "ext_humidity_bathroom2", fallbackId: `sensor.${DEVICE_PREFIX}wilgotnosc_lazienki_2` },
+    extsen_co2th_co2_dayzone: { label: "CO₂ strefa dzienna", group: "extra", optional: true, legacyKey: "ext_co2_dayzone", fallbackId: `sensor.${DEVICE_PREFIX}co2_strefa_dzienna` },
+    extsen_co2th_co2_nightzone: { label: "CO₂ strefa nocna", group: "extra", optional: true, legacyKey: "ext_co2_nightzone", fallbackId: `sensor.${DEVICE_PREFIX}co2_strefa_nocna` },
+    extsen_co2th_humidity_dayzone: { label: "Wilgotność strefy dziennej", group: "extra", optional: true, legacyKey: "ext_humidity_dayzone", fallbackId: `sensor.${DEVICE_PREFIX}wilgotnosc_strefy_dziennej` },
+    extsen_co2th_humidity_nightzone: { label: "Wilgotność strefy nocnej", group: "extra", optional: true, legacyKey: "ext_humidity_nightzone", fallbackId: `sensor.${DEVICE_PREFIX}wilgotnosc_strefy_nocnej` },
+    extsen_th_temp_livingroom: { label: "Temperatura salonu", group: "extra", optional: true, legacyKey: "ext_temp_livingroom", fallbackId: `sensor.${DEVICE_PREFIX}temperatura_salonu` },
+    extsen_th_temp_bathroom1: { label: "Temperatura łazienki 1", group: "extra", optional: true, legacyKey: "ext_temp_bathroom1", fallbackId: `sensor.${DEVICE_PREFIX}temperatura_lazienki_1` },
+    extsen_th_temp_bathroom2: { label: "Temperatura łazienki 2", group: "extra", optional: true, legacyKey: "ext_temp_bathroom2", fallbackId: `sensor.${DEVICE_PREFIX}temperatura_lazienki_2` },
+    extsen_co2th_temp_dayzone: { label: "Temperatura strefy dziennej", group: "extra", optional: true, legacyKey: "ext_temp_dayzone", fallbackId: `sensor.${DEVICE_PREFIX}temperatura_strefy_dziennej` },
+    extsen_co2th_temp_nightzone: { label: "Temperatura strefy nocnej", group: "extra", optional: true, legacyKey: "ext_temp_nightzone", fallbackId: `sensor.${DEVICE_PREFIX}temperatura_strefy_nocnej` },
     weekly_schedule: { label: "Harmonogram tygodniowy", group: "schedule", fallbackId: `sensor.${DEVICE_PREFIX}harmonogram_tygodniowy` },
     weekly_schedule_day: { label: "Dzień tygodnia", group: "schedule", fallbackId: `sensor.${DEVICE_PREFIX}dzien_tygodnia` },
     ghe_mode: { label: "Funkcja GWC", group: "switches", fallbackId: `switch.${DEVICE_PREFIX}funkcja_gwc` },
@@ -2795,43 +2797,133 @@
     const schedule = parseSchedule(hass, target.entityMap.weekly_schedule || null);
     const scheduleEntity = schedule.entityId;
 
-    // diagnostics
-    const missing = []; const unavailable = []; const unknown = []; const stale = [];
+    // diagnostics — rozróżniamy stan encji, opcjonalność i potwierdzoną świeżość
     const staleMinutes = Math.max(1, Number(cfg.diagnostics?.stale_after_minutes) || 15);
     const thresholdMs = staleMinutes * 60 * 1000;
     const now = Date.now();
-    for (const key of Object.keys(ENTITY_META)) {
-      const r = records[key];
-      const label = friendlyName(hass, key, r, ENTITY_META[key]?.label || snakeToTitle(key));
-      if (!r.entityId || !r.exists) { missing.push({ key, label, entityId: r.entityId || target.entityMap[key] || null }); continue; }
-      if (r.status === "unavailable") unavailable.push({ key, label, entityId: r.entityId });
-      else if (r.status === "unknown") unknown.push({ key, label, entityId: r.entityId });
-      if (r.status === "ok" && key !== "weekly_schedule" && key !== "weekly_schedule_day") {
-        const up = r.raw?.last_updated ? Date.parse(r.raw.last_updated) : NaN;
-        if (Number.isFinite(up) && now - up > thresholdMs) {
-          stale.push({ key, label, entityId: r.entityId, ageMinutes: Math.round((now - up) / 60000) });
-        }
-      }
-    }
+    const configWarnings = normalized.warnings || [];
+    const configErrors = normalized.errors || [];
+    const device = target.device || null;
     const unsupported = [
       "Tryb Auto — integracja WANAS 0.2.1 nie udostępnia potwierdzonego rejestru ani usługi; 0 oznacza postój, nie Auto.",
       "Dodawanie i usuwanie okresów harmonogramu — integracja ma stałe 5 okresów.",
       "Bezpośredni zapis rejestrów Modbus i parametrów serwisowych — niedostępny w UI; karta używa wyłącznie publicznych encji i usług HA.",
     ];
-    const configWarnings = normalized.warnings || [];
-    const configErrors = normalized.errors || [];
-    const device = target.device || null;
-    const totalEntities = Object.keys(ENTITY_META).length;
-    const readableEntities = Object.values(records).filter((r) => r && r.exists && r.status === "ok").length;
+    const textValue = (value) => (typeof value === "string" ? value.trim() : (value === null || value === undefined ? "" : String(value).trim()));
+    const connectionRec = rec("connection_status");
+    const connectionAttrs = connectionRec && connectionRec.exists ? (connectionRec.attributes || {}) : {};
+    const lastErrorText = connectionRec && connectionRec.exists ? textValue(connectionAttrs.last_error) : "";
+    const reconnectRaw = connectionRec && connectionRec.exists ? connectionAttrs.reconnect_attempts : undefined;
+    const reconnectNumber = reconnectRaw === null || reconnectRaw === undefined || reconnectRaw === "" ? NaN : Number(reconnectRaw);
+    const reconnectAttempts = Number.isFinite(reconnectNumber) ? reconnectNumber : null;
+    const connectionAttrError = lastErrorText.length > 0 || (reconnectAttempts !== null && reconnectAttempts > 0);
+    let communicationStatus = "MISSING";
+    let communicationReason = "brak wymaganej encji connection_status";
+    if (connectionRec && connectionRec.exists) {
+      if (connectionRec.status === "unavailable") { communicationStatus = "UNAVAILABLE"; communicationReason = "encja connection_status jest niedostępna"; }
+      else if (connectionRec.status === "unknown") { communicationStatus = "UNKNOWN"; communicationReason = "stan connection_status jest nieznany"; }
+      else if (connectionRec.status === "ok") {
+        if (connectionRec.state === "on") {
+          if (connectionAttrError) { communicationStatus = "COMMUNICATION ERROR"; communicationReason = "connection_status=on, ale last_error lub reconnect_attempts wskazują błąd"; }
+          else { communicationStatus = "OK"; communicationReason = "connection_status=on"; }
+        } else if (connectionRec.state === "off") { communicationStatus = "COMMUNICATION ERROR"; communicationReason = "connection_status=off"; }
+        else { communicationStatus = "UNKNOWN"; communicationReason = `nieoczekiwany stan connection_status: ${connectionRec.state}`; }
+      }
+    }
+    const communication = {
+      status: communicationStatus, state: connectionState, online, entityId: connectionEntity,
+      lastError: lastErrorText || null, reconnectAttempts, reason: communicationReason,
+      warningLabel: communicationStatus === "COMMUNICATION ERROR" ? (connectionState === "off" ? "Brak połączenia z urządzeniem" : "Błąd komunikacji z urządzeniem") : "",
+    };
+
+    // Świeżość oceniamy wyłącznie po heartbeacie device_time (zmienia się co minutę)
+    // i tylko gdy komunikacja jest potwierdzona. Wartości stabilne nie są "stale".
+    const heartbeatRec = rec("device_time");
+    const heartbeatLabel = friendlyName(hass, "device_time", heartbeatRec, ENTITY_META.device_time?.label || "Czas urządzenia");
+    const heartbeatState = heartbeatRec && heartbeatRec.exists ? heartbeatRec.status : "missing";
+    let heartbeatStatus = heartbeatState === "ok" ? "UNKNOWN" : heartbeatState === "unavailable" ? "UNAVAILABLE" : heartbeatState === "unknown" ? "UNKNOWN" : "MISSING";
+    let heartbeatReason = heartbeatState === "missing" ? "brak wymaganej encji device_time" : `device_time: ${heartbeatState}`;
+    let heartbeatReliable = false;
+    let heartbeatAgeMinutes = null;
+    let heartbeatLastUpdated = null;
+    if (heartbeatRec && heartbeatRec.exists && heartbeatRec.status === "ok") {
+      const heartbeatRaw = heartbeatRec.raw?.last_updated;
+      const heartbeatMs = heartbeatRaw ? Date.parse(heartbeatRaw) : NaN;
+      if (Number.isFinite(heartbeatMs)) {
+        const ageMs = Math.max(0, now - heartbeatMs);
+        heartbeatAgeMinutes = Math.round(ageMs / 60000);
+        heartbeatLastUpdated = heartbeatRaw;
+        if (communicationStatus === "OK") {
+          heartbeatReliable = true;
+          if (ageMs > thresholdMs) { heartbeatStatus = "STALE"; heartbeatReason = `heartbeat device_time starszy niż ${staleMinutes} min`; }
+          else { heartbeatStatus = "OK"; heartbeatReason = "heartbeat aktualny"; }
+        } else { heartbeatStatus = "UNKNOWN"; heartbeatReason = `bez oceny świeżości — komunikacja: ${communicationStatus}`; }
+      } else { heartbeatStatus = "UNKNOWN"; heartbeatReason = "brak poprawnego znacznika last_updated"; }
+    }
+    const heartbeat = {
+      status: heartbeatStatus, source: "device_time", entityId: heartbeatRec?.entityId || null, label: heartbeatLabel,
+      stateStatus: heartbeatState, reliable: heartbeatReliable, ageMinutes: heartbeatAgeMinutes,
+      lastUpdated: heartbeatLastUpdated, thresholdMinutes: staleMinutes, reason: heartbeatReason,
+    };
+
+    const missing = []; const unavailable = []; const unknown = []; const optional = []; const stale = [];
+    const entities = [];
+    for (const [key, meta] of Object.entries(ENTITY_META)) {
+      const r = records[key];
+      const label = friendlyName(hass, key, r, meta.label || snakeToTitle(key));
+      const isOptional = !!meta.optional;
+      const stateStatus = !r.entityId || !r.exists ? "missing" : r.status;
+      const entityId = r.entityId || target.entityMap[key] || null;
+      let status = "OK";
+      let reason = "";
+      if (isOptional) {
+        if (stateStatus !== "ok") {
+          status = "OPTIONAL";
+          reason = stateStatus === "missing" ? "opcjonalna encja nie istnieje" : stateStatus === "unavailable" ? "opcjonalna encja niedostępna" : "opcjonalna encja bez wartości";
+          optional.push({ key, label, entityId, stateStatus, reason, status: "OPTIONAL" });
+        }
+      } else if (stateStatus === "missing") {
+        status = "MISSING"; reason = "brak wymaganej encji";
+        missing.push({ key, label, entityId, status });
+      } else if (stateStatus === "unavailable") {
+        status = "UNAVAILABLE"; reason = "encja niedostępna";
+        unavailable.push({ key, label, entityId, status });
+      } else if (stateStatus === "unknown") {
+        status = "UNKNOWN"; reason = "stan encji nieznany";
+        unknown.push({ key, label, entityId, status });
+      } else if (key === "device_time" && heartbeat.reliable && heartbeat.status === "STALE") {
+        status = "STALE"; reason = heartbeat.reason;
+        stale.push({ key, label, entityId, ageMinutes: heartbeat.ageMinutes, status });
+      }
+      entities.push({ key, label, entityId, optional: isOptional, required: !isOptional, stateStatus, status, reason });
+    }
+    const statusCounts = { OK: 0, UNKNOWN: 0, UNAVAILABLE: 0, MISSING: 0, OPTIONAL: 0, STALE: 0 };
+    for (const item of entities) statusCounts[item.status] += 1;
+    const requiredEntities = entities.filter((item) => item.required);
+    const optionalEntities = entities.filter((item) => item.optional);
+    const requiredTotal = requiredEntities.length;
+    const optionalTotal = optionalEntities.length;
+    const requiredReadable = requiredEntities.filter((item) => item.status === "OK").length;
+    const optionalReadable = optionalEntities.filter((item) => item.status === "OK").length;
+    const readableEntities = requiredReadable + optionalReadable;
+    const totalEntities = entities.length;
     const fallbackCount = Object.keys(target.fallbackUsed || {}).length;
+    const communicationError = communication.status === "COMMUNICATION ERROR" ? 1 : 0;
+    const classifications = {
+      OK: statusCounts.OK, UNKNOWN: statusCounts.UNKNOWN, UNAVAILABLE: statusCounts.UNAVAILABLE, MISSING: statusCounts.MISSING,
+      OPTIONAL: statusCounts.OPTIONAL, STALE: statusCounts.STALE, "COMMUNICATION ERROR": communicationError, UNSUPPORTED: unsupported.length,
+    };
     const integrationState = (configErrors.length || target.error) ? "error" : ((device || readableEntities > 0) ? "detected" : "missing");
     const integrationText = integrationState === "error" ? "Błąd konfiguracji" : integrationState === "detected" ? "Wykryta" : "Nie wykryto";
     const integrationTone = integrationState === "error" ? "danger" : integrationState === "detected" ? "ok" : "muted";
     const validationText = configErrors.length ? "Błędy" : configWarnings.length ? "Ostrzeżenia" : "Poprawna";
     const validationTone = configErrors.length ? "danger" : configWarnings.length ? "warn" : "ok";
-    const readoutTone = readableEntities === totalEntities ? "ok" : (readableEntities === 0 ? "danger" : "warn");
+    const readoutTone = communication.status === "COMMUNICATION ERROR" ? "danger" : (requiredReadable === 0 ? "danger" : (requiredReadable < requiredTotal || communication.status !== "OK" || stale.length > 0 ? "warn" : "ok"));
+    const communicationTone = communication.status === "COMMUNICATION ERROR" ? "danger" : communication.status === "OK" ? "ok" : "warn";
+    const heartbeatTone = heartbeat.status === "OK" ? "ok" : (heartbeat.status === "STALE" || heartbeat.status === "MISSING" || heartbeat.status === "UNAVAILABLE") ? "warn" : "neutral";
     const countTone = (count, badTone = "warn") => (count > 0 ? badTone : "ok");
-    const textValue = (value) => (typeof value === "string" ? value.trim() : (value === null || value === undefined ? "" : String(value).trim()));
+    const connectionDetailsText = `last_error: ${lastErrorText || "—"} · reconnect_attempts: ${reconnectAttempts === null ? "—" : String(reconnectAttempts)}`;
+    const heartbeatText = heartbeat.status === "OK" || heartbeat.status === "STALE" ? `${heartbeat.status} · ${heartbeat.ageMinutes} min` : `${heartbeat.status} — ${heartbeat.reason}`;
     const deviceInfo = {
       name: textValue(device?.name), manufacturer: textValue(device?.manufacturer), model: textValue(device?.model),
       firmware: textValue(device?.sw_version), serial: textValue(device?.serial_number) || textValue(target.serial), deviceId: textValue(target.deviceRegistryId),
@@ -2845,20 +2937,24 @@
       { key: "device-id", label: "Identyfikator urządzenia", icon: "mdi:card-account-details-outline", value: deviceInfo.deviceId },
     ].map((tile) => ({ ...tile, tone: tile.value ? "neutral" : "muted" }));
     const communicationTiles = [
-      { key: "connection", label: "Status połączenia", icon: online ? "mdi:wifi" : "mdi:wifi-off", value: connectionText, tone: online ? "ok" : (connectionState === "off" ? "danger" : "muted") },
+      { key: "connection", label: "Status połączenia", icon: online ? "mdi:wifi" : "mdi:wifi-off", value: connectionText, tone: communicationTone },
+      { key: "communication-status", label: "Klasyfikacja komunikacji", icon: "mdi:lan-connect", value: communication.status, tone: communicationTone },
+      { key: "heartbeat", label: "Heartbeat", icon: "mdi:heart-pulse", value: heartbeatText, tone: heartbeatTone },
+      { key: "connection-details", label: "Szczegóły połączenia", icon: "mdi:information-outline", value: connectionDetailsText, tone: "neutral" },
       { key: "integration", label: "Integracja WANAS", icon: "mdi:router-wireless", value: integrationText, tone: integrationTone },
-      { key: "readouts", label: "Odczyt danych", icon: "mdi:database-check-outline", value: `${readableEntities}/${totalEntities}`, tone: readoutTone },
+      { key: "readouts", label: "Odczyt danych", icon: "mdi:database-check-outline", value: `${requiredReadable}/${requiredTotal}`, tone: readoutTone },
       { key: "missing", label: "Brakujące encje", icon: "mdi:database-alert-outline", value: String(missing.length), tone: countTone(missing.length) },
       { key: "unavailable", label: "Niedostępne encje", icon: "mdi:cloud-off-outline", value: String(unavailable.length), tone: countTone(unavailable.length) },
       { key: "unknown", label: "Nieznane wartości", icon: "mdi:help-circle-outline", value: String(unknown.length), tone: countTone(unknown.length) },
       { key: "stale", label: "Nieaktualne odczyty", icon: "mdi:clock-alert-outline", value: String(stale.length), tone: countTone(stale.length) },
-      { key: "stale-threshold", label: "Próg nieaktualności", icon: "mdi:clock-outline", value: String(staleMinutes), unit: "min", tone: "neutral" },
+      { key: "stale-threshold", label: "Próg świeżości (heartbeat)", icon: "mdi:clock-outline", value: String(staleMinutes), unit: "min", tone: "neutral" },
     ];
     const configurationTiles = [
       { key: "device-errors", label: "Aktywne błędy", icon: "mdi:alert-circle-outline", value: String(errors.length), tone: countTone(errors.length, "danger") },
       { key: "warnings", label: "Ostrzeżenia konfiguracji", icon: "mdi:alert-outline", value: String(configWarnings.length), tone: countTone(configWarnings.length) },
       { key: "config-errors", label: "Błędy konfiguracji", icon: "mdi:alert-octagon-outline", value: String(configErrors.length), tone: countTone(configErrors.length, "danger") },
       { key: "validation", label: "Walidacja konfiguracji", icon: "mdi:check-decagram-outline", value: validationText, tone: validationTone },
+      { key: "optional", label: "Opcjonalne bez wartości", icon: "mdi:information-outline", value: String(optional.length), tone: optional.length ? "info" : "ok" },
       { key: "unsupported", label: "Ograniczenia integracji", icon: "mdi:information-outline", value: String(unsupported.length), tone: "neutral" },
       { key: "fallback", label: "Mapowanie zastępcze", icon: "mdi:swap-horizontal", value: String(fallbackCount), tone: fallbackCount ? "warn" : "ok" },
     ];
@@ -2867,20 +2963,23 @@
     if (target.error) notices.push({ key: "target-error", severity: "danger", icon: "mdi:alert-circle-outline", label: "Błąd wyboru urządzenia", helper: target.error });
     configErrors.forEach((message, index) => notices.push({ key: `config-error-${index}`, severity: "danger", icon: "mdi:alert-octagon-outline", label: "Błąd konfiguracji", helper: String(message) }));
     configWarnings.forEach((message, index) => notices.push({ key: `config-warning-${index}`, severity: "warn", icon: "mdi:alert-outline", label: "Ostrzeżenie konfiguracji", helper: String(message) }));
-    if (connectionState !== "on") notices.push({ key: "connection", severity: "danger", icon: "mdi:wifi-off", label: "Brak połączenia z urządzeniem", helper: `Status połączenia: ${connectionText}.` });
-    missing.forEach((item) => notices.push({ key: `missing-${item.key}`, severity: "warn", icon: "mdi:database-alert-outline", label: item.label, helper: `Brakująca encja · ${item.entityId || "—"}` }));
-    unavailable.forEach((item) => notices.push({ key: `unavailable-${item.key}`, severity: "warn", icon: "mdi:cloud-off-outline", label: item.label, helper: `Niedostępna encja · ${item.entityId || "—"}` }));
-    unknown.forEach((item) => notices.push({ key: `unknown-${item.key}`, severity: "warn", icon: "mdi:help-circle-outline", label: item.label, helper: `Nieznana wartość · ${item.entityId || "—"}` }));
-    stale.forEach((item) => notices.push({ key: `stale-${item.key}`, severity: "warn", icon: "mdi:clock-alert-outline", label: item.label, helper: `Nieaktualny odczyt · ${item.ageMinutes} min · ${item.entityId || "—"}` }));
+    if (communication.status === "COMMUNICATION ERROR") notices.push({ key: "connection", severity: "danger", status: "COMMUNICATION ERROR", icon: "mdi:wifi-off", label: communication.warningLabel, helper: `COMMUNICATION ERROR · Status połączenia: ${connectionText}. ${connectionDetailsText}.` });
+    missing.forEach((item) => notices.push({ key: `missing-${item.key}`, severity: "warn", status: "MISSING", icon: "mdi:database-alert-outline", label: item.label, helper: `MISSING · Brakująca encja · ${item.entityId || "—"}` }));
+    unavailable.forEach((item) => notices.push({ key: `unavailable-${item.key}`, severity: "warn", status: "UNAVAILABLE", icon: "mdi:cloud-off-outline", label: item.label, helper: `UNAVAILABLE · Niedostępna encja · ${item.entityId || "—"}` }));
+    unknown.forEach((item) => notices.push({ key: `unknown-${item.key}`, severity: "warn", status: "UNKNOWN", icon: "mdi:help-circle-outline", label: item.label, helper: `UNKNOWN · Nieznana wartość · ${item.entityId || "—"}` }));
+    optional.forEach((item) => notices.push({ key: `optional-${item.key}`, severity: "info", status: "OPTIONAL", icon: "mdi:information-outline", label: item.label, helper: `OPTIONAL · Opcjonalna encja bez wartości (${item.stateStatus}) · ${item.entityId || "—"}` }));
+    stale.forEach((item) => notices.push({ key: `stale-${item.key}`, severity: "warn", status: "STALE", icon: "mdi:clock-alert-outline", label: item.label, helper: `STALE · Nieaktualny odczyt · ${item.ageMinutes} min · ${item.entityId || "—"}` }));
     if (fallbackCount) notices.push({ key: "fallback", severity: "info", icon: "mdi:swap-horizontal", label: "Mapowanie zastępcze encji", helper: `Liczba encji: ${fallbackCount}. Brak wpisów w rejestrze encji — użyto identyfikatorów zapasowych.` });
-    const hasProblems = !!(errors.length || configErrors.length || configWarnings.length || target.error || connectionState !== "on" || missing.length || unavailable.length || unknown.length || stale.length);
-    if (!hasProblems) notices.push({ key: "no-issues", severity: "ok", icon: "mdi:check-circle-outline", label: "Brak błędów i ostrzeżeń", helper: "Komunikacja działa poprawnie, a wymagane encje są dostępne." });
-    unsupported.forEach((message, index) => notices.push({ key: `unsupported-${index + 1}`, severity: "info", icon: "mdi:information-outline", label: "Ograniczenie integracji", helper: String(message) }));
+    const hasProblems = !!(errors.length || configErrors.length || configWarnings.length || target.error || communication.status !== "OK" || missing.length || unavailable.length || unknown.length || stale.length);
+    if (!hasProblems) notices.push({ key: "no-issues", severity: "ok", status: "OK", icon: "mdi:check-circle-outline", label: "Brak błędów i ostrzeżeń", helper: "Komunikacja działa poprawnie, a wymagane encje są dostępne." });
+    unsupported.forEach((message, index) => notices.push({ key: `unsupported-${index + 1}`, severity: "info", status: "UNSUPPORTED", icon: "mdi:information-outline", label: "Ograniczenie integracji", helper: String(message) }));
     const diagnostics = {
-      missing, unavailable, unknown, stale, warnings: configWarnings, configErrors, unsupported, staleMinutes, deviceInfo,
+      entities, communication, heartbeat, freshness: { status: heartbeat.status, reliable: heartbeat.reliable, source: heartbeat.source, thresholdMinutes: staleMinutes, ageMinutes: heartbeat.ageMinutes },
+      classifications, missing, unavailable, unknown, optional, stale, warnings: configWarnings, configErrors, unsupported, staleMinutes, deviceInfo,
       summary: {
-        readable: readableEntities, total: totalEntities, fallback: fallbackCount,
-        missing: missing.length, unavailable: unavailable.length, unknown: unknown.length, stale: stale.length,
+        readable: readableEntities, requiredReadable, optionalReadable, total: totalEntities, requiredTotal, optionalTotal, fallback: fallbackCount,
+        missing: missing.length, unavailable: unavailable.length, unknown: unknown.length, optional: optional.length, stale: stale.length,
+        communicationError, unsupported: unsupported.length,
       },
       groups: [
         { key: "device", title: "Informacje o urządzeniu", tiles: deviceTiles },
@@ -3711,21 +3810,26 @@
       };
       const groups = [
         { key: "device", title: "Informacje o urządzeniu", rows: tileRows(["device-name", "manufacturer", "model", "firmware", "serial", "device-id"]) },
-        { key: "communication", title: "Komunikacja i odczyty", rows: tileRows(["connection", "integration", "readouts", "stale-threshold"]) },
-        { key: "entity-diagnostics", title: "Walidacja i diagnostyka encji", rows: tileRows(["validation", "missing", "unavailable", "unknown", "stale"]) },
+        { key: "communication", title: "Komunikacja i odczyty", rows: tileRows(["connection", "communication-status", "heartbeat", "connection-details", "integration", "readouts", "stale-threshold"]) },
+        { key: "entity-diagnostics", title: "Walidacja i diagnostyka encji", rows: tileRows(["validation", "missing", "unavailable", "unknown", "optional", "stale"]) },
         { key: "warnings-limitations", title: "Ostrzeżenia i ograniczenia", rows: tileRows(["device-errors", "warnings", "config-errors", "unsupported", "fallback"]) },
       ];
       const entityRows = groups[2].rows;
       for (const item of diag.missing || []) entityRows.push(detailRow(`missing-${item.key}`, `Brakująca encja: ${item.label}`, item.entityId || "—", "warn"));
       for (const item of diag.unavailable || []) entityRows.push(detailRow(`unavailable-${item.key}`, `Niedostępna encja: ${item.label}`, item.entityId || "—", "warn"));
       for (const item of diag.unknown || []) entityRows.push(detailRow(`unknown-${item.key}`, `Nieznana wartość: ${item.label}`, item.entityId || "—", "warn"));
+      for (const item of diag.optional || []) entityRows.push(detailRow(`optional-${item.key}`, `Opcjonalna encja bez wartości: ${item.label}`, `${item.stateStatus} · ${item.entityId || "—"}`, "info"));
       for (const item of diag.stale || []) entityRows.push(detailRow(`stale-${item.key}`, `Nieaktualny odczyt: ${item.label}`, `${item.ageMinutes} min · ${item.entityId || "—"}`, "warn"));
       const warningRows = groups[3].rows;
       for (const err of model.errors || []) warningRows.push(detailRow(`device-error-${err.key}`, `Błąd urządzenia: ${err.label}`, err.entityId || "—", "danger"));
       if (model.target && model.target.error) warningRows.push(detailRow("target-error", "Błąd wyboru urządzenia", model.target.error, "danger"));
       (diag.warnings || []).forEach((message, index) => warningRows.push(detailRow(`config-warning-${index}`, `Ostrzeżenie konfiguracji ${index + 1}`, String(message), "warn")));
       (diag.configErrors || []).forEach((message, index) => warningRows.push(detailRow(`config-error-${index}`, `Błąd konfiguracji ${index + 1}`, String(message), "danger")));
-      if (model.connectionState !== "on") warningRows.push(detailRow("connection-warning", "Brak połączenia z urządzeniem", `Status połączenia: ${model.connectionText}.`, "danger"));
+      const communication = diag.communication || { status: "UNKNOWN", lastError: null, reconnectAttempts: null };
+      if (communication.status === "COMMUNICATION ERROR") {
+        const details = `COMMUNICATION ERROR · Status połączenia: ${model.connectionText}. last_error: ${communication.lastError || "—"}; reconnect_attempts: ${communication.reconnectAttempts === null ? "—" : communication.reconnectAttempts}.`;
+        warningRows.push(detailRow("connection-warning", communication.warningLabel || "Brak połączenia z urządzeniem", details, "danger"));
+      }
       if (diag.summary && diag.summary.fallback > 0) warningRows.push(detailRow("fallback-note", "Mapowanie zastępcze encji", `Liczba encji: ${diag.summary.fallback}. Brak wpisów w rejestrze encji — użyto identyfikatorów zapasowych.`, "info"));
       (diag.unsupported || []).forEach((message, index) => warningRows.push(detailRow(`unsupported-${index + 1}`, `Ograniczenie integracji ${index + 1}`, String(message), "info")));
       const noIssues = (diag.notices || []).find((notice) => notice.key === "no-issues");

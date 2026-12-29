@@ -2,6 +2,34 @@
 
 All notable changes to WANAS Adaptive Card are documented here.
 
+## [3.8.8] — 2026-12-29
+
+**Fix diagnostic freshness classification and optional sensor handling**
+
+### Fixed
+
+- Removed the universal `last_updated` age check that marked 54 stable WANAS entities as stale after 15 minutes even while communication was healthy. A stable value is no longer treated as stale merely because it has not changed.
+- Diagnostics now uses one explicit classification model: `OK`, `UNKNOWN`, `UNAVAILABLE`, `MISSING`, `OPTIONAL`, `STALE`, `COMMUNICATION ERROR` and `UNSUPPORTED`.
+- The twelve optional external sensor roles (`group: extra`) are explicitly marked as optional. A missing, unavailable or `unknown` optional sensor is classified as `OPTIONAL` and is no longer counted as a required readout failure or a warning alarm; required entities without a value remain separately reported as `UNKNOWN`, `UNAVAILABLE` or `MISSING`.
+- Communication status is evaluated from `connection_status`, including `last_error` and `reconnect_attempts`. `COMMUNICATION ERROR` is reported only for confirmed connection loss or explicit connection error attributes; missing, unknown or unavailable connection state is classified separately and is not automatically treated as a communication error.
+- `STALE` now requires a reliable freshness signal: the existing `device_time` minute heartbeat with confirmed `OK` communication. When the heartbeat stops advancing beyond `diagnostics.stale_after_minutes`, only the heartbeat freshness is classified as `STALE`; stable sensor values are not marked stale. If no reliable heartbeat or timestamp is available, diagnostics does not infer `STALE`.
+
+### Changed
+
+- The read-only diagnostic panel now shows the communication classification, heartbeat state, connection error details (`last_error`, `reconnect_attempts`), required readout count, and a separate `OPTIONAL` count. Optional entities are listed as informational rows; the existing grouped label/value panel, Halcyon theme tokens, responsive wrapping, collapsed-by-default disclosure and independent open state are preserved.
+- The existing `diagnostics.stale_after_minutes` option (default `15`) remains supported and now controls the heartbeat freshness threshold; no configuration schema change is required.
+
+### Tests
+
+- Added Node and Firefox regression coverage for stable old values with healthy communication, valid heartbeat, optional `unknown` and missing optional entities, required `UNKNOWN`/`UNAVAILABLE`/`MISSING`, confirmed communication loss, stale heartbeat, unavailable freshness data, deterministic updates and existing diagnostic panel behavior.
+
+### Compatibility
+
+- Card version: `3.8.8`.
+- Configuration schema version: `4` (unchanged, compatible with 3.8.7 and earlier configurations).
+- Custom element name: `wanas-adaptive-v3-card` (unchanged).
+- No changes to WANAS integration, entities, services, Modbus registers, device communication, controls, schedule or other card sections.
+
 ## [3.8.7] — 2026-12-29
 
 ### Fixed

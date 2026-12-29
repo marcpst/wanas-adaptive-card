@@ -166,14 +166,14 @@
     await group("G1: ładowanie, rejestracja, render główny i wszystkie sekcje", async () => {
       api.clearStorage();
       const { card, hass } = await fresh(baseConfig({ name: "Rekuperacja" }), {});
-      eq(window.WanasAdaptiveV3Card.version, "3.8.7", "wersja globalna");
+      eq(window.WanasAdaptiveV3Card.version, "3.8.8", "wersja globalna");
       check(customElements.get("wanas-adaptive-v3-card"), "zarejestrowany custom element karty");
       check(customElements.get("wanas-adaptive-v3-card-editor"), "zarejestrowany custom element edytora");
       eq(window.WanasAdaptiveV3Card.internals.CARD_TYPE, "wanas-adaptive-v3-card", "identyfikator CARD_TYPE");
       const entries = (window.customCards || []).filter((c) => c.type === "wanas-adaptive-v3-card");
       eq(entries.length, 1, "jeden wpis customCards v3");
       eq(entries[0].name, "WANAS Adaptive 3.8", "nazwa wpisu customCards");
-      eq(card.dataset.wa3Version, "3.8.7", "dataset wersji");
+      eq(card.dataset.wa3Version, "3.8.8", "dataset wersji");
       eq(card.dataset.wa3CardType, undefined, "brak nadmiarowego atrybutu typu");
       eq(card.dataset.wa3Online, "true", "dataset online");
       eq(card.dataset.wa3Preview, undefined, "brak wewnętrznego datasetu podglądu");
@@ -1630,7 +1630,7 @@
       api.setStageWidth(800);
       let { card } = await fresh(customConfig, {});
       await api.waitFor(() => { const img = q(card, ".wa3-unit-image"); return img && img.complete && img.naturalWidth === 320; }, 2500);
-      eq(card.dataset.wa3Version, "3.8.7", "karta 3.8.7 z własną grafiką");
+      eq(card.dataset.wa3Version, "3.8.8", "karta 3.8.8 z własną grafiką");
       eq(q(card, "[data-wa3-diagram]").dataset.wa3ImageMode, "custom", "diagram w trybie własnej grafiki");
       const img = q(card, ".wa3-unit-image");
       check(!!img, "renderowany jest obraz własny <img>");
@@ -2090,7 +2090,7 @@
       // Konfiguracja z edytora renderuje się w karcie (end-to-end)
       const richOpts = { byKey: { xf_func_enabled: "on", supply_airflow: "120", extract_airflow: "118", ghe_func_enabled: "on", humidifier_func_enabled: "on", heater_func_enabled: "on", cooler_func_enabled: "on", zone_damper_func_enabled: "on" } };
       const { card: richCard } = await fresh(richConfig, richOpts);
-      eq(richCard.dataset.wa3Version, "3.8.7", "karta z konfiguracji edytora ma wersję 3.8.7");
+      eq(richCard.dataset.wa3Version, "3.8.8", "karta z konfiguracji edytora ma wersję 3.8.8");
       await api.waitFor(() => { const im = q(richCard, ".wa3-unit-image"); return im && im.complete && im.naturalWidth === 320; }, 2500);
       eq(q(richCard, "[data-wa3-diagram]").dataset.wa3ImageMode, "custom", "diagram z edytora w trybie custom");
       eq(q(richCard, ".wa3-unit-image").getAttribute("src"), richConfig.unit_diagram.image.url, "diagram z edytora używa osadzonego pliku data URI");
@@ -4210,7 +4210,7 @@
         card.hass = hass; await api.waitFrames(2);
         return text(q(card, "[data-wa3-date]"));
       };
-      eq(card.dataset.wa3Version, "3.8.7", "3.8.7: testuje wersję 3.8.7");
+      eq(card.dataset.wa3Version, "3.8.8", "3.8.8: testuje wersję 3.8.8");
       eq(text(q(card, "[data-wa3-date]")), "20.12.2026", "3.8.3: domyślne locale pl-PL daje 20.12.2026");
       eq(await setLocale("en-US"), "12/20/2026", "3.8.3: en-US language → 12/20/2026");
       eq(await setLocale("de-DE"), "20.12.2026", "3.8.3: de-DE language → 20.12.2026");
@@ -4258,7 +4258,7 @@
       function rr(el) { return el.getBoundingClientRect(); }
       check(cycleOk, "3.8.3: 100 kolejnych aktualizacji daty i godziny przy 240 px nie zawija ani nie przesuwa pastylek");
       eq(text(q(ccard, "[data-wa3-date]")), "22.12.2026", "3.8.3: po cyklu widoczna jest ostatnia data liczbowa");
-      check(window.__WA383_NUMERIC_DATE_ALIVE === 73 && ccard.isConnected && ccard.dataset.wa3Version === "3.8.7", "3.8.7: zmiany locale i cykl danych nie przeładowały strony ani karty");
+      check(window.__WA383_NUMERIC_DATE_ALIVE === 73 && ccard.isConnected && ccard.dataset.wa3Version === "3.8.8", "3.8.8: zmiany locale i cykl danych nie przeładowały strony ani karty");
       eq(test.serviceCalls.length, 0, "G21: locale, daty i aktualizacje nie wywołują usług"); eq(test.wsCalls.length, 0, "G21: brak WebSocket"); eq(test.networkAttempts.length, 0, "G21: brak sieci"); noRuntimeErrors();
       api.applyTheme("default-light"); api.resetStageWidth(); cleanup();
     });
@@ -5199,8 +5199,8 @@
       check(panel.querySelectorAll("button, a, input, select, textarea, .wa3-icon-circle, ha-icon, .wa3-ico, .wa3-fallback-icon").length === 0, "G31: wiersze parametrów nie mają ikon, przycisków ani kontrolek");
       eq(diagSection.querySelectorAll(".wa3-icon-circle").length, 1, "G31: jedyna okrągła ikona w diagnostyce należy do nagłówka");
       const rows = qa(card, ".wa3-diag-row");
-      eq(rows.length, 36, "G31: wszystkie parametry i komunikaty są wierszami");
-      eq(new Set(rows.map((el) => el.dataset.wa3DiagRow)).size, 36, "G31: klucze wierszy są unikalne");
+      eq(rows.length, 40, "G31: wszystkie parametry, opcjonalne encje i komunikaty są wierszami");
+      eq(new Set(rows.map((el) => el.dataset.wa3DiagRow)).size, 40, "G31: klucze wierszy są unikalne");
       check(rows.every((el) => el.children.length === 2 && el.children[0].classList.contains("wa3-diag-key") && el.children[1].classList.contains("wa3-diag-value") && text(el.children[0]).length > 0 && text(el.children[1]).length > 0), "G31: każdy wiersz ma dokładnie etykietę i wartość");
       check(rows.every((el) => { const cs = getComputedStyle(el); return (cs.backgroundColor === "rgba(0, 0, 0, 0)" || cs.backgroundColor === "transparent") && parseFloat(cs.borderTopWidth) === 0 && cs.boxShadow === "none"; }), "G31: wiersze nie mają własnych teł, ramek ani cieni (brak kafelków)");
       eq(rowKey("device-name"), "Nazwa urządzenia", "G31: etykieta wiersza nazwy urządzenia");
@@ -5212,11 +5212,20 @@
       eq(rowValue("device-id"), "dev-mock-wanas", "G31: identyfikator urządzenia pochodzi z rejestru HA");
       eq(rowKey("connection"), "Status połączenia", "G31: etykieta statusu połączenia");
       eq(rowValue("connection"), "Połączono", "G31: status połączenia pochodzi z encji connection_status");
+      eq(rowValue("communication-status"), "OK", "G31: klasyfikacja komunikacji jest OK przy connection_status=on");
+      eq(rowKey("communication-status"), "Klasyfikacja komunikacji", "G31: wiersz klasyfikacji komunikacji ma czytelną etykietę");
+      check(/^OK · \d+ min$/.test(rowValue("heartbeat")), `G31: heartbeat ma status OK i wiek w minutach (${rowValue("heartbeat")})`);
+      eq(rowKey("connection-details"), "Szczegóły połączenia", "G31: szczegóły połączenia są osobnym wierszem");
+      includes(rowValue("connection-details"), "last_error: —", "G31: szczegóły połączenia pokazują brak last_error");
+      includes(rowValue("connection-details"), "reconnect_attempts: 0", "G31: szczegóły połączenia pokazują reconnect_attempts");
       eq(rowValue("integration"), "Wykryta", "G31: status integracji wynika z wykrytego urządzenia WANAS");
-      check(/^\d+\/69$/.test(rowValue("readouts")), `G31: odczyt danych pokazuje liczbę dostępnych encji (${rowValue("readouts")})`);
+      eq(rowValue("readouts"), "57/57", "G31: odczyt danych pokazuje wyłącznie wymagane encje");
       eq(rowValue("missing"), "0", "G31: licznik brakujących encji");
-      check(/^\d+$/.test(rowValue("unavailable")) && /^\d+$/.test(rowValue("unknown")) && /^\d+$/.test(rowValue("stale")), "G31: liczniki niedostępnych, nieznanych i nieaktualnych wartości");
-      eq(rowValue("stale-threshold"), "7 min", "G31: próg nieaktualności pochodzi z diagnostics.stale_after_minutes i ma jednostkę");
+      eq(rowValue("unavailable"), "0", "G31: licznik niedostępnych wymaganych encji");
+      eq(rowValue("unknown"), "0", "G31: opcjonalne unknown nie jest liczone jako wymagane UNKNOWN");
+      eq(rowValue("optional"), "12", "G31: licznik opcjonalnych encji bez wartości");
+      eq(rowValue("stale"), "0", "G31: brak fałszywych stale przy stabilnych wartościach");
+      eq(rowValue("stale-threshold"), "7 min", "G31: próg świeżości heartbeatu pochodzi z diagnostics.stale_after_minutes i ma jednostkę");
       eq(rowValue("device-errors"), "1", "G31: licznik aktywnych błędów urządzenia");
       eq(rowValue("warnings"), "0", "G31: licznik ostrzeżeń konfiguracji");
       eq(rowValue("config-errors"), "0", "G31: licznik błędów konfiguracji");
@@ -5225,8 +5234,10 @@
       eq(rowValue("fallback"), "0", "G31: licznik mapowania zastępczego");
       const deviceErrorRow = rowEl("device-error-extract_air_pressure_sensor_error");
       check(!!deviceErrorRow && deviceErrorRow.dataset.tone === "danger" && text(deviceErrorRow.querySelector(".wa3-diag-key")).startsWith("Błąd urządzenia:") && text(deviceErrorRow.querySelector(".wa3-diag-value")) === api.id("extract_air_pressure_sensor_error"), "G31: aktywny błąd urządzenia jest wierszem z identyfikatorem encji");
-      const unknownRow = rowEl("unknown-extsen_th_humidity_livingroom");
-      check(!!unknownRow && unknownRow.dataset.tone === "warn" && text(unknownRow.querySelector(".wa3-diag-key")).startsWith("Nieznana wartość:") && text(unknownRow.querySelector(".wa3-diag-value")) === api.id("extsen_th_humidity_livingroom"), "G31: każda nieznana wartość jest osobnym wierszem label/value");
+      const optionalRow = rowEl("optional-extsen_th_humidity_livingroom");
+      check(!!optionalRow && optionalRow.dataset.tone === "info" && text(optionalRow.querySelector(".wa3-diag-key")).startsWith("Opcjonalna encja bez wartości:") && text(optionalRow.querySelector(".wa3-diag-value")) === `unknown · ${api.id("extsen_th_humidity_livingroom")}`, "G31: opcjonalny czujnik unknown jest informacyjnym wierszem OPTIONAL label/value");
+      check(rowEl("unknown-extsen_th_humidity_livingroom") === null, "G31: opcjonalny unknown nie jest wierszem wymaganego UNKNOWN");
+      eq(rowEl("optional").dataset.tone, "info", "G31: licznik opcjonalnych bez wartości ma ton informacyjny");
       const unsupportedRow = rowEl("unsupported-1");
       check(!!unsupportedRow && unsupportedRow.dataset.tone === "info" && rowKey("unsupported-1") === "Ograniczenie integracji 1" && rowValue("unsupported-1").includes("Tryb Auto"), "G31: ograniczenia integracji są pełnymi wierszami tekstowymi");
       eq(rowEl("no-issues"), null, "G31: przy wykrytym błędzie nie pojawia się wiersz braku błędów");
@@ -5267,7 +5278,8 @@
       eq(q(card, "[data-wa3-settings-section], [data-wa3-schedule-section]"), null, "G31: przy zamkniętych pastylkach Ustawienia i Harmonogram pozostają ukryte");
       eq(rowValue("connection"), "rozłączono", "G31: wiersz połączenia aktualizuje się wraz z danymi");
       eq(rowEl("connection").dataset.tone, "danger", "G31: wiersz połączenia zmienia ton na danger");
-      check(!!rowEl("connection-warning") && rowEl("connection-warning").dataset.tone === "danger" && rowKey("connection-warning") === "Brak połączenia z urządzeniem" && rowValue("connection-warning").includes("rozłączono"), "G31: ostrzeżenie o braku połączenia pojawia się jako wiersz label/value");
+      eq(rowValue("communication-status"), "COMMUNICATION ERROR", "G31: potwierdzony stan off aktualizuje klasyfikację na COMMUNICATION ERROR");
+      check(!!rowEl("connection-warning") && rowEl("connection-warning").dataset.tone === "danger" && rowKey("connection-warning") === "Brak połączenia z urządzeniem" && rowValue("connection-warning").includes("rozłączono") && rowValue("connection-warning").includes("COMMUNICATION ERROR"), "G31: ostrzeżenie o braku połączenia pojawia się jako wiersz label/value z klasyfikacją");
       q(card, '[data-wa3-header-nav="settings"]').click();
       await api.waitFrames(2);
       eq(card._ui.activeSection, "settings", "G31: pastylka Ustawienia otwiera Ustawienia niezależnie od diagnostyki");
@@ -5371,6 +5383,164 @@
       eq(test.moreInfoEvents.length, 0, "G31: diagnostyka nie emituje more-info");
       eq(test.wsCalls.length, 0, "G31: diagnostyka nie wywołuje WebSocket");
       eq(test.networkAttempts.length, 0, "G31: diagnostyka nie wykonuje prób sieciowych");
+      cleanup(); api.clearStorage(); api.applyTheme("default-light"); api.resetStageWidth();
+    });
+
+
+    await group("G32: 3.8.8 — Diagnostyka: statusy, opcjonalne encje, komunikacja i heartbeat", async () => {
+      cleanup(); api.clearStorage(); api.applyTheme("default-light"); api.resetStageWidth();
+      const diagCfg = baseConfig({ name: "Rekuperacja", sections: { diagnostics: true }, diagnostics: { stale_after_minutes: 7 } });
+      const { card, hass } = await fresh(diagCfg, {}, { openSection: null });
+      await api.waitFrames(3);
+      const details = q(card, "details[data-wa3-diagnostics-details]");
+      const summary = q(card, ".wa3-diag-summary");
+      check(!!details && !details.open, "G32: diagnostyka startuje zwinięta");
+      summary.click(); await api.waitFrames(3);
+      check(details.open === true && card._ui.diagnosticsOpen === true, "G32: diagnostyka otwarta do testów klasyfikacji");
+      const rowEl = (key) => q(card, `[data-wa3-diag-row="${key}"]`);
+      const rowValue = (key) => { const el = rowEl(key); return el ? text(el.querySelector(".wa3-diag-value")) : ""; };
+      const rowKey = (key) => { const el = rowEl(key); return el ? text(el.querySelector(".wa3-diag-key")) : ""; };
+      const staleDetailRows = () => qa(card, '[data-wa3-diag-row^="stale-"]').filter((el) => el.dataset.wa3DiagRow !== "stale-threshold");
+      const setState = async (key, value, opts = {}) => {
+        const id = api.id(key);
+        if (value === null) delete hass.states[id];
+        else {
+          if (!hass.states[id]) throw new Error(`Brak encji testowej ${id}`);
+          hass.states[id].state = String(value);
+          hass.states[id].last_updated = opts.oldMs !== undefined ? new Date(Date.now() - opts.oldMs).toISOString() : new Date().toISOString();
+          hass.states[id].last_changed = hass.states[id].last_updated;
+        }
+        card.hass = hass;
+        await api.waitFrames(3);
+      };
+
+      // Stan bazowy: 12 opcjonalnych unknown to OPTIONAL, nie wymagane UNKNOWN
+      eq(rowValue("readouts"), "57/57", "G32: odczyt danych liczy tylko wymagane encje");
+      eq(rowValue("communication-status"), "OK", "G32: komunikacja OK");
+      check(/^OK · \d+ min$/.test(rowValue("heartbeat")), "G32: heartbeat OK");
+      eq(rowValue("unknown"), "0", "G32: opcjonalne unknown nie jest liczone jako UNKNOWN");
+      eq(rowValue("optional"), "12", "G32: wszystkie opcjonalne bez wartości są liczone jako OPTIONAL");
+      check(rowValue("stale") === "0" && staleDetailRows().length === 0, "G32: brak fałszywych stale w stanie bazowym");
+      check(!!rowEl("optional-extsen_th_humidity_livingroom") && rowEl("optional-extsen_th_humidity_livingroom").dataset.tone === "info", "G32: opcjonalny unknown ma informacyjny wiersz OPTIONAL");
+      check(!rowEl("unknown-extsen_th_humidity_livingroom"), "G32: opcjonalny unknown nie ma wiersza wymaganego UNKNOWN");
+      check(!!rowEl("no-issues") && rowEl("no-issues").dataset.tone === "ok", "G32: same opcjonalne unknown nie blokują braku błędów");
+
+      // 1. Stabilne wartości z dawnymi timestampami przy prawidłowym heartbeacie
+      const oldTimestamp = new Date(Date.now() - 3 * 3600 * 1000).toISOString();
+      for (const key of Object.keys(api.internals.ENTITY_META)) {
+        if (key === "device_time") continue;
+        const s = hass.states[api.id(key)];
+        if (!s) continue;
+        s.last_updated = oldTimestamp; s.last_changed = oldTimestamp;
+      }
+      await setState("device_time", hass.states[api.id("device_time")].state);
+      check(details.open === true && card._ui.diagnosticsOpen === true, "G32: aktualizacja danych nie zwija otwartej diagnostyki");
+      eq(rowValue("stale"), "0", "G32/1: stabilne wartości z dawnym last_updated nie są stale");
+      check(staleDetailRows().length === 0, "G32/1: brak wierszy stale dla stabilnych encji");
+      check(/^OK · \d+ min$/.test(rowValue("heartbeat")), "G32/1: prawidłowy heartbeat pozostaje OK");
+      check(rowEl("no-issues") && rowEl("no-issues").dataset.tone === "ok", "G32/1: stabilny stan z heartbeatem ma brak błędów");
+
+      // 2. Wymagana encja unknown -> UNKNOWN, bez zmiany opcjonalnych i bez trwałego stanu
+      const outdoorId = api.id("outdoor_temp");
+      const outdoorSaved = JSON.parse(JSON.stringify(hass.states[outdoorId]));
+      await setState("outdoor_temp", "unknown");
+      check(!!rowEl("unknown-outdoor_temp") && rowEl("unknown-outdoor_temp").dataset.tone === "warn" && rowKey("unknown-outdoor_temp") === "Nieznana wartość: Temperatura zewnętrzna", "G32/2: wymagana unknown ma wiersz UNKNOWN z tonem warn");
+      eq(rowValue("unknown"), "1", "G32/2: licznik wymaganych UNKNOWN wzrasta do 1");
+      eq(rowValue("optional"), "12", "G32/2: opcjonalne encje pozostają osobną kategorią OPTIONAL");
+      check(!rowEl("no-issues"), "G32/2: wymagana unknown blokuje no-issues");
+      check(!!rowEl("optional-extsen_th_humidity_livingroom") && rowEl("optional-extsen_th_humidity_livingroom").dataset.tone === "info", "G32/2: opcjonalny wiersz nadal jest informacyjny");
+      hass.states[outdoorId] = JSON.parse(JSON.stringify(outdoorSaved));
+      hass.states[outdoorId].last_updated = new Date().toISOString(); hass.states[outdoorId].last_changed = hass.states[outdoorId].last_updated;
+      card.hass = hass; await api.waitFrames(3);
+      check(!rowEl("unknown-outdoor_temp") && !!rowEl("no-issues") && rowValue("unknown") === "0", "G32/2: powrót prawidłowej wartości usuwa UNKNOWN bez trwałego stanu");
+
+      // 3. Wymagana unavailable -> UNAVAILABLE na innym liczniku
+      hass.states[outdoorId] = JSON.parse(JSON.stringify(outdoorSaved));
+      hass.states[outdoorId].state = "unavailable";
+      hass.states[outdoorId].last_updated = new Date().toISOString();
+      card.hass = hass; await api.waitFrames(3);
+      check(!!rowEl("unavailable-outdoor_temp") && rowEl("unavailable-outdoor_temp").dataset.tone === "warn" && rowKey("unavailable-outdoor_temp") === "Niedostępna encja: Temperatura zewnętrzna", "G32/3: wymagana unavailable ma własny wiersz UNAVAILABLE");
+      check(rowValue("unavailable") === "1" && rowValue("unknown") === "0", "G32/3: unavailable nie jest liczone jako unknown");
+      check(rowEl("connection").dataset.tone !== "danger" && rowValue("communication-status") === "OK", "G32/3: pojedyncza unavailable nie jest COMMUNICATION ERROR");
+      hass.states[outdoorId] = JSON.parse(JSON.stringify(outdoorSaved));
+      hass.states[outdoorId].last_updated = new Date().toISOString();
+      card.hass = hass; await api.waitFrames(3);
+
+      // 4. Brak wymaganej encji -> MISSING; brak opcjonalnej -> OPTIONAL
+      const filterId = api.id("filter_wear_status");
+      const filterSaved = JSON.parse(JSON.stringify(hass.states[filterId]));
+      delete hass.states[filterId];
+      card.hass = hass; await api.waitFrames(3);
+      check(!!rowEl("missing-filter_wear_status") && rowEl("missing-filter_wear_status").dataset.tone === "warn" && rowKey("missing-filter_wear_status") === "Brakująca encja: Zużycie filtra", "G32/4: brak wymaganej encji ma wiersz MISSING");
+      check(rowValue("missing") === "1" && rowValue("optional") === "12" && !rowEl("no-issues"), "G32/4: MISSING jest liczone osobno i blokuje no-issues");
+      hass.states[filterId] = JSON.parse(JSON.stringify(filterSaved));
+      hass.states[filterId].last_updated = new Date().toISOString();
+      card.hass = hass; await api.waitFrames(3);
+      const optionalId = api.id("extsen_th_temp_livingroom");
+      const optionalSaved = JSON.parse(JSON.stringify(hass.states[optionalId]));
+      delete hass.states[optionalId];
+      card.hass = hass; await api.waitFrames(3);
+      check(!!rowEl("optional-extsen_th_temp_livingroom") && rowEl("optional-extsen_th_temp_livingroom").dataset.tone === "info" && rowKey("optional-extsen_th_temp_livingroom") === "Opcjonalna encja bez wartości: Temperatura salonu", "G32/4: brak opcjonalnej encji ma informacyjny wiersz OPTIONAL");
+      check(rowValue("missing") === "0" && rowValue("optional") === "12" && !!rowEl("no-issues"), "G32/4: brak opcjonalnej encji nie zwiększa MISSING wymaganych i nie blokuje no-issues");
+      includes(rowValue("optional-extsen_th_temp_livingroom"), "missing ·", "G32/4: wiersz OPTIONAL zachowuje pierwotny stan missing");
+      hass.states[optionalId] = JSON.parse(JSON.stringify(optionalSaved));
+      hass.states[optionalId].last_updated = new Date().toISOString();
+      card.hass = hass; await api.waitFrames(3);
+
+      // 5. Potwierdzona utrata komunikacji -> COMMUNICATION ERROR
+      const connId = api.id("connection_status");
+      const connSaved = JSON.parse(JSON.stringify(hass.states[connId]));
+      await setState("connection_status", "off");
+      eq(rowValue("communication-status"), "COMMUNICATION ERROR", "G32/5: connection_status=off daje COMMUNICATION ERROR");
+      check(!!rowEl("connection-warning") && rowEl("connection-warning").dataset.tone === "danger" && rowValue("connection-warning").includes("COMMUNICATION ERROR") && rowValue("connection-warning").includes("rozłączono"), "G32/5: potwierdzona utrata komunikacji ma wiersz danger COMMUNICATION ERROR");
+      check(rowEl("connection").dataset.tone === "danger" && rowValue("stale") === "0", "G32/5: wiersz połączenia zmienia ton, a brak komunikacji nie jest fałszywym stale");
+      hass.states[connId] = JSON.parse(JSON.stringify(connSaved));
+      hass.states[connId].last_updated = new Date().toISOString();
+      card.hass = hass; await api.waitFrames(3);
+      check(rowValue("communication-status") === "OK" && !rowEl("connection-warning") && !!rowEl("no-issues"), "G32/5: powrót połączenia usuwa COMMUNICATION ERROR");
+
+      // 6. Heartbeat: potwierdzony STALE tylko dla heartbeatu, potem powrót do OK; brak danych nie tworzy STALE
+      const timeId = api.id("device_time");
+      const timeSaved = JSON.parse(JSON.stringify(hass.states[timeId]));
+      await setState("device_time", timeSaved.state, { oldMs: 30 * 60 * 1000 });
+      check(/^STALE · \d+ min$/.test(rowValue("heartbeat")), `G32/6: przeterminowany heartbeat ma status STALE (${rowValue("heartbeat")})`);
+      check(rowValue("stale") === "1" && !!rowEl("stale-device_time") && rowEl("stale-device_time").dataset.tone === "warn" && rowKey("stale-device_time") === "Nieaktualny odczyt: Czas urządzenia", "G32/6: potwierdzony STALE heartbeatu ma własny wiersz");
+      check(staleDetailRows().length === 1 && staleDetailRows()[0].dataset.wa3DiagRow === "stale-device_time", "G32/6: STALE heartbeatu nie oznacza wszystkich stabilnych encji");
+      check(!rowEl("no-issues"), "G32/6: potwierdzony STALE blokuje no-issues");
+      await setState("device_time", timeSaved.state);
+      check(rowValue("stale") === "0" && !rowEl("stale-device_time") && rowValue("heartbeat").startsWith("OK ·") && !!rowEl("no-issues"), "G32/6: aktualizacja heartbeatu wraca do OK bez trwałego STALE");
+      delete hass.states[timeId];
+      card.hass = hass; await api.waitFrames(3);
+      check(rowValue("stale") === "0" && rowValue("heartbeat") === "MISSING — brak wymaganej encji device_time" && !!rowEl("missing-device_time"), "G32/6: brak heartbeat daje MISSING i nie tworzy STALE");
+      hass.states[timeId] = JSON.parse(JSON.stringify(timeSaved));
+      hass.states[timeId].last_updated = new Date().toISOString();
+      card.hass = hass; await api.waitFrames(3);
+
+      // 7. Brak potwierdzonej komunikacji + stary heartbeat nie jest STALE
+      hass.states[connId].state = "unavailable";
+      hass.states[connId].last_updated = new Date().toISOString();
+      hass.states[timeId].last_updated = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+      card.hass = hass; await api.waitFrames(3);
+      eq(rowValue("communication-status"), "UNAVAILABLE", "G32/7: connection_status unavailable to UNAVAILABLE, nie COMMUNICATION ERROR");
+      check(rowValue("stale") === "0" && !rowEl("stale-device_time") && !rowEl("connection-warning"), "G32/7: przy niepewnej komunikacji brak automatycznego STALE i COMMUNICATION ERROR");
+      hass.states[connId] = JSON.parse(JSON.stringify(connSaved));
+      hass.states[connId].last_updated = new Date().toISOString();
+      hass.states[timeId] = JSON.parse(JSON.stringify(timeSaved));
+      hass.states[timeId].last_updated = new Date().toISOString();
+      hass.states[timeId].last_changed = hass.states[timeId].last_updated;
+      card.hass = hass; await api.waitFrames(3);
+      check(rowValue("communication-status") === "OK" && rowValue("heartbeat").startsWith("OK ·") && !!rowEl("no-issues"), "G32/7: pełny powrót danych przywraca OK i brak błędów");
+
+      // 8. Pozostałe sekcje i interakcje pozostają nietknięte
+      q(card, '[data-wa3-header-nav="settings"]').click(); await api.waitFrames(2);
+      eq(card._ui.activeSection, "settings", "G32/8: pastylka Ustawienia nadal otwiera Ustawienia");
+      check(details.open === true && card._ui.diagnosticsOpen === true, "G32/8: otwarcie Ustawień nie zmienia stanu diagnostyki");
+      q(card, '[data-wa3-header-nav="settings"]').click(); await api.waitFrames(2);
+      eq(card._ui.activeSection, null, "G32/8: ponowne kliknięcie Ustawień zamyka sekcję");
+      noRuntimeErrors();
+      eq(test.serviceCalls.length, 0, "G32: diagnostyka i aktualizacje stanów nie wywołują usług");
+      eq(test.wsCalls.length, 0, "G32: diagnostyka nie wywołuje WebSocket");
+      eq(test.networkAttempts.length, 0, "G32: diagnostyka nie wykonuje prób sieciowych");
       cleanup(); api.clearStorage(); api.applyTheme("default-light"); api.resetStageWidth();
     });
 

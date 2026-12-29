@@ -99,7 +99,7 @@ function buildModel(hass, cfg = defaultConfig()) {
 }
 
 // --- 1. static/source assertions ------------------------------------------------
-eq(api.version, "3.8.7", "wersja karty");
+eq(api.version, "3.8.8", "wersja karty");
 eq(api.schemaVersion, 4, "schema_version");
 eq(ctx.window.customCards[0].name, "WANAS Adaptive 3.8", "nazwa wpisu customCards zgodna z wersją");
 eq(I.CARD_TYPE, "wanas-adaptive-v3-card", "typ karty (custom element bez prefiksu)");
@@ -1031,15 +1031,21 @@ check(model.diagnostics.unsupported.length >= 3, "diagnostyka: lista ograniczeń
 const diagProto = I.WanasAdaptiveV3Card.prototype;
 check(Array.isArray(model.diagnostics.groups) && model.diagnostics.groups.length === 3, "diagnostyka: model danych zachowuje trzy źródłowe grupy");
 deepEq(model.diagnostics.groups.map((g) => g.title), ["Informacje o urządzeniu", "Komunikacja i odczyty", "Konfiguracja i komunikaty"], "diagnostyka: tytuły źródłowych grup bez zmian");
-deepEq(model.diagnostics.groups.map((g) => g.tiles.length), [6, 8, 6], "diagnostyka: model danych zachowuje 20 parametrów w trzech grupach");
+deepEq(model.diagnostics.groups.map((g) => g.tiles.length), [6, 11, 7], "diagnostyka: model danych zawiera 24 parametry w trzech źródłowych grupach");
 eq(model.diagnostics.summary.total, Object.keys(I.ENTITY_META).length, "diagnostyka: łączna liczba encji w podsumowaniu");
-eq(model.diagnostics.summary.readable, model.diagnostics.summary.total - model.diagnostics.missing.length - model.diagnostics.unavailable.length - model.diagnostics.unknown.length, "diagnostyka: liczba odczytanych encji wynika z istniejących danych");
-check(model.diagnostics.summary.unknown === 12 && model.diagnostics.notices.filter((n) => n.key.startsWith("unknown-") && n.severity === "warn").length === 12, "diagnostyka: każda nieznana wartość z fixture generuje osobny alert warn");
+eq(model.diagnostics.summary.requiredTotal, 57, "diagnostyka 3.8.8: 57 encji wymaganych");
+eq(model.diagnostics.summary.optionalTotal, 12, "diagnostyka 3.8.8: 12 encji opcjonalnych");
+eq(model.diagnostics.summary.readable, 57, "diagnostyka 3.8.8: 57 prawidłowych wartości wymaganych");
+eq(model.diagnostics.summary.requiredReadable, 57, "diagnostyka 3.8.8: wszystkie wymagane encje mają wartość");
+eq(model.diagnostics.summary.optionalReadable, 0, "diagnostyka 3.8.8: żadna opcjonalna encja nie ma wartości w fixture");
+check(model.diagnostics.summary.unknown === 0 && model.diagnostics.summary.optional === 12 && model.diagnostics.optional.length === 12, "diagnostyka 3.8.8: 12 nieznanych encji opcjonalnych nie jest liczone jako wymagane UNKNOWN");
+check(model.diagnostics.notices.filter((n) => n.key.startsWith("optional-") && n.severity === "info" && n.status === "OPTIONAL").length === 12, "diagnostyka 3.8.8: każda opcjonalna encja bez wartości ma informacyjny komunikat OPTIONAL");
+check(model.diagnostics.notices.filter((n) => n.key.startsWith("unknown-") && n.severity === "warn").length === 0, "diagnostyka 3.8.8: opcjonalne unknown nie generują alertów wymaganych encji");
 check(model.diagnostics.notices.filter((n) => n.severity === "info" && n.label === "Ograniczenie integracji").length === model.diagnostics.unsupported.length, "diagnostyka: ograniczenia integracji są komunikatami info");
 const diagHealthySet = {};
-for (const item of model.diagnostics.unknown) diagHealthySet[fallbackId(item.key)] = item.key.includes("co2") ? "500" : "20";
+for (const item of model.diagnostics.optional) diagHealthySet[fallbackId(item.key)] = item.key.includes("co2") ? "500" : "20";
 const diagHealthyModel = buildModel(makeHass({ set: diagHealthySet }));
-check(diagHealthyModel.diagnostics.summary.unknown === 0 && diagHealthyModel.diagnostics.notices.some((n) => n.key === "no-issues" && n.severity === "ok" && n.label === "Brak błędów i ostrzeżeń"), "diagnostyka: przy pełnych odczytach pojawia się komunikat o braku błędów");
+check(diagHealthyModel.diagnostics.summary.unknown === 0 && diagHealthyModel.diagnostics.summary.optional === 0 && diagHealthyModel.diagnostics.summary.readable === 69 && diagHealthyModel.diagnostics.summary.optionalReadable === 12 && diagHealthyModel.diagnostics.notices.some((n) => n.key === "no-issues" && n.severity === "ok" && n.label === "Brak błędów i ostrzeżeń"), "diagnostyka: przy pełnych odczytach pojawia się komunikat o braku błędów, a opcjonalne wartości są czytelne");
 eq(I.fallbackIconKind("mdi:stethoscope"), "stethoscope", "diagnostyka: fallback ikony mdi:stethoscope");
 eq(I.fallbackIconKind("mdi:chevron-down"), "chevron-down", "diagnostyka: fallback ikony chevron");
 check(I.fallbackIconSvg("mdi:stethoscope").includes("<svg") && I.fallbackIconSvg("mdi:stethoscope").includes("<circle"), "diagnostyka: fallback stetoskopu renderuje SVG");
@@ -1055,19 +1061,20 @@ eq((diagClosedHtml.match(/class="wa3-diag-group"/g) || []).length, 4, "diagnosty
 eq(JSON.stringify((diagClosedHtml.match(/<h4 class="wa3-diag-group-title">([^<]+)<\/h4>/g) || []).map((s) => s.replace(/<[^>]+>/g, ""))), JSON.stringify(["Informacje o urządzeniu", "Komunikacja i odczyty", "Walidacja i diagnostyka encji", "Ostrzeżenia i ograniczenia"]), "diagnostyka: hierarchia grup zgodna ze specyfikacją");
 eq((diagClosedHtml.match(/data-wa3-diag-tile=/g) || []).length, 0, "diagnostyka: brak starych kafelków diagnostycznych");
 eq((diagClosedHtml.match(/wa3-diag-alert/g) || []).length, 0, "diagnostyka: brak starych kart alertów");
-eq((diagClosedHtml.match(/class="wa3-diag-row"/g) || []).length, 35, "diagnostyka: wszystkie parametry i komunikaty są wierszami label/value");
-eq((diagClosedHtml.match(/class="wa3-diag-key" data-wa3-diag-key/g) || []).length, 35, "diagnostyka: każdy wiersz ma lewą kolumnę etykiety");
-eq((diagClosedHtml.match(/class="wa3-diag-value" data-wa3-diag-value/g) || []).length, 35, "diagnostyka: każdy wiersz ma prawą kolumnę wartości");
+eq((diagClosedHtml.match(/class="wa3-diag-row"/g) || []).length, 40, "diagnostyka 3.8.8: wszystkie parametry, opcjonalne encje i komunikaty są wierszami label/value");
+eq((diagClosedHtml.match(/class="wa3-diag-key" data-wa3-diag-key/g) || []).length, 40, "diagnostyka 3.8.8: każdy wiersz ma lewą kolumnę etykiety");
+eq((diagClosedHtml.match(/class="wa3-diag-value" data-wa3-diag-value/g) || []).length, 40, "diagnostyka 3.8.8: każdy wiersz ma prawą kolumnę wartości");
 eq((diagClosedHtml.match(/class="wa3-icon-circle/g) || []).length, 1, "diagnostyka: jedyna okrągła ikona jest w nagłówku, nie przy parametrach");
 check(diagClosedHtml.includes('<div class="wa3-diag-row" data-wa3-diag-row="device-name" data-tone="neutral"><span class="wa3-diag-key" data-wa3-diag-key>Nazwa urządzenia</span><span class="wa3-diag-value" data-wa3-diag-value>Wanas 355V XF</span></div>'), "diagnostyka: wiersz nazwy urządzenia używa układu label/value z rejestru HA");
 check(diagClosedHtml.includes('data-wa3-diag-row="model" data-tone="muted" data-empty="true"') && diagClosedHtml.includes('<span class="wa3-diag-key" data-wa3-diag-key>Model</span><span class="wa3-diag-value" data-wa3-diag-value>—</span>'), "diagnostyka: brak metadanych modelu pokazuje kreskę i stan muted");
-check(diagClosedHtml.includes('data-wa3-diag-row="stale-threshold"') && diagClosedHtml.includes('<span class="wa3-diag-value" data-wa3-diag-value>15 min</span>'), "diagnostyka: próg nieaktualności ma jednostkę min w wartości");
-check(diagClosedHtml.includes('data-wa3-diag-row="unknown-extsen_th_humidity_livingroom" data-tone="warn"'), "diagnostyka: szczegóły encji są wierszami danych");
+check(diagClosedHtml.includes('data-wa3-diag-row="stale-threshold"') && diagClosedHtml.includes('<span class="wa3-diag-value" data-wa3-diag-value>15 min</span>'), "diagnostyka: próg świeżości heartbeatu ma jednostkę min w wartości");
+check(diagClosedHtml.includes('data-wa3-diag-row="optional-extsen_th_humidity_livingroom" data-tone="info"') && diagClosedHtml.includes('Opcjonalna encja bez wartości: Wilgotność salonu'), "diagnostyka 3.8.8: opcjonalny czujnik unknown jest wierszem informacyjnym OPTIONAL");
+check(!diagClosedHtml.includes('data-wa3-diag-row="unknown-extsen_th_humidity_livingroom"') && diagClosedHtml.includes('data-wa3-diag-row="optional" data-tone="info"'), "diagnostyka 3.8.8: opcjonalny unknown nie jest wierszem wymaganego UNKNOWN");
 check(diagClosedHtml.indexOf('data-wa3-diag-row="validation"') > diagClosedHtml.indexOf('data-wa3-diag-group="entity-diagnostics"') && diagClosedHtml.indexOf('data-wa3-diag-row="unsupported-1"') > diagClosedHtml.indexOf('data-wa3-diag-group="warnings-limitations"'), "diagnostyka: parametry są przypisane do właściwych grup");
 check(!diagClosedHtml.includes("wa3-diag-grid") && !diagClosedHtml.includes("wa3-diag-tile") && !diagClosedHtml.includes("wa3-diag-reading"), "diagnostyka: brak pozostałości układu kafelkowego w DOM");
 const diagHealthyHtml = diagProto._renderDiagnostics.call({ _ui: {} }, diagHealthyModel);
 check(diagHealthyHtml.includes('data-wa3-diag-row="no-issues" data-tone="ok"') && diagHealthyHtml.includes('<span class="wa3-diag-key" data-wa3-diag-key>Brak błędów i ostrzeżeń</span><span class="wa3-diag-value" data-wa3-diag-value>Komunikacja działa poprawnie, a wymagane encje są dostępne.</span>'), "diagnostyka: zdrowy model zachowuje informację o braku błędów jako wiersz label/value");
-check(!diagHealthyHtml.includes('data-wa3-diag-row="unknown-extsen_th_humidity_livingroom"'), "diagnostyka: przy pełnych odczytach nie ma wierszy nieznanych wartości");
+check(!diagHealthyHtml.includes('data-wa3-diag-row="optional-extsen_th_humidity_livingroom"'), "diagnostyka: przy pełnych odczytach nie ma wierszy opcjonalnych bez wartości");
 const diagOpenHtml = diagProto._renderDiagnostics.call({ _ui: { diagnosticsOpen: true } }, model);
 check(diagOpenHtml.includes('<details class="wa3-diagnostics" data-wa3-diagnostics-details open>'), "diagnostyka: stan otwarty zachowuje atrybut open");
 const diagMetaModel = buildModel(makeHass({ deviceMeta: { manufacturer: "Wanas", model: "Display V2", sw_version: "0.2.1", hw_version: "revB", serial_number: "SN-123" } }));
@@ -1075,10 +1082,11 @@ deepEq(diagMetaModel.diagnostics.deviceInfo, { name: "Wanas 355V XF", manufactur
 const diagMetaHtml = diagProto._renderDiagnostics.call({ _ui: {} }, diagMetaModel);
 check(diagMetaHtml.includes('<span class="wa3-diag-value" data-wa3-diag-value>Display V2</span>') && diagMetaHtml.includes('<span class="wa3-diag-value" data-wa3-diag-value>SN-123</span>'), "diagnostyka: wiersze metadanych prezentują rzeczywiste dane");
 const diagMissingModel = buildModel(makeHass({ remove: [fallbackId("connection_status"), fallbackId("filter_wear_status")] }));
-check(diagMissingModel.diagnostics.summary.missing >= 2 && diagMissingModel.diagnostics.notices.some((n) => n.key === "connection" && n.severity === "danger") && diagMissingModel.diagnostics.notices.some((n) => n.key === "missing-connection_status" && n.severity === "warn"), "diagnostyka: model nadal opisuje brak połączenia i brakujące encje");
+check(diagMissingModel.diagnostics.summary.missing >= 2 && diagMissingModel.diagnostics.communication.status === "MISSING" && diagMissingModel.diagnostics.summary.communicationError === 0, "diagnostyka 3.8.8: brak encji connection_status to MISSING, nie potwierdzony COMMUNICATION ERROR");
+check(diagMissingModel.diagnostics.notices.some((n) => n.key === "missing-connection_status" && n.severity === "warn" && n.status === "MISSING") && !diagMissingModel.diagnostics.notices.some((n) => n.key === "connection" && n.severity === "danger"), "diagnostyka 3.8.8: brak wymaganej encji połączenia jest osobnym komunikatem MISSING");
 const diagMissingHtml = diagProto._renderDiagnostics.call({ _ui: {} }, diagMissingModel);
-check(diagMissingHtml.includes('data-wa3-diag-row="connection-warning" data-tone="danger"') && diagMissingHtml.includes('Brak połączenia z urządzeniem') && diagMissingHtml.includes('Status połączenia: brak połączenia.'), "diagnostyka: brak połączenia jest wierszem w grupie ostrzeżeń");
-check(diagMissingHtml.includes('data-wa3-diag-row="missing-connection_status" data-tone="warn"') && diagMissingHtml.includes('Brakująca encja:') && diagMissingHtml.includes('data-wa3-diag-row="missing-filter_wear_status" data-tone="warn"'), "diagnostyka: szczegóły brakujących encji są wierszami label/value");
+check(!diagMissingHtml.includes('data-wa3-diag-row="connection-warning"'), "diagnostyka 3.8.8: brakujący status połączenia nie jest fałszywym COMMUNICATION ERROR");
+check(diagMissingHtml.includes('data-wa3-diag-row="missing-connection_status" data-tone="warn"') && diagMissingHtml.includes('Brakująca encja:') && diagMissingHtml.includes('data-wa3-diag-row="missing-filter_wear_status" data-tone="warn"'), "diagnostyka 3.8.8: szczegóły brakujących wymaganych encji są wierszami label/value");
 check(!diagMissingHtml.includes('data-wa3-diag-row="no-issues"'), "diagnostyka: wiersz braku błędów znika, gdy występują problemy");
 const diagErrorHass = makeHass({ set: { [fallbackId("extract_air_pressure_sensor_error")]: "on" } });
 const diagErrorModel = buildModel(diagErrorHass);
@@ -1091,6 +1099,182 @@ const diagWarnHtml = diagProto._renderDiagnostics.call({ _ui: {} }, diagWarnMode
 check(diagWarnHtml.includes('data-wa3-diag-row="config-warning-0" data-tone="warn"') && diagWarnHtml.includes('data-wa3-diag-row="validation"') && diagWarnHtml.includes('>Ostrzeżenia</span>'), "diagnostyka: ostrzeżenia konfiguracji są widoczne jako wiersz w grupie ostrzeżeń i walidacji");
 const diagSig = diagProto._relevantSignatureData.call({ _normalized: { raw: {} }, _selectedDay: 0, _todayKey: () => "", _ui: { activeSection: null, diagnosticsOpen: true, extraSensorsOpen: true, busy: false, scheduleError: "", feedback: null, deviceKey: "d" }, _hass: makeHass() }, model);
 check(diagSig.includes('"diagnosticsOpen":true'), "diagnostyka: sygnatura renderu zawiera niezależny stan rozwinięcia diagnostyki");
+
+// --- 3.8.8: regresje klasyfikacji diagnostyki, świeżości i opcjonalnych encji ---
+const diag388Cfg = { type: "custom:wanas-adaptive-v3-card", schema_version: 4, diagnostics: { stale_after_minutes: 15 } };
+const agoIso = (minutes) => new Date(Date.now() - minutes * 60000).toISOString();
+const markOld = (hass, key, minutes) => { const s = hass.states[fallbackId(key)]; if (s) { s.last_updated = agoIso(minutes); s.last_changed = s.last_updated; } };
+const entityStatus = (m, key) => (m.diagnostics.entities.find((item) => item.key === key) || {}).status;
+const optionalKeys388 = Object.keys(I.ENTITY_META).filter((key) => I.ENTITY_META[key].optional === true);
+eq(optionalKeys388.length, 12, "3.8.8: dokładnie 12 ról encji jest jawnie oznaczonych jako opcjonalne");
+check(optionalKeys388.every((key) => I.ENTITY_META[key].group === "extra" && key.startsWith("extsen_")), "3.8.8: opcjonalne są wyłącznie role czujników dodatkowych z extraGroupDefs");
+check(!I.ENTITY_META.extra_temp.optional && !I.ENTITY_META.connection_status.optional && !I.ENTITY_META.device_time.optional, "3.8.8: encje wymagane (m.in. extra_temp, connection_status, device_time) nie są opcjonalne");
+
+// 1. stabilna wartość od dawna + prawidłowa komunikacja i heartbeat → brak STALE
+const stableHass388 = makeHass();
+for (const key of ["outdoor_temp", "supply_temp", "extract_temp", "supply_airflow", "filter_wear_status", "vacation_mode", "connection_status"]) markOld(stableHass388, key, 240);
+const stableModel388 = buildModel(stableHass388, diag388Cfg);
+eq(stableModel388.diagnostics.communication.status, "OK", "3.8.8/1: stabilne encje z prawidłową komunikacją mają communication.status=OK");
+eq(stableModel388.diagnostics.heartbeat.status, "OK", "3.8.8/1: prawidłowy heartbeat jest OK");
+eq(stableModel388.diagnostics.summary.stale, 0, "3.8.8/1: stabilna stara wartość nie generuje STALE");
+eq(stableModel388.diagnostics.stale.length, 0, "3.8.8/1: lista stale jest pusta");
+eq(entityStatus(stableModel388, "outdoor_temp"), "OK", "3.8.8/1: stabilna wymagana encja pozostaje OK");
+check(!stableModel388.diagnostics.notices.some((n) => n.status === "STALE" || n.severity === "danger"), "3.8.8/1: brak fałszywych alertów STALE lub danger przy stabilnych wartościach");
+check(stableModel388.diagnostics.notices.some((n) => n.key === "no-issues" && n.severity === "ok"), "3.8.8/1: przy stabilnych wartościach i poprawnym heartbeat pojawia się no-issues");
+check(stableHass388.calls.length === 0, "3.8.8/1: klasyfikacja nie wywołuje usług HA");
+
+// 2. zmienna wartość aktualizowana prawidłowo → OK
+const changedHass388 = makeHass({ set: { [fallbackId("outdoor_temp")]: "7.2" } });
+const changedModel388 = buildModel(changedHass388, diag388Cfg);
+eq(entityStatus(changedModel388, "outdoor_temp"), "OK", "3.8.8/2: aktualizowana wartość jest OK");
+eq(changedModel388.diagnostics.summary.stale, 0, "3.8.8/2: aktualizowana wartość nie jest stale");
+eq(changedModel388.diagnostics.heartbeat.status, "OK", "3.8.8/2: heartbeat pozostaje OK po aktualizacji danych");
+
+// 3. opcjonalna encja unknown → OPTIONAL bez fałszywego alarmu
+const optionalModel388 = buildModel(makeHass(), diag388Cfg);
+eq(optionalModel388.diagnostics.summary.optional, 12, "3.8.8/3: 12 opcjonalnych encji unknown jest liczone jako OPTIONAL");
+eq(optionalModel388.diagnostics.summary.unknown, 0, "3.8.8/3: opcjonalne unknown nie jest liczone jako wymagane UNKNOWN");
+eq(entityStatus(optionalModel388, "extsen_th_humidity_livingroom"), "OPTIONAL", "3.8.8/3: opcjonalna encja unknown ma status OPTIONAL");
+eq(optionalModel388.diagnostics.optional.find((item) => item.key === "extsen_th_humidity_livingroom").stateStatus, "unknown", "3.8.8/3: OPTIONAL zachowuje pierwotny stateStatus=unknown");
+check(optionalModel388.diagnostics.notices.filter((n) => n.key.startsWith("optional-") && n.severity === "info" && n.status === "OPTIONAL").length === 12, "3.8.8/3: opcjonalne encje mają wyłącznie informacyjne komunikaty OPTIONAL");
+check(!optionalModel388.diagnostics.notices.some((n) => n.key.startsWith("unknown-") || (n.key.startsWith("optional-") && n.severity !== "info")), "3.8.8/3: opcjonalne unknown nie generują ostrzeżeń awarii");
+check(optionalModel388.diagnostics.notices.some((n) => n.key === "no-issues" && n.severity === "ok"), "3.8.8/3: same opcjonalne unknown nie blokują no-issues");
+
+// 4. wymagana encja unknown → UNKNOWN z ostrzeżeniem
+const requiredUnknownHass388 = makeHass({ set: { [fallbackId("outdoor_temp")]: "unknown" } });
+const requiredUnknownModel388 = buildModel(requiredUnknownHass388, diag388Cfg);
+eq(entityStatus(requiredUnknownModel388, "outdoor_temp"), "UNKNOWN", "3.8.8/4: wymagana encja unknown ma status UNKNOWN");
+eq(requiredUnknownModel388.diagnostics.summary.unknown, 1, "3.8.8/4: wymagana unknown jest liczona w summary.unknown");
+eq(requiredUnknownModel388.diagnostics.summary.optional, 12, "3.8.8/4: opcjonalne unknown pozostają osobną kategorią OPTIONAL");
+check(requiredUnknownModel388.diagnostics.unknown.some((item) => item.key === "outdoor_temp") && requiredUnknownModel388.diagnostics.notices.some((n) => n.key === "unknown-outdoor_temp" && n.severity === "warn" && n.status === "UNKNOWN"), "3.8.8/4: wymagana unknown generuje alert UNKNOWN");
+check(!requiredUnknownModel388.diagnostics.notices.some((n) => n.key === "no-issues"), "3.8.8/4: wymagana unknown blokuje no-issues");
+check(!requiredUnknownModel388.diagnostics.optional.some((item) => item.key === "outdoor_temp"), "3.8.8/4: wymagana unknown nie trafia do OPTIONAL");
+
+// 5. wymagana encja unavailable → UNAVAILABLE (odrębnie od UNKNOWN)
+const requiredUnavailableHass388 = makeHass({ set: { [fallbackId("outdoor_temp")]: "unavailable" } });
+const requiredUnavailableModel388 = buildModel(requiredUnavailableHass388, diag388Cfg);
+eq(entityStatus(requiredUnavailableModel388, "outdoor_temp"), "UNAVAILABLE", "3.8.8/5: wymagana encja unavailable ma status UNAVAILABLE");
+eq(requiredUnavailableModel388.diagnostics.summary.unavailable, 1, "3.8.8/5: unavailable jest liczone osobno");
+eq(requiredUnavailableModel388.diagnostics.summary.unknown, 0, "3.8.8/5: unavailable nie jest liczone jako unknown");
+check(requiredUnavailableModel388.diagnostics.unavailable.some((item) => item.key === "outdoor_temp") && requiredUnavailableModel388.diagnostics.notices.some((n) => n.key === "unavailable-outdoor_temp" && n.severity === "warn" && n.status === "UNAVAILABLE"), "3.8.8/5: unavailable ma osobny komunikat UNAVAILABLE");
+check(requiredUnavailableModel388.diagnostics.communication.status === "OK", "3.8.8/5: pojedyncza encja unavailable nie zmienia statusu komunikacji na COMMUNICATION ERROR");
+
+// 6. brak wymaganej encji → MISSING
+const requiredMissingHass388 = makeHass({ remove: [fallbackId("outdoor_temp")] });
+const requiredMissingModel388 = buildModel(requiredMissingHass388, diag388Cfg);
+eq(entityStatus(requiredMissingModel388, "outdoor_temp"), "MISSING", "3.8.8/6: brak wymaganej encji ma status MISSING");
+eq(requiredMissingModel388.diagnostics.summary.missing, 1, "3.8.8/6: MISSING jest liczone osobno");
+check(requiredMissingModel388.diagnostics.missing.some((item) => item.key === "outdoor_temp") && requiredMissingModel388.diagnostics.notices.some((n) => n.key === "missing-outdoor_temp" && n.severity === "warn" && n.status === "MISSING"), "3.8.8/6: brak wymaganej encji generuje komunikat MISSING");
+check(!requiredMissingModel388.diagnostics.notices.some((n) => n.key === "no-issues"), "3.8.8/6: MISSING wymaganej encji blokuje no-issues");
+
+// 7. brak opcjonalnej encji / opcjonalna unavailable → OPTIONAL bez alarmu
+const optionalMissingHass388 = makeHass({ remove: [fallbackId("extsen_th_temp_livingroom")] });
+optionalMissingHass388.states[fallbackId("extsen_th_humidity_livingroom")].state = "unavailable";
+const optionalMissingModel388 = buildModel(optionalMissingHass388, diag388Cfg);
+const optionalMissingItem388 = optionalMissingModel388.diagnostics.optional.find((item) => item.key === "extsen_th_temp_livingroom");
+check(!!optionalMissingItem388 && optionalMissingItem388.status === "OPTIONAL" && optionalMissingItem388.stateStatus === "missing", "3.8.8/7: brak opcjonalnej encji ma status OPTIONAL ze stateStatus=missing");
+const optionalUnavailableItem388 = optionalMissingModel388.diagnostics.optional.find((item) => item.key === "extsen_th_humidity_livingroom");
+check(!!optionalUnavailableItem388 && optionalUnavailableItem388.status === "OPTIONAL" && optionalUnavailableItem388.stateStatus === "unavailable", "3.8.8/7: opcjonalna unavailable pozostaje OPTIONAL z zachowanym stateStatus");
+eq(optionalMissingModel388.diagnostics.summary.missing, 0, "3.8.8/7: brak opcjonalnej encji nie zwiększa MISSING wymaganych");
+eq(optionalMissingModel388.diagnostics.summary.unavailable, 0, "3.8.8/7: opcjonalna unavailable nie zwiększa UNAVAILABLE wymaganych");
+eq(optionalMissingModel388.diagnostics.summary.optional, 12, "3.8.8/7: wszystkie 12 opcjonalnych bez wartości są liczone jako OPTIONAL");
+check(optionalMissingModel388.diagnostics.notices.some((n) => n.key === "optional-extsen_th_temp_livingroom" && n.severity === "info" && n.status === "OPTIONAL"), "3.8.8/7: brak opcjonalnej encji ma informacyjny komunikat OPTIONAL");
+check(optionalMissingModel388.diagnostics.notices.some((n) => n.key === "no-issues" && n.severity === "ok"), "3.8.8/7: wyłącznie braki opcjonalne nie blokują no-issues");
+
+// 8. potwierdzona utrata komunikacji → COMMUNICATION ERROR; brak/unknown/niedostępny status to nie COMMUNICATION ERROR
+const commOffHass388 = makeHass({ set: { [fallbackId("connection_status")]: "off" } });
+const commOffModel388 = buildModel(commOffHass388, diag388Cfg);
+eq(commOffModel388.diagnostics.communication.status, "COMMUNICATION ERROR", "3.8.8/8: connection_status=off potwierdza COMMUNICATION ERROR");
+eq(commOffModel388.diagnostics.summary.communicationError, 1, "3.8.8/8: summary.communicationError=1");
+eq(commOffModel388.diagnostics.classifications["COMMUNICATION ERROR"], 1, "3.8.8/8: klasyfikacja COMMUNICATION ERROR jest obecna");
+check(commOffModel388.diagnostics.notices.some((n) => n.key === "connection" && n.severity === "danger" && n.status === "COMMUNICATION ERROR"), "3.8.8/8: potwierdzona utrata komunikacji ma alert danger");
+const commOffHtml388 = diagProto._renderDiagnostics.call({ _ui: {} }, commOffModel388);
+check(commOffHtml388.includes('data-wa3-diag-row="connection-warning" data-tone="danger"') && commOffHtml388.includes("COMMUNICATION ERROR"), "3.8.8/8: wiersz connection-warning ma klasyfikację COMMUNICATION ERROR");
+const commAttrHass388 = makeHass({ attrs: { [fallbackId("connection_status")]: { last_error: "Modbus timeout", reconnect_attempts: 2 } } });
+const commAttrModel388 = buildModel(commAttrHass388, diag388Cfg);
+check(commAttrModel388.diagnostics.communication.status === "COMMUNICATION ERROR" && commAttrModel388.diagnostics.communication.lastError === "Modbus timeout" && commAttrModel388.diagnostics.communication.reconnectAttempts === 2 && commAttrModel388.diagnostics.communication.warningLabel === "Błąd komunikacji z urządzeniem", "3.8.8/8: jawne last_error/reconnect_attempts przy connection_status=on są COMMUNICATION ERROR z zachowanymi szczegółami");
+for (const [stateValue, expected] of [["unavailable", "UNAVAILABLE"], ["unknown", "UNKNOWN"]]) {
+  const h = makeHass({ set: { [fallbackId("connection_status")]: stateValue } });
+  markOld(h, "device_time", 240);
+  const m = buildModel(h, diag388Cfg);
+  eq(m.diagnostics.communication.status, expected, `3.8.8/8: connection_status=${stateValue} → ${expected}, nie COMMUNICATION ERROR`);
+  eq(m.diagnostics.summary.communicationError, 0, `3.8.8/8: connection_status=${stateValue} nie zwiększa communicationError`);
+  check(!m.diagnostics.notices.some((n) => n.key === "connection" && n.severity === "danger"), `3.8.8/8: connection_status=${stateValue} nie emituje danger COMMUNICATION ERROR`);
+  eq(m.diagnostics.summary.stale, 0, `3.8.8/8: brak potwierdzonej komunikacji przy stanie ${stateValue} nie tworzy STALE`);
+}
+const connMissingModel388 = buildModel(makeHass({ remove: [fallbackId("connection_status")] }), diag388Cfg);
+eq(connMissingModel388.diagnostics.communication.status, "MISSING", "3.8.8/8: brak connection_status jest klasyfikowany jako MISSING");
+eq(connMissingModel388.diagnostics.summary.communicationError, 0, "3.8.8/8: brak connection_status nie jest COMMUNICATION ERROR");
+
+// 9. prawidłowy heartbeat przy stabilnych wartościach → brak fałszywego alarmu
+const heartbeatHass388 = makeHass();
+for (const key of Object.keys(I.ENTITY_META)) if (key !== "device_time") markOld(heartbeatHass388, key, 600);
+const heartbeatModel388 = buildModel(heartbeatHass388, diag388Cfg);
+check(heartbeatModel388.diagnostics.heartbeat.status === "OK" && heartbeatModel388.diagnostics.heartbeat.reliable === true && heartbeatModel388.diagnostics.heartbeat.ageMinutes === 0, "3.8.8/9: prawidłowy heartbeat jest OK i wiarygodny");
+eq(heartbeatModel388.diagnostics.summary.stale, 0, "3.8.8/9: prawidłowy heartbeat nie generuje STALE dla stabilnych wartości");
+check(heartbeatModel388.diagnostics.entities.filter((item) => item.required && item.key !== "device_time").every((item) => item.status === "OK" || (I.ENTITY_META[item.key].optional && item.status === "OPTIONAL")), "3.8.8/9: wymagane stabilne encje pozostają OK");
+const heartbeatHtml388 = diagProto._renderDiagnostics.call({ _ui: {} }, heartbeatModel388);
+check(heartbeatHtml388.includes('<span class="wa3-diag-key" data-wa3-diag-key>Heartbeat</span><span class="wa3-diag-value" data-wa3-diag-value>OK · 0 min</span>') && !heartbeatHtml388.includes('data-wa3-diag-row="stale-device_time"'), "3.8.8/9: wiersz heartbeat jest OK, bez wiersza stale");
+
+// 10. brak wiarygodnych danych o świeżości → brak automatycznego STALE
+const hbMissingHass388 = makeHass({ remove: [fallbackId("device_time")] });
+markOld(hbMissingHass388, "outdoor_temp", 300);
+const hbMissingModel388 = buildModel(hbMissingHass388, diag388Cfg);
+check(hbMissingModel388.diagnostics.heartbeat.status === "MISSING" && hbMissingModel388.diagnostics.heartbeat.reliable === false && hbMissingModel388.diagnostics.summary.stale === 0, "3.8.8/10: brak heartbeat oznacza brak oceny świeżości, nie STALE");
+check(entityStatus(hbMissingModel388, "device_time") === "MISSING" && entityStatus(hbMissingModel388, "outdoor_temp") === "OK", "3.8.8/10: brak device_time jest MISSING, a stabilna inna encja pozostaje OK");
+const hbInvalidHass388 = makeHass();
+delete hbInvalidHass388.states[fallbackId("device_time")].last_updated;
+delete hbInvalidHass388.states[fallbackId("device_time")].last_changed;
+const hbInvalidModel388 = buildModel(hbInvalidHass388, diag388Cfg);
+check(hbInvalidModel388.diagnostics.heartbeat.status === "UNKNOWN" && hbInvalidModel388.diagnostics.heartbeat.reliable === false && hbInvalidModel388.diagnostics.summary.stale === 0, "3.8.8/10: nieprawidłowy znacznik heartbeat daje UNKNOWN zamiast STALE");
+const hbNoReliableHass388 = makeHass({ set: { [fallbackId("connection_status")]: "off" } });
+markOld(hbNoReliableHass388, "device_time", 300);
+const hbNoReliableModel388 = buildModel(hbNoReliableHass388, diag388Cfg);
+check(hbNoReliableModel388.diagnostics.heartbeat.status === "UNKNOWN" && hbNoReliableModel388.diagnostics.heartbeat.reliable === false && hbNoReliableModel388.diagnostics.summary.stale === 0 && hbNoReliableModel388.diagnostics.communication.status === "COMMUNICATION ERROR", "3.8.8/10: przy COMMUNICATION ERROR wiek heartbeatu nie jest raportowany jako STALE");
+
+// 11. aktualizacje danych nie powodują nieuzasadnionych zmian statusu
+const updateHass388 = makeHass();
+markOld(updateHass388, "outdoor_temp", 180);
+const beforeStatuses388 = buildModel(updateHass388, diag388Cfg).diagnostics.entities.map((item) => `${item.key}:${item.status}`);
+updateHass388.states[fallbackId("outdoor_temp")].last_reported = new Date().toISOString();
+const afterReportModel388 = buildModel(updateHass388, diag388Cfg);
+eq(JSON.stringify(afterReportModel388.diagnostics.entities.map((item) => `${item.key}:${item.status}`)), JSON.stringify(beforeStatuses388), "3.8.8/11: zmiana samego last_reported nie zmienia statusów diagnostycznych");
+const optionalBecameValidHass388 = makeHass();
+optionalBecameValidHass388.states[fallbackId("extsen_th_temp_livingroom")].state = "21.5";
+optionalBecameValidHass388.states[fallbackId("extsen_th_temp_livingroom")].last_updated = new Date().toISOString();
+const optionalBecameValidModel388 = buildModel(optionalBecameValidHass388, diag388Cfg);
+eq(optionalBecameValidModel388.diagnostics.summary.optional, 11, "3.8.8/11: pojawienie się wartości opcjonalnej zmniejsza licznik OPTIONAL");
+eq(optionalBecameValidModel388.diagnostics.summary.optionalReadable, 1, "3.8.8/11: opcjonalna encja z wartością jest czytelna");
+check(optionalBecameValidModel388.diagnostics.entities.filter((item) => item.key !== "extsen_th_temp_livingroom").every((item) => item.status === beforeStatuses388.find((s) => s.startsWith(`${item.key}:`)).split(":")[1]), "3.8.8/11: aktualizacja opcjonalnej encji nie zmienia statusów pozostałych encji");
+const heartbeatStaleHass388 = makeHass();
+markOld(heartbeatStaleHass388, "device_time", 30);
+markOld(heartbeatStaleHass388, "outdoor_temp", 240);
+const heartbeatStaleModel388 = buildModel(heartbeatStaleHass388, diag388Cfg);
+check(heartbeatStaleModel388.diagnostics.heartbeat.status === "STALE" && heartbeatStaleModel388.diagnostics.heartbeat.reliable === true && heartbeatStaleModel388.diagnostics.summary.stale === 1, "3.8.8/11: przeterminowany heartbeat przy potwierdzonej komunikacji daje potwierdzony STALE");
+check(heartbeatStaleModel388.diagnostics.stale.length === 1 && heartbeatStaleModel388.diagnostics.stale[0].key === "device_time" && entityStatus(heartbeatStaleModel388, "device_time") === "STALE", "3.8.8/11: STALE dotyczy wyłącznie heartbeatu, nie wszystkich stabilnych encji");
+check(entityStatus(heartbeatStaleModel388, "outdoor_temp") === "OK" && !heartbeatStaleModel388.diagnostics.stale.some((item) => item.key === "outdoor_temp"), "3.8.8/11: stabilna temperatura pozostaje OK mimo przeterminowanego heartbeatu");
+check(heartbeatStaleModel388.diagnostics.notices.some((n) => n.key === "stale-device_time" && n.severity === "warn" && n.status === "STALE") && !heartbeatStaleModel388.diagnostics.notices.some((n) => n.key === "no-issues"), "3.8.8/11: potwierdzony STALE heartbeatu generuje alert STALE i blokuje no-issues");
+const heartbeatStaleHtml388 = diagProto._renderDiagnostics.call({ _ui: {} }, heartbeatStaleModel388);
+check(heartbeatStaleHtml388.includes('data-wa3-diag-row="stale-device_time" data-tone="warn"') && heartbeatStaleHtml388.includes('Nieaktualny odczyt: Czas urządzenia') && !heartbeatStaleHtml388.includes('data-wa3-diag-row="stale-outdoor_temp"'), "3.8.8/11: DOM pokazuje wyłącznie potwierdzony wiersz stale heartbeatu");
+heartbeatStaleHass388.states[fallbackId("device_time")].last_updated = new Date().toISOString();
+heartbeatStaleHass388.states[fallbackId("device_time")].last_changed = heartbeatStaleHass388.states[fallbackId("device_time")].last_updated;
+const heartbeatRecoveredModel388 = buildModel(heartbeatStaleHass388, diag388Cfg);
+check(heartbeatRecoveredModel388.diagnostics.heartbeat.status === "OK" && heartbeatRecoveredModel388.diagnostics.summary.stale === 0 && heartbeatRecoveredModel388.diagnostics.notices.some((n) => n.key === "no-issues"), "3.8.8/11: odświeżenie heartbeatu wraca do OK bez trwałego STALE");
+// własny próg stale_after_minutes nadal jest respektowany dla heartbeatu
+const staleThresholdHass388 = makeHass();
+markOld(staleThresholdHass388, "device_time", 10);
+const customThresholdModel388 = buildModel(staleThresholdHass388, { type: "custom:wanas-adaptive-v3-card", schema_version: 4, diagnostics: { stale_after_minutes: 5 } });
+check(customThresholdModel388.diagnostics.staleMinutes === 5 && customThresholdModel388.diagnostics.heartbeat.status === "STALE" && customThresholdModel388.diagnostics.summary.stale === 1, "3.8.8: diagnostics.stale_after_minutes nadal konfiguruje próg świeżości heartbeatu");
+
+// 12. dotychczasowe scenariusze diagnostyczne i kompletność taksonomii
+deepEq(Object.keys(optionalModel388.diagnostics.classifications).sort(), ["COMMUNICATION ERROR", "MISSING", "OK", "OPTIONAL", "STALE", "UNAVAILABLE", "UNKNOWN", "UNSUPPORTED"].sort(), "3.8.8/12: model udostępnia wszystkie osiem statusów klasyfikacji");
+const reqUnknownHtml388 = diagProto._renderDiagnostics.call({ _ui: {} }, requiredUnknownModel388);
+check(reqUnknownHtml388.includes('data-wa3-diag-row="unknown-outdoor_temp" data-tone="warn"') && reqUnknownHtml388.includes('Nieznana wartość: Temperatura zewnętrzna') && reqUnknownHtml388.includes('data-wa3-diag-row="optional-extsen_th_humidity_livingroom" data-tone="info"'), "3.8.8/12: wymagane UNKNOWN ma ton warn, opcjonalne OPTIONAL ma ton info");
+const reqUnavailableHtml388 = diagProto._renderDiagnostics.call({ _ui: {} }, requiredUnavailableModel388);
+check(reqUnavailableHtml388.includes('data-wa3-diag-row="unavailable-outdoor_temp" data-tone="warn"') && reqUnavailableHtml388.includes('Niedostępna encja: Temperatura zewnętrzna'), "3.8.8/12: wymagane UNAVAILABLE ma własny wiersz warn");
+const reqMissingHtml388 = diagProto._renderDiagnostics.call({ _ui: {} }, requiredMissingModel388);
+check(reqMissingHtml388.includes('data-wa3-diag-row="missing-outdoor_temp" data-tone="warn"') && reqMissingHtml388.includes('Brakująca encja: Temperatura zewnętrzna'), "3.8.8/12: wymagane MISSING ma własny wiersz warn");
+check(requiredUnknownModel388.diagnostics.notices.some((n) => n.status === "UNSUPPORTED" && n.severity === "info") && requiredUnknownModel388.diagnostics.classifications.UNSUPPORTED === 3, "3.8.8/12: ograniczenia integracji zachowują klasyfikację UNSUPPORTED");
 // flags + extra sensors + XF on
 const flagAttrs = {
   [fallbackId("xf_func_enabled")]: { required: true },
