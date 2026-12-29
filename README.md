@@ -40,7 +40,7 @@ The screenshots below show the card in Home Assistant with the [Halcyon theme](h
 
 1. Install and configure the original WANAS Home Assistant Integration first.
 2. On Home Assistant 2026.11 or newer, open **Settings → Marketplace**, choose **Add from link**, and paste `https://github.com/marcpst/wanas-adaptive-card` (category **Dashboard** / plugin if asked). Once the card is in the default catalog, you can find it by searching for **WANAS Adaptive Card**.
-   On older Home Assistant versions with HACS, open HACS → **Custom repositories**, add the same URL with category **Dashboard**, then install **WANAS Adaptive Card** 3.8.5.
+   On older Home Assistant versions with HACS, open HACS → **Custom repositories**, add the same URL with category **Dashboard**, then install **WANAS Adaptive Card** 3.8.6.
 3. Reload your browser page. A Home Assistant restart is normally not needed for a static card.
 4. Edit a dashboard, choose **Add card**, and search for **WANAS Adaptive**. Alternatively, add a Manual card with the YAML from [Configuration](#configuration).
 
@@ -48,7 +48,7 @@ The screenshots below show the card in Home Assistant with the [Halcyon theme](h
 
 1. Download `dist/wanas-adaptive-card.js` from the [latest release](https://github.com/marcpst/wanas-adaptive-card/releases/latest).
 2. Copy it to `/config/www/wanas-adaptive-card/wanas-adaptive-card.js`.
-3. In Home Assistant open **Settings → Dashboards → Resources**, add a **JavaScript module** with URL `/local/wanas-adaptive-card/wanas-adaptive-card.js?v=3.8.5`.
+3. In Home Assistant open **Settings → Dashboards → Resources**, add a **JavaScript module** with URL `/local/wanas-adaptive-card/wanas-adaptive-card.js?v=3.8.6`.
 4. Reload your browser and add a Manual card with the YAML below.
 
 <!-- ha-marketplace:exclude-end -->
@@ -110,6 +110,10 @@ sections:
 The visual editor also provides controls for the diagram image and positions, responsive overrides, animations, function-tile layout and appearance, custom tiles and diagnostics. Advanced YAML/JSON output is available in the editor's last section; unknown fields in existing configurations are preserved.
 
 To save changes, select **Save** in the dashboard editor. Clicking a header pill or opening a section only changes the local view and does not change the ventilation unit.
+
+### Diagnostics
+
+When `sections.diagnostics` is enabled, the card shows a full-width **Diagnostyka** disclosure at the bottom of the card. It starts collapsed, follows the PowerWalker UPS Card diagnostic pattern and is independent of the header Settings/Schedule pills. It reads only existing Home Assistant data: WANAS device-registry metadata, entity availability and readout counters, active device errors, configuration warnings/errors and integration limitations. The `diagnostics.stale_after_minutes` option (default `15`) controls the stale-readout threshold. The section is read-only and does not call services or write to the unit.
 
 ## Troubleshooting
 

@@ -1,4 +1,4 @@
-/* WANAS Adaptive Card 3.8.5
+/* WANAS Adaptive Card 3.8.6
  * Independent Lovelace card for WANAS 355V XF, built from scratch for Home Assistant 2026.12.2.
  * Theme tokens only, native HA components with HTML fallbacks, mock-only tests.
  * No imports, no network, no direct Modbus, no automatic device writes.
@@ -7,7 +7,7 @@
 (function () {
   "use strict";
 
-  const VERSION = "3.8.5";
+  const VERSION = "3.8.6";
   const SCHEMA_VERSION = 4;
   const CARD_TYPE = "wanas-adaptive-v3-card";
   const EDITOR_TYPE = "wanas-adaptive-v3-card-editor";
@@ -1255,8 +1255,12 @@
       if (!matchesEntityDevice) error = `Nie znaleziono urządzenia WANAS o identyfikatorze ${explicit}.`;
     }
     if (!deviceEntry && !explicit && wanasDevices.length > 1) error = "Wykryto wiele urządzeń WANAS — wskaż urządzenie w konfiguracji karty.";
+    const deviceMeta = (value) => (typeof value === "string" ? value.trim() : "");
     return {
-      device: device ? { id: deviceRegistryId, serial, name: device.name_by_user || device.name || "WANAS", identifiers: device.identifiers } : null,
+      device: device ? {
+        id: deviceRegistryId, serial, name: device.name_by_user || device.name || "WANAS", identifiers: device.identifiers,
+        manufacturer: deviceMeta(device.manufacturer), model: deviceMeta(device.model), sw_version: deviceMeta(device.sw_version), serial_number: deviceMeta(device.serial_number),
+      } : null,
       deviceRegistryId, serial, serviceDeviceId: serviceDeviceId || "", entityMap, fallbackUsed, error,
       scheduleEntity,
     };
@@ -2286,13 +2290,54 @@
     .wa3-error-list { display: grid; gap: 6px; }
     .wa3-error-item { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px; border-radius: var(--ha-border-radius-md, 10px); border: 1px solid var(--error-color, currentColor); background: color-mix(in srgb, var(--error-color, CanvasText) 10%, var(--card-background-color, Canvas)); color: var(--primary-text-color, CanvasText); text-align: left; cursor: pointer; }
     .wa3-error-item ha-state-icon, .wa3-error-item ha-icon, .wa3-error-item .wa3-fallback-icon { color: var(--state-icon-error-color, var(--error-color, CanvasText)); }
-    .wa3-diag-list { margin: 4px 0 0; padding-left: 18px; color: var(--secondary-text-color, CanvasText); font-size: var(--wa3-fs-12); }
-    .wa3-diag-card { padding: 8px 10px; border-radius: var(--ha-border-radius-md, 10px); border: 1px solid var(--divider-color, currentColor); background: color-mix(in srgb, var(--primary-color, CanvasText) 3%, var(--card-background-color, Canvas)); }
-    .wa3-diag-card h4 { margin: 0 0 4px; color: var(--primary-text-color, CanvasText); font-size: var(--wa3-fs-125); font-weight: var(--wa3-fw-bold); }
-    .wa3-diag-card code { font-family: var(--wa3-font-code); font-size: var(--wa3-fs-11); color: var(--primary-text-color, CanvasText); overflow-wrap: anywhere; }
+    .wa3-diagnostics-section { margin-top: 10px; min-width: 0; }
+    .wa3-diagnostics { min-width: 0; }
+    .wa3-diag-summary {
+      display: flex; align-items: center; gap: calc(11px * var(--halcyon-gap, 1)); min-height: 64px;
+      padding: calc(10px * var(--halcyon-pad, 1)) calc(12px * var(--halcyon-pad, 1));
+      border: 0; border-radius: calc(18px * var(--halcyon-round, 1));
+      background: var(--halcyon-surface-2, color-mix(in srgb, var(--primary-text-color, CanvasText) 6%, var(--ha-card-background, var(--card-background-color, Canvas))));
+      color: var(--halcyon-text, var(--primary-text-color, CanvasText));
+      font-family: var(--wa3-font-body); font-size: var(--wa3-fs-16); font-weight: calc(600 + var(--halcyon-weight-shift, 0)); line-height: var(--wa3-lh-condensed);
+      list-style: none; cursor: pointer; transition: background-color 0.25s ease;
+    }
+    .wa3-diag-summary:hover { background: var(--halcyon-surface-3, color-mix(in srgb, var(--primary-text-color, CanvasText) 12%, var(--ha-card-background, var(--card-background-color, Canvas)))); }
+    .wa3-diag-summary::-webkit-details-marker { display: none; }
+    .wa3-diag-summary:focus-visible { outline: 2px solid var(--halcyon-accent, var(--primary-color, CanvasText)); outline-offset: 2px; }
+    .wa3-diag-summary-title { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+    .wa3-diag-chevron { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; margin-left: auto; border-radius: var(--halcyon-circle, 50%); background: var(--halcyon-surface, var(--ha-card-background, var(--card-background-color, Canvas))); color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); line-height: 0; transition: transform 0.2s ease; }
+    .wa3-diagnostics[open] > .wa3-diag-summary .wa3-diag-chevron { transform: rotate(180deg); }
+    .wa3-diag-body { padding-top: calc(10px * var(--halcyon-gap, 1)); min-width: 0; }
+    .wa3-diagnostics[open] > .wa3-diag-body { animation: wa3-diag-reveal 0.22s ease-out; }
+    .wa3-diag-grid { --wa3-diag-gap: calc(10px * var(--halcyon-gap, 1)); display: flex; flex-wrap: wrap; gap: var(--wa3-diag-gap); align-items: stretch; min-width: 0; }
+    .wa3-diag-group-title { flex: 0 0 100%; display: flex; align-items: center; gap: 8px; margin: 8px 0 0; padding: 0 2px; color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-family: var(--halcyon-label-font, var(--wa3-font-body)); font-size: var(--wa3-fs-12); font-weight: calc(600 + var(--halcyon-weight-shift, 0)); line-height: var(--wa3-lh-condensed); letter-spacing: var(--halcyon-label-spacing, 0.05em); }
+    .wa3-diag-group-title:first-child { margin-top: 0; }
+    .wa3-diag-tile { flex: 1 1 calc(50% - 12px); min-width: min(100%, 74px); display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 8px; min-height: 84px; padding: calc(10px * var(--halcyon-pad, 1)) calc(12px * var(--halcyon-pad, 1)); border: 0; border-radius: calc(18px * var(--halcyon-round, 1)); background: var(--halcyon-surface-2, color-mix(in srgb, var(--primary-text-color, CanvasText) 6%, var(--ha-card-background, var(--card-background-color, Canvas)))); color: var(--halcyon-text, var(--primary-text-color, CanvasText)); box-shadow: var(--halcyon-tile-shadow, none); text-align: left; }
+    .wa3-diag-tile-head { display: inline-flex; align-items: center; gap: 7px; min-width: 0; max-width: 100%; color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-family: var(--wa3-font-body); font-size: var(--wa3-fs-14); font-weight: calc(var(--wa3-fw-medium) + var(--halcyon-weight-shift, 0)); line-height: 1.25; }
+    .wa3-diag-tile-name { min-width: 0; overflow-wrap: anywhere; }
+    .wa3-diag-reading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px; min-width: 0; max-width: 100%; color: inherit; line-height: 1.05; font-variant-numeric: tabular-nums; }
+    .wa3-diag-value { min-width: 0; max-width: 100%; color: inherit; font-family: var(--halcyon-num-font, var(--halcyon-number-font, var(--wa3-font-body))); font-size: clamp(calc(var(--wa3-fs-20) * 0.95), 11cqw, calc(var(--wa3-fs-20) * 1.4)); font-weight: var(--halcyon-num-weight, var(--halcyon-number-weight, var(--wa3-fw-bold))); line-height: 1.05; letter-spacing: var(--halcyon-num-spacing, normal); overflow-wrap: anywhere; }
+    .wa3-diag-unit { flex: none; color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-family: var(--wa3-font-body); font-size: var(--wa3-fs-14); font-weight: calc(600 + var(--halcyon-weight-shift, 0)); line-height: 1.1; }
+    .wa3-diag-tile[data-empty="true"] .wa3-diag-value, .wa3-diag-tile[data-state="muted"] .wa3-diag-value { color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-weight: var(--wa3-fw-body); }
+    .wa3-diag-well { background: var(--halcyon-surface, color-mix(in srgb, var(--halcyon-text, var(--primary-text-color, CanvasText)) 8%, transparent)); color: var(--halcyon-text-2, var(--secondary-text-color, CanvasText)); }
+    .wa3-diag-alerts { display: flex; flex-direction: column; gap: calc(8px * var(--halcyon-gap, 1)); margin-top: calc(12px * var(--halcyon-gap, 1)); min-width: 0; }
+    .wa3-diag-alert { display: flex; align-items: flex-start; gap: 9px; min-width: 0; padding: calc(9px * var(--halcyon-pad, 1)) calc(11px * var(--halcyon-pad, 1)); border: 0; border-radius: calc(18px * var(--halcyon-round, 1)); background: var(--halcyon-surface-2, color-mix(in srgb, var(--primary-text-color, CanvasText) 6%, var(--ha-card-background, var(--card-background-color, Canvas)))); color: var(--halcyon-text, var(--primary-text-color, CanvasText)); box-shadow: var(--halcyon-tile-shadow, none); text-align: left; }
+    .wa3-diag-alert .wa3-ico { width: 19px; height: 19px; --mdc-icon-size: 19px; margin-top: 1px; color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); }
+    .wa3-diag-alert[data-severity="danger"] { order: 1; background: color-mix(in srgb, var(--halcyon-red, var(--error-color, CanvasText)) 10%, var(--halcyon-surface-2, color-mix(in srgb, var(--primary-text-color, CanvasText) 6%, var(--ha-card-background, var(--card-background-color, Canvas))))); }
+    .wa3-diag-alert[data-severity="danger"] .wa3-ico { color: var(--halcyon-red, var(--error-color, CanvasText)); }
+    .wa3-diag-alert[data-severity="warn"] { order: 2; background: color-mix(in srgb, var(--halcyon-warn-text, var(--halcyon-orange, var(--warning-color, CanvasText))) 10%, var(--halcyon-surface-2, color-mix(in srgb, var(--primary-text-color, CanvasText) 6%, var(--ha-card-background, var(--card-background-color, Canvas))))); }
+    .wa3-diag-alert[data-severity="warn"] .wa3-ico { color: var(--halcyon-warn-text, var(--halcyon-orange, var(--warning-color, CanvasText))); }
+    .wa3-diag-alert[data-severity="ok"] { order: 3; background: color-mix(in srgb, var(--halcyon-green, var(--success-color, CanvasText)) 10%, var(--halcyon-surface-2, color-mix(in srgb, var(--primary-text-color, CanvasText) 6%, var(--ha-card-background, var(--card-background-color, Canvas))))); }
+    .wa3-diag-alert[data-severity="ok"] .wa3-ico { color: var(--halcyon-green, var(--success-color, CanvasText)); }
+    .wa3-diag-alert[data-severity="info"] { order: 4; background: color-mix(in srgb, var(--halcyon-cyan, var(--info-color, CanvasText)) 10%, var(--halcyon-surface-2, color-mix(in srgb, var(--primary-text-color, CanvasText) 6%, var(--ha-card-background, var(--card-background-color, Canvas))))); }
+    .wa3-diag-alert[data-severity="info"] .wa3-ico { color: var(--halcyon-cyan, var(--info-color, CanvasText)); }
+    .wa3-diag-alert-copy { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 auto; }
+    .wa3-diag-alert-label { color: var(--halcyon-text, var(--primary-text-color, CanvasText)); font-family: var(--wa3-font-body); font-size: var(--wa3-fs-14); font-weight: calc(600 + var(--halcyon-weight-shift, 0)); line-height: 1.3; overflow-wrap: anywhere; }
+    .wa3-diag-alert-helper { color: var(--halcyon-text, var(--primary-text-color, CanvasText)); font-family: var(--wa3-font-body); font-size: var(--wa3-fs-12); font-weight: var(--wa3-fw-body); line-height: 1.35; overflow-wrap: anywhere; }
     .wa3-empty { padding: 8px 0; color: var(--secondary-text-color, CanvasText); font-size: var(--wa3-fs-13); }
     .wa3-fatal { padding: 12px; border: 1px solid var(--error-color, currentColor); border-radius: var(--ha-card-border-radius, 12px); background: color-mix(in srgb, var(--error-color, CanvasText) 12%, var(--card-background-color, Canvas)); color: var(--primary-text-color, CanvasText); }
     .wa3-fatal ul { margin: 6px 0 0; padding-left: 18px; }
+    @keyframes wa3-diag-reveal { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
     @keyframes wa3-flow-dash { to { stroke-dashoffset: -32; } }
     @keyframes wa3-spin { to { transform: rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) {
@@ -2392,6 +2437,8 @@
     router: '<rect x="5" y="8" width="14" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 5.5 12 2l4 3.5M8 12h8M8 15h3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
     alert: '<path d="M12 4 21 19H3L12 4Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 9v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.6" r="1" fill="currentColor"/>',
     info: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="8" r="1" fill="currentColor"/>',
+    stethoscope: '<path d="M6 3v5a4 4 0 0 0 8 0V3M6 5H4.5M14 5h1.5M10 12v2.5a4.5 4.5 0 0 0 9 0V12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="19" cy="10" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/>',
+    "chevron-down": '<path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
     generic: '<circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>',
   };
 
@@ -2412,6 +2459,8 @@
     if (n.includes("router")) return "router";
     if (n.includes("alert") || n.includes("error")) return "alert";
     if (n.includes("information")) return "info";
+    if (n.includes("stethoscope")) return "stethoscope";
+    if (n.includes("chevron-down") || n.includes("chevron-up")) return "chevron-down";
     if (n.includes("snow") || n.includes("cool")) return "cooling";
     return "generic";
   }
@@ -2746,7 +2795,8 @@
 
     // diagnostics
     const missing = []; const unavailable = []; const unknown = []; const stale = [];
-    const thresholdMs = Math.max(1, Number(cfg.diagnostics?.stale_after_minutes) || 15) * 60 * 1000;
+    const staleMinutes = Math.max(1, Number(cfg.diagnostics?.stale_after_minutes) || 15);
+    const thresholdMs = staleMinutes * 60 * 1000;
     const now = Date.now();
     for (const key of Object.keys(ENTITY_META)) {
       const r = records[key];
@@ -2761,7 +2811,82 @@
         }
       }
     }
-    const diagnostics = { missing, unavailable, unknown, stale, warnings: normalized.warnings || [], configErrors: normalized.errors || [], unsupported: ["Tryb Auto — integracja WANAS 0.2.1 nie udostępnia potwierdzonego rejestru ani usługi; 0 oznacza postój, nie Auto.", "Dodawanie i usuwanie okresów harmonogramu — integracja ma stałe 5 okresów.", "Bezpośredni zapis rejestrów Modbus i parametrów serwisowych — niedostępny w UI; karta używa wyłącznie publicznych encji i usług HA."] };
+    const unsupported = [
+      "Tryb Auto — integracja WANAS 0.2.1 nie udostępnia potwierdzonego rejestru ani usługi; 0 oznacza postój, nie Auto.",
+      "Dodawanie i usuwanie okresów harmonogramu — integracja ma stałe 5 okresów.",
+      "Bezpośredni zapis rejestrów Modbus i parametrów serwisowych — niedostępny w UI; karta używa wyłącznie publicznych encji i usług HA.",
+    ];
+    const configWarnings = normalized.warnings || [];
+    const configErrors = normalized.errors || [];
+    const device = target.device || null;
+    const totalEntities = Object.keys(ENTITY_META).length;
+    const readableEntities = Object.values(records).filter((r) => r && r.exists && r.status === "ok").length;
+    const fallbackCount = Object.keys(target.fallbackUsed || {}).length;
+    const integrationState = (configErrors.length || target.error) ? "error" : ((device || readableEntities > 0) ? "detected" : "missing");
+    const integrationText = integrationState === "error" ? "Błąd konfiguracji" : integrationState === "detected" ? "Wykryta" : "Nie wykryto";
+    const integrationTone = integrationState === "error" ? "danger" : integrationState === "detected" ? "ok" : "muted";
+    const validationText = configErrors.length ? "Błędy" : configWarnings.length ? "Ostrzeżenia" : "Poprawna";
+    const validationTone = configErrors.length ? "danger" : configWarnings.length ? "warn" : "ok";
+    const readoutTone = readableEntities === totalEntities ? "ok" : (readableEntities === 0 ? "danger" : "warn");
+    const countTone = (count, badTone = "warn") => (count > 0 ? badTone : "ok");
+    const textValue = (value) => (typeof value === "string" ? value.trim() : (value === null || value === undefined ? "" : String(value).trim()));
+    const deviceInfo = {
+      name: textValue(device?.name), manufacturer: textValue(device?.manufacturer), model: textValue(device?.model),
+      firmware: textValue(device?.sw_version), serial: textValue(device?.serial_number) || textValue(target.serial), deviceId: textValue(target.deviceRegistryId),
+    };
+    const deviceTiles = [
+      { key: "device-name", label: "Nazwa urządzenia", icon: "mdi:devices", value: deviceInfo.name },
+      { key: "manufacturer", label: "Producent", icon: "mdi:factory", value: deviceInfo.manufacturer },
+      { key: "model", label: "Model", icon: "mdi:information-outline", value: deviceInfo.model },
+      { key: "firmware", label: "Firmware", icon: "mdi:chip", value: deviceInfo.firmware },
+      { key: "serial", label: "Numer seryjny", icon: "mdi:identifier", value: deviceInfo.serial },
+      { key: "device-id", label: "Identyfikator urządzenia", icon: "mdi:card-account-details-outline", value: deviceInfo.deviceId },
+    ].map((tile) => ({ ...tile, tone: tile.value ? "neutral" : "muted" }));
+    const communicationTiles = [
+      { key: "connection", label: "Status połączenia", icon: online ? "mdi:wifi" : "mdi:wifi-off", value: connectionText, tone: online ? "ok" : (connectionState === "off" ? "danger" : "muted") },
+      { key: "integration", label: "Integracja WANAS", icon: "mdi:router-wireless", value: integrationText, tone: integrationTone },
+      { key: "readouts", label: "Odczyt danych", icon: "mdi:database-check-outline", value: `${readableEntities}/${totalEntities}`, tone: readoutTone },
+      { key: "missing", label: "Brakujące encje", icon: "mdi:database-alert-outline", value: String(missing.length), tone: countTone(missing.length) },
+      { key: "unavailable", label: "Niedostępne encje", icon: "mdi:cloud-off-outline", value: String(unavailable.length), tone: countTone(unavailable.length) },
+      { key: "unknown", label: "Nieznane wartości", icon: "mdi:help-circle-outline", value: String(unknown.length), tone: countTone(unknown.length) },
+      { key: "stale", label: "Nieaktualne odczyty", icon: "mdi:clock-alert-outline", value: String(stale.length), tone: countTone(stale.length) },
+      { key: "stale-threshold", label: "Próg nieaktualności", icon: "mdi:clock-outline", value: String(staleMinutes), unit: "min", tone: "neutral" },
+    ];
+    const configurationTiles = [
+      { key: "device-errors", label: "Aktywne błędy", icon: "mdi:alert-circle-outline", value: String(errors.length), tone: countTone(errors.length, "danger") },
+      { key: "warnings", label: "Ostrzeżenia konfiguracji", icon: "mdi:alert-outline", value: String(configWarnings.length), tone: countTone(configWarnings.length) },
+      { key: "config-errors", label: "Błędy konfiguracji", icon: "mdi:alert-octagon-outline", value: String(configErrors.length), tone: countTone(configErrors.length, "danger") },
+      { key: "validation", label: "Walidacja konfiguracji", icon: "mdi:check-decagram-outline", value: validationText, tone: validationTone },
+      { key: "unsupported", label: "Ograniczenia integracji", icon: "mdi:information-outline", value: String(unsupported.length), tone: "neutral" },
+      { key: "fallback", label: "Mapowanie zastępcze", icon: "mdi:swap-horizontal", value: String(fallbackCount), tone: fallbackCount ? "warn" : "ok" },
+    ];
+    const notices = [];
+    errors.forEach((err) => notices.push({ key: `device-error-${err.key}`, severity: "danger", icon: "mdi:alert-circle", label: err.label, helper: err.entityId ? `Aktywny błąd urządzenia · ${err.entityId}` : "Aktywny błąd urządzenia" }));
+    if (target.error) notices.push({ key: "target-error", severity: "danger", icon: "mdi:alert-circle-outline", label: "Błąd wyboru urządzenia", helper: target.error });
+    configErrors.forEach((message, index) => notices.push({ key: `config-error-${index}`, severity: "danger", icon: "mdi:alert-octagon-outline", label: "Błąd konfiguracji", helper: String(message) }));
+    configWarnings.forEach((message, index) => notices.push({ key: `config-warning-${index}`, severity: "warn", icon: "mdi:alert-outline", label: "Ostrzeżenie konfiguracji", helper: String(message) }));
+    if (connectionState !== "on") notices.push({ key: "connection", severity: "danger", icon: "mdi:wifi-off", label: "Brak połączenia z urządzeniem", helper: `Status połączenia: ${connectionText}.` });
+    missing.forEach((item) => notices.push({ key: `missing-${item.key}`, severity: "warn", icon: "mdi:database-alert-outline", label: item.label, helper: `Brakująca encja · ${item.entityId || "—"}` }));
+    unavailable.forEach((item) => notices.push({ key: `unavailable-${item.key}`, severity: "warn", icon: "mdi:cloud-off-outline", label: item.label, helper: `Niedostępna encja · ${item.entityId || "—"}` }));
+    unknown.forEach((item) => notices.push({ key: `unknown-${item.key}`, severity: "warn", icon: "mdi:help-circle-outline", label: item.label, helper: `Nieznana wartość · ${item.entityId || "—"}` }));
+    stale.forEach((item) => notices.push({ key: `stale-${item.key}`, severity: "warn", icon: "mdi:clock-alert-outline", label: item.label, helper: `Nieaktualny odczyt · ${item.ageMinutes} min · ${item.entityId || "—"}` }));
+    if (fallbackCount) notices.push({ key: "fallback", severity: "info", icon: "mdi:swap-horizontal", label: "Mapowanie zastępcze encji", helper: `Liczba encji: ${fallbackCount}. Brak wpisów w rejestrze encji — użyto identyfikatorów zapasowych.` });
+    const hasProblems = !!(errors.length || configErrors.length || configWarnings.length || target.error || connectionState !== "on" || missing.length || unavailable.length || unknown.length || stale.length);
+    if (!hasProblems) notices.push({ key: "no-issues", severity: "ok", icon: "mdi:check-circle-outline", label: "Brak błędów i ostrzeżeń", helper: "Komunikacja działa poprawnie, a wymagane encje są dostępne." });
+    unsupported.forEach((message, index) => notices.push({ key: `unsupported-${index + 1}`, severity: "info", icon: "mdi:information-outline", label: "Ograniczenie integracji", helper: String(message) }));
+    const diagnostics = {
+      missing, unavailable, unknown, stale, warnings: configWarnings, configErrors, unsupported, staleMinutes, deviceInfo,
+      summary: {
+        readable: readableEntities, total: totalEntities, fallback: fallbackCount,
+        missing: missing.length, unavailable: unavailable.length, unknown: unknown.length, stale: stale.length,
+      },
+      groups: [
+        { key: "device", title: "Informacje o urządzeniu", tiles: deviceTiles },
+        { key: "communication", title: "Komunikacja i odczyty", tiles: communicationTiles },
+        { key: "configuration", title: "Konfiguracja i komunikaty", tiles: configurationTiles },
+      ],
+      notices,
+    };
 
     return {
       config: cfg, rawConfig: normalized.raw, fromSchema: normalized.fromSchema, target, records, rec, online, connectionText, connectionState, connectionEntity,
@@ -2968,7 +3093,7 @@
       this._signature = "";
       this._selectedDay = new Date().getDay();
       this._ui = {
-        deviceKey: null, activeSection: null, extraSensorsOpen: true,
+        deviceKey: null, activeSection: null, diagnosticsOpen: false, extraSensorsOpen: true,
         scheduleError: "", feedback: null,
         busy: false, activeNumber: null,
       };
@@ -3002,6 +3127,7 @@
       this._ui.scheduleError = "";
       this._ui.feedback = null;
       this._ui.busy = false;
+      this._ui.diagnosticsOpen = false;
       this._ui.deviceKey = null;
       this._numberQueue = { running: false, key: null, pending: null, lastSentValue: null };
       this._closeModal(false);
@@ -3059,6 +3185,7 @@
       const deviceKey = model.target.deviceRegistryId || model.target.device?.serial || model.target.device?.id || "default";
       if (this._ui.deviceKey === deviceKey) return;
       this._ui.deviceKey = deviceKey;
+      this._ui.diagnosticsOpen = false;
       const read = (name, fallback) => {
         try {
           const raw = window.localStorage ? window.localStorage.getItem(this._prefsKey(deviceKey, name)) : null;
@@ -3104,7 +3231,7 @@
       return JSON.stringify({
         config: this._normalized.raw, version: VERSION,
         selectedDay: this._selectedDay, todayKey: this._todayKey(),
-        ui: { activeSection: this._ui.activeSection, extraSensorsOpen: this._ui.extraSensorsOpen, busy: this._ui.busy, scheduleError: this._ui.scheduleError, feedback: this._ui.feedback, deviceKey: this._ui.deviceKey },
+        ui: { activeSection: this._ui.activeSection, diagnosticsOpen: this._ui.diagnosticsOpen, extraSensorsOpen: this._ui.extraSensorsOpen, busy: this._ui.busy, scheduleError: this._ui.scheduleError, feedback: this._ui.feedback, deviceKey: this._ui.deviceKey },
         states, entities, devices, language: h.language || h.locale?.language || "",
         locale: { language: h.locale?.language || "", number_format: h.locale?.number_format || "", date_format: h.locale?.date_format || "", time_format: h.locale?.time_format || "", time_zone: h.locale?.time_zone || "" },
       });
@@ -3165,6 +3292,19 @@
         el.addEventListener("change", (event) => {
           if (typeof event.stopPropagation === "function") event.stopPropagation();
           this._onSectionSwitch(el.dataset.wa3SectionSwitch, !!el.checked);
+        });
+      });
+      this._root.querySelectorAll("details[data-wa3-diagnostics-details]").forEach((el) => {
+        if (el.dataset.wa3NativeBound) return;
+        el.dataset.wa3NativeBound = "1";
+        el.addEventListener("click", (event) => {
+          const summary = event.target && event.target.closest ? event.target.closest("summary") : null;
+          if (!summary || summary.parentElement !== el) return;
+          this._ui.diagnosticsOpen = !el.open;
+        });
+        el.addEventListener("toggle", () => {
+          const open = !!el.open;
+          if (this._ui.diagnosticsOpen !== open) this._ui.diagnosticsOpen = open;
         });
       });
     }
@@ -3552,16 +3692,19 @@
 
     _renderDiagnostics(model) {
       const diag = model.diagnostics;
-      const list = (items, renderer) => items.length ? `<ul class="wa3-diag-list">${items.map(renderer).join("")}</ul>` : `<div class="wa3-empty">Brak</div>`;
-      const cards = [
-        { key: "missing", title: "Brakujące encje", body: list(diag.missing, (x) => `<li>${esc(x.label)} — <code>${esc(x.entityId || "—")}</code></li>`) },
-        { key: "unavailable", title: "Niedostępne encje", body: list(diag.unavailable, (x) => `<li>${esc(x.label)} — <code>${esc(x.entityId)}</code></li>`) },
-        { key: "unknown", title: "Nieznane wartości", body: list(diag.unknown, (x) => `<li>${esc(x.label)} — <code>${esc(x.entityId)}</code></li>`) },
-        { key: "stale", title: `Nieaktualne odczyty (> ${model.config.diagnostics?.stale_after_minutes || 15} min)`, body: list(diag.stale, (x) => `<li>${esc(x.label)} — ${esc(x.ageMinutes)} min — <code>${esc(x.entityId)}</code></li>`) },
-        { key: "warnings", title: "Ostrzeżenia konfiguracji", body: list(diag.warnings, (x) => `<li>${esc(x)}</li>`) },
-        { key: "unsupported", title: "Ograniczenia i funkcje niewspierane", body: list(diag.unsupported, (x) => `<li>${esc(x)}</li>`) },
-      ];
-      return `<section class="wa3-section" data-wa3-diagnostics><div class="wa3-section-head">${icoWrap("mdi:information-outline", "", "wa3-sec-ico")}<span class="wa3-section-title">Diagnostyka</span></div><div class="wa3-section-body"><div class="wa3-settings-grid">${cards.map((c) => `<div class="wa3-diag-card" data-wa3-diag-card="${esc(c.key)}"><h4>${esc(c.title)}</h4>${c.body}</div>`).join("")}</div></div></section>`;
+      const open = !!this._ui.diagnosticsOpen;
+      const tileHtml = (tile) => {
+        const raw = tile.value === null || tile.value === undefined ? "" : String(tile.value).trim();
+        const value = raw || "—";
+        const unit = tile.unit ? `<span class="wa3-diag-unit">${esc(tile.unit)}</span>` : "";
+        return `<div class="wa3-diag-tile" data-wa3-diag-tile="${esc(tile.key)}" data-state="${esc(tile.tone || "neutral")}"${raw ? "" : ' data-empty="true"'}><div class="wa3-diag-tile-head"><span class="wa3-icon-circle wa3-diag-well" aria-hidden="true">${icoWrap(tile.icon)}</span><span class="wa3-diag-tile-name">${esc(tile.label)}</span></div><div class="wa3-diag-reading"><span class="wa3-diag-value">${esc(value)}</span>${unit}</div></div>`;
+      };
+      const groupHtml = (group) => `<h4 class="wa3-diag-group-title">${esc(group.title)}</h4>${group.tiles.map(tileHtml).join("")}`;
+      const notices = diag.notices || [];
+      const alertsHtml = notices.length
+        ? `<div class="wa3-diag-alerts" data-wa3-diag-alerts>${notices.map((notice) => `<div class="wa3-diag-alert" data-wa3-diag-alert="${esc(notice.key)}" data-severity="${esc(notice.severity)}">${icoWrap(notice.icon || "mdi:information-outline", "small")}<div class="wa3-diag-alert-copy"><div class="wa3-diag-alert-label">${esc(notice.label)}</div>${notice.helper ? `<div class="wa3-diag-alert-helper">${esc(notice.helper)}</div>` : ""}</div></div>`).join("")}</div>`
+        : "";
+      return `<section class="wa3-section wa3-diagnostics-section" data-wa3-diagnostics><details class="wa3-diagnostics" data-wa3-diagnostics-details${open ? " open" : ""}><summary class="wa3-diag-summary" data-focus="diagnostics-summary"><span class="wa3-icon-circle wa3-diag-well" aria-hidden="true">${icoWrap("mdi:stethoscope")}</span><span class="wa3-diag-summary-title">Diagnostyka</span><span class="wa3-diag-chevron" aria-hidden="true">${icoWrap("mdi:chevron-down", "tiny")}</span></summary><div class="wa3-diag-body" data-wa3-diag-body><div class="wa3-diag-grid">${diag.groups.map(groupHtml).join("")}</div>${alertsHtml}</div></details></section>`;
     }
 
     _todayKey() { return new Date().getDay(); }

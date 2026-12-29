@@ -2,6 +2,28 @@
 
 All notable changes to WANAS Adaptive Card are documented here.
 
+## [3.8.6] — 2026-12-29
+
+### Added
+
+- Full-width **Diagnostyka** disclosure at the bottom of the card, modeled on the PowerWalker UPS Card diagnostic pattern: `mdi:stethoscope` icon well, title and rotating chevron.
+- Grouped diagnostic tiles for device metadata, communication and readouts, and configuration messages: device registry information, connection and integration status, readout counts, missing/unavailable/unknown/stale entities, stale threshold, active errors, configuration warnings/errors, validation, integration limitations and fallback mapping.
+- Severity-styled diagnostic notices (`danger`, `warn`, `ok`, `info`) with labels and helper details for device errors, configuration issues, connection state and entity-level problems.
+
+### Changed
+
+- Diagnostics is collapsed by default, expands and collapses through a native disclosure, remembers its open state during data updates, and remains independent of the Settings and Schedule header pills.
+- Theme-aware styling uses Halcyon tokens with standard Home Assistant fallbacks; responsive tile layout switches from two columns to one column on very narrow cards.
+- Smooth reveal and chevron transitions respect reduced-motion preferences.
+- Added Node and Firefox regression coverage for the diagnostics section.
+
+### Compatibility
+
+- Card version: `3.8.6`.
+- Configuration schema version: `4` (unchanged, compatible with 3.8.5 configurations).
+- Custom element name: `wanas-adaptive-v3-card` (unchanged).
+- Diagnostics remains read-only and uses existing WANAS entities and Home Assistant data; it does not add services, Modbus registers or device writes.
+
 ## [3.8.5] — 2026-12-29
 
 Initial public release of WANAS Adaptive Card.

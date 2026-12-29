@@ -75,6 +75,7 @@ function makeHass(opts = {}) {
   const entities = {}; const devices = {};
   if (deviceId) {
     devices[deviceId] = { id: deviceId, identifiers: [["wanas", "testserial0001"]], name: "Wanas 355V XF", name_by_user: "Wanas 355V XF" };
+    if (opts.deviceMeta) Object.assign(devices[deviceId], clone(opts.deviceMeta));
     for (const key of Object.keys(I.ENTITY_META)) {
       const id = opts.registryIds && opts.registryIds[key] ? opts.registryIds[key] : fallbackId(key);
       entities[id] = { entity_id: id, device_id: deviceId, platform: "wanas", unique_id: `wanas_testserial0001_${key}`, original_name: opts.registryNames ? opts.registryNames[key] : undefined };
@@ -98,7 +99,7 @@ function buildModel(hass, cfg = defaultConfig()) {
 }
 
 // --- 1. static/source assertions ------------------------------------------------
-eq(api.version, "3.8.5", "wersja karty");
+eq(api.version, "3.8.6", "wersja karty");
 eq(api.schemaVersion, 4, "schema_version");
 eq(ctx.window.customCards[0].name, "WANAS Adaptive 3.8", "nazwa wpisu customCards zgodna z wersją");
 eq(I.CARD_TYPE, "wanas-adaptive-v3-card", "typ karty (custom element bez prefiksu)");
@@ -1026,6 +1027,53 @@ eq(model.extraSensorsAvailable, false, "brak dodatkowych czujników w fixture");
 eq(model.schedule.complete, true, "model schedule complete");
 eq(model.diagnostics.missing.length, 0, "diagnostyka: 0 brakujących encji");
 check(model.diagnostics.unsupported.length >= 3, "diagnostyka: lista ograniczeń");
+// --- 3.8.6: Diagnostyka w wzorcu PowerWalker UPS Card ---
+const diagProto = I.WanasAdaptiveV3Card.prototype;
+check(Array.isArray(model.diagnostics.groups) && model.diagnostics.groups.length === 3, "diagnostyka: trzy grupy kafelków jak w PowerWalker");
+deepEq(model.diagnostics.groups.map((g) => g.title), ["Informacje o urządzeniu", "Komunikacja i odczyty", "Konfiguracja i komunikaty"], "diagnostyka: tytuły grup");
+deepEq(model.diagnostics.groups.map((g) => g.tiles.length), [6, 8, 6], "diagnostyka: 20 kafelków w trzech parach grup");
+eq(model.diagnostics.summary.total, Object.keys(I.ENTITY_META).length, "diagnostyka: łączna liczba encji w podsumowaniu");
+eq(model.diagnostics.summary.readable, model.diagnostics.summary.total - model.diagnostics.missing.length - model.diagnostics.unavailable.length - model.diagnostics.unknown.length, "diagnostyka: liczba odczytanych encji wynika z istniejących danych");
+check(model.diagnostics.summary.unknown === 12 && model.diagnostics.notices.filter((n) => n.key.startsWith("unknown-") && n.severity === "warn").length === 12, "diagnostyka: każda nieznana wartość z fixture generuje osobny alert warn");
+check(model.diagnostics.notices.filter((n) => n.severity === "info" && n.label === "Ograniczenie integracji").length === model.diagnostics.unsupported.length, "diagnostyka: ograniczenia integracji są komunikatami info");
+const diagHealthySet = {};
+for (const item of model.diagnostics.unknown) diagHealthySet[fallbackId(item.key)] = item.key.includes("co2") ? "500" : "20";
+const diagHealthyModel = buildModel(makeHass({ set: diagHealthySet }));
+check(diagHealthyModel.diagnostics.summary.unknown === 0 && diagHealthyModel.diagnostics.notices.some((n) => n.key === "no-issues" && n.severity === "ok" && n.label === "Brak błędów i ostrzeżeń"), "diagnostyka: przy pełnych odczytach pojawia się komunikat o braku błędów");
+eq(I.fallbackIconKind("mdi:stethoscope"), "stethoscope", "diagnostyka: fallback ikony mdi:stethoscope");
+eq(I.fallbackIconKind("mdi:chevron-down"), "chevron-down", "diagnostyka: fallback ikony chevron");
+check(I.fallbackIconSvg("mdi:stethoscope").includes("<svg") && I.fallbackIconSvg("mdi:stethoscope").includes("<circle"), "diagnostyka: fallback stetoskopu renderuje SVG");
+check(I.fallbackIconSvg("mdi:chevron-down").includes("m6 9 6 6 6-6"), "diagnostyka: fallback chevronu renderuje strzałkę");
+const diagClosedHtml = diagProto._renderDiagnostics.call({ _ui: {} }, model);
+check(diagClosedHtml.startsWith('<section class="wa3-section wa3-diagnostics-section" data-wa3-diagnostics><details class="wa3-diagnostics" data-wa3-diagnostics-details><summary class="wa3-diag-summary"'), "diagnostyka: natywny details jest domyślnie zwinięty i używa wzorca summary");
+check(diagClosedHtml.includes('class="wa3-diag-summary-title">Diagnostyka</span>') && diagClosedHtml.includes('class="wa3-diag-chevron"'), "diagnostyka: nagłówek ma tytuł i chevron");
+check(!diagClosedHtml.includes("wa3-section-head") && !diagClosedHtml.includes("data-wa3-section-switch"), "diagnostyka: brak starego nagłówka sekcji i przełącznika");
+eq((diagClosedHtml.match(/class="wa3-diag-group-title"/g) || []).length, 3, "diagnostyka: renderuje trzy nagłówki grup");
+eq((diagClosedHtml.match(/data-wa3-diag-tile=/g) || []).length, 20, "diagnostyka: renderuje 20 kafelków diagnostycznych");
+check(diagClosedHtml.includes('data-wa3-diag-tile="device-name"') && diagClosedHtml.includes('<span class="wa3-diag-value">Wanas 355V XF</span>'), "diagnostyka: kafelek nazwy urządzenia pochodzi z rejestru HA");
+check(diagClosedHtml.includes('data-wa3-diag-tile="model" data-state="muted" data-empty="true"') && diagClosedHtml.includes('<span class="wa3-diag-value">—</span>'), "diagnostyka: brak metadanych modelu pokazuje kreskę i stan muted");
+check(diagClosedHtml.includes('data-wa3-diag-tile="stale-threshold"') && diagClosedHtml.includes('<span class="wa3-diag-unit">min</span>'), "diagnostyka: próg nieaktualności ma jednostkę min");
+check(diagClosedHtml.includes('data-wa3-diag-alert="unknown-extsen_th_humidity_livingroom" data-severity="warn"') && diagClosedHtml.includes('data-wa3-diag-alert="unsupported-1" data-severity="info"'), "diagnostyka: alerty używają wzorca severity i pełnych danych encji");
+const diagHealthyHtml = diagProto._renderDiagnostics.call({ _ui: {} }, diagHealthyModel);
+check(diagHealthyHtml.includes('data-wa3-diag-alert="no-issues" data-severity="ok"') && diagHealthyHtml.includes('class="wa3-diag-alert-label">Brak błędów i ostrzeżeń</div>'), "diagnostyka: zdrowy model renderuje alert ok o braku błędów");
+const diagOpenHtml = diagProto._renderDiagnostics.call({ _ui: { diagnosticsOpen: true } }, model);
+check(diagOpenHtml.includes('<details class="wa3-diagnostics" data-wa3-diagnostics-details open>'), "diagnostyka: stan otwarty zachowuje atrybut open");
+const diagMetaModel = buildModel(makeHass({ deviceMeta: { manufacturer: "Wanas", model: "Display V2", sw_version: "0.2.1", hw_version: "revB", serial_number: "SN-123" } }));
+deepEq(diagMetaModel.diagnostics.deviceInfo, { name: "Wanas 355V XF", manufacturer: "Wanas", model: "Display V2", firmware: "0.2.1", serial: "SN-123", deviceId: "dev-wanas-1" }, "diagnostyka: metadane urządzenia pochodzą z rejestru urządzeń HA");
+const diagMetaHtml = diagProto._renderDiagnostics.call({ _ui: {} }, diagMetaModel);
+check(diagMetaHtml.includes('<span class="wa3-diag-value">Display V2</span>') && diagMetaHtml.includes('<span class="wa3-diag-value">SN-123</span>'), "diagnostyka: kafelki metadanych prezentują rzeczywiste dane");
+const diagMissingModel = buildModel(makeHass({ remove: [fallbackId("connection_status"), fallbackId("filter_wear_status")] }));
+check(diagMissingModel.diagnostics.summary.missing >= 2 && diagMissingModel.diagnostics.notices.some((n) => n.key === "connection" && n.severity === "danger") && diagMissingModel.diagnostics.notices.some((n) => n.key === "missing-connection_status" && n.severity === "warn"), "diagnostyka: brak połączenia i brakujące encje generują alerty o odpowiedniej wadze");
+const diagMissingHtml = diagProto._renderDiagnostics.call({ _ui: {} }, diagMissingModel);
+check(diagMissingHtml.includes('data-wa3-diag-alert="connection" data-severity="danger"') && diagMissingHtml.includes('data-wa3-diag-alert="missing-connection_status" data-severity="warn"') && diagMissingHtml.includes('data-wa3-diag-alert="missing-filter_wear_status" data-severity="warn"'), "diagnostyka: HTML zawiera pełne alerty ostrzeżeń i błędów");
+check(!diagMissingHtml.includes('data-wa3-diag-alert="no-issues"'), "diagnostyka: alert braku błędów znika, gdy występują problemy");
+const diagErrorHass = makeHass({ set: { [fallbackId("extract_air_pressure_sensor_error")]: "on" } });
+const diagErrorModel = buildModel(diagErrorHass);
+check(diagErrorModel.errors.length === 1 && diagErrorModel.diagnostics.notices.some((n) => n.key === "device-error-extract_air_pressure_sensor_error" && n.severity === "danger"), "diagnostyka: aktywny błąd urządzenia trafia do alertów");
+const diagWarnModel = buildModel(makeHass(), { type: "custom:wanas-adaptive-v3-card", schema_version: 4, unknown_diagnostic_field: true });
+check(diagWarnModel.diagnostics.warnings.length >= 1 && diagWarnModel.diagnostics.notices.some((n) => n.key === "config-warning-0" && n.severity === "warn") && diagWarnModel.diagnostics.groups[2].tiles.find((t) => t.key === "validation").value === "Ostrzeżenia", "diagnostyka: ostrzeżenia konfiguracji trafiają do kafelka walidacji i alertów");
+const diagSig = diagProto._relevantSignatureData.call({ _normalized: { raw: {} }, _selectedDay: 0, _todayKey: () => "", _ui: { activeSection: null, diagnosticsOpen: true, extraSensorsOpen: true, busy: false, scheduleError: "", feedback: null, deviceKey: "d" }, _hass: makeHass() }, model);
+check(diagSig.includes('"diagnosticsOpen":true'), "diagnostyka: sygnatura renderu zawiera niezależny stan rozwinięcia diagnostyki");
 // flags + extra sensors + XF on
 const flagAttrs = {
   [fallbackId("xf_func_enabled")]: { required: true },

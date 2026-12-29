@@ -201,6 +201,7 @@
     const entities = {}; const devices = {};
     if (deviceId) {
       devices[deviceId] = { id: deviceId, identifiers: [["wanas", "testserial0001"]], name: "Wanas 355V XF (mock)" };
+      if (options.deviceMeta) Object.assign(devices[deviceId], clone(options.deviceMeta));
       for (const key of Object.keys(I.ENTITY_META)) {
         const entityId = id(key);
         entities[entityId] = { entity_id: entityId, device_id: deviceId, platform: "wanas", unique_id: `wanas_testserial0001_${key}` };
