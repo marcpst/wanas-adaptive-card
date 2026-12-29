@@ -8,19 +8,11 @@ A custom Home Assistant Lovelace card for WANAS ventilation units. It gives you 
 
 The screenshots below show the card in Home Assistant with the [Halcyon theme](https://github.com/M1ck0/halcyon). Without Halcyon, the card uses standard Home Assistant theme tokens.
 
-![WANAS Adaptive Card — main view](docs/screenshots/basic.png)
-
-![WANAS Adaptive Card — Settings section](docs/screenshots/settings.png)
-
-![WANAS Adaptive Card — Weekly schedule](docs/screenshots/schedule.png)
-
-### Mobile layout
-
-<img src="docs/screenshots/basic-mobile.png" alt="WANAS Adaptive Card — main view on mobile" width="240"> <img src="docs/screenshots/settings-mobile.png" alt="WANAS Adaptive Card — Settings on mobile" width="240"> <img src="docs/screenshots/schedule-mobile.png" alt="WANAS Adaptive Card — Weekly schedule on mobile" width="240">
+<p><img src="docs/screenshots/basic.png" alt="WANAS Adaptive Card — main view" width="240" align="top"> <img src="docs/screenshots/settings.png" alt="WANAS Adaptive Card — Settings section" width="240" align="top"> <img src="docs/screenshots/schedule.png" alt="WANAS Adaptive Card — Weekly schedule" width="240" align="top"></p>
 
 ### Fan animation
 
-<img src="docs/screenshots/fans.gif" alt="WANAS Adaptive Card with spinning ventilation fans" width="560">
+<p><img src="docs/screenshots/fans.gif" alt="WANAS Adaptive Card with spinning ventilation fans" width="240" align="top"></p>
 
 ## Features
 

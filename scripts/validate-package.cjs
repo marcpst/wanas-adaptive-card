@@ -45,7 +45,6 @@ for (const file of [
   "tests/wanas-adaptive-v3-network-guard.js", "tests/wanas-adaptive-states.js",
   "tests/fixtures/unit-custom.png", "tests/fixtures/unit-custom.svg",
   "docs/screenshots/basic.png", "docs/screenshots/settings.png", "docs/screenshots/schedule.png",
-  "docs/screenshots/basic-mobile.png", "docs/screenshots/settings-mobile.png", "docs/screenshots/schedule-mobile.png",
   "docs/screenshots/fans.gif",
 ]) check(exists(file), `missing ${file}`);
 
@@ -136,15 +135,18 @@ function walkDocs(dir) {
 }
 walk(root);
 
-const images = [...readme.matchAll(/!\[[^\]]*\]\((docs\/screenshots\/[^)]+\.png)\)/g)].map((m) => m[1]);
-check(images.length >= 3, "README embeds at least three screenshots");
+const readmeImages = [...readme.matchAll(/!\[[^\]]*\]\((docs\/screenshots\/[^)]+)\)|<img[^>]+src="(docs\/screenshots\/[^"]+)"/g)].map((m) => m[1] || m[2]);
 for (const img of ["docs/screenshots/basic.png", "docs/screenshots/settings.png", "docs/screenshots/schedule.png"]) {
-  check(images.includes(img), `README references ${img}`);
+  check(readmeImages.includes(img), `README references ${img}`);
+  const escaped = img.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  check(new RegExp(`<img[^>]+src="${escaped}"[^>]+width="240"[^>]+align="top"`).test(readme), `README top-aligns ${img} at phone width`);
 }
-check(readme.includes("docs/screenshots/basic-mobile.png") && readme.includes("docs/screenshots/settings-mobile.png") && readme.includes("docs/screenshots/schedule-mobile.png"), "README includes mobile screenshots");
+const screenshotsSection = readme.slice(readme.indexOf("## Screenshots"), readme.indexOf("## Features"));
+check(!/mobile/i.test(screenshotsSection), "README does not label screenshots as mobile");
 check(readme.includes("docs/screenshots/fans.gif"), "README includes fan animation");
 const gif = fs.readFileSync(path.join(root, "docs/screenshots/fans.gif"));
 check(gif.length > 10000 && (gif.subarray(0, 6).toString("ascii") === "GIF87a" || gif.subarray(0, 6).toString("ascii") === "GIF89a"), "fans.gif is a GIF animation");
+check(gif.readUInt16LE(6) <= 800 && gif.readUInt16LE(8) > gif.readUInt16LE(6), "fans.gif uses portrait mobile dimensions");
 
 function checkPng(rel) {
   if (!exists(rel)) return;
@@ -166,7 +168,12 @@ function checkPng(rel) {
   check(sawIhdr && sawIdat && sawIend, `${rel}: complete PNG structure`);
   check(width >= 200 && height >= 200 && width <= 4000 && height <= 4000, `${rel}: reasonable dimensions (${width}x${height})`);
 }
-for (const img of ["docs/screenshots/basic.png", "docs/screenshots/settings.png", "docs/screenshots/schedule.png", "docs/screenshots/basic-mobile.png", "docs/screenshots/settings-mobile.png", "docs/screenshots/schedule-mobile.png"]) checkPng(img);
+for (const img of ["docs/screenshots/basic.png", "docs/screenshots/settings.png", "docs/screenshots/schedule.png"]) {
+  checkPng(img);
+  const buf = fs.readFileSync(path.join(root, img));
+  const width = buf.readUInt32BE(16), height = buf.readUInt32BE(20);
+  check(width <= 800 && height > width, `${img}: portrait phone screenshot`);
+}
 check(gif.includes("NETSCAPE2.0"), "fans.gif contains animation loop metadata");
 
 check(license.includes("MIT License") && license.includes("Copyright (c) 2026 Marcin Pasiut"), "LICENSE is MIT for Marcin Pasiut");
