@@ -166,14 +166,14 @@
     await group("G1: ładowanie, rejestracja, render główny i wszystkie sekcje", async () => {
       api.clearStorage();
       const { card, hass } = await fresh(baseConfig({ name: "Rekuperacja" }), {});
-      eq(window.WanasAdaptiveV3Card.version, "3.8.12", "wersja globalna");
+      eq(window.WanasAdaptiveV3Card.version, "3.8.13", "wersja globalna");
       check(customElements.get("wanas-adaptive-v3-card"), "zarejestrowany custom element karty");
       check(customElements.get("wanas-adaptive-v3-card-editor"), "zarejestrowany custom element edytora");
       eq(window.WanasAdaptiveV3Card.internals.CARD_TYPE, "wanas-adaptive-v3-card", "identyfikator CARD_TYPE");
       const entries = (window.customCards || []).filter((c) => c.type === "wanas-adaptive-v3-card");
       eq(entries.length, 1, "jeden wpis customCards v3");
       eq(entries[0].name, "WANAS Adaptive 3.8", "nazwa wpisu customCards");
-      eq(card.dataset.wa3Version, "3.8.12", "dataset wersji");
+      eq(card.dataset.wa3Version, "3.8.13", "dataset wersji");
       eq(card.dataset.wa3CardType, undefined, "brak nadmiarowego atrybutu typu");
       eq(card.dataset.wa3Online, "true", "dataset online");
       eq(card.dataset.wa3Preview, undefined, "brak wewnętrznego datasetu podglądu");
@@ -1295,26 +1295,34 @@
           maxCircleOffset = Math.max(maxCircleOffset, dx, dy);
         }
         check(maxCircleOffset <= 1.1, `width ${w}: ikony wycentrowane w okręgach X/Y (maks. odchyłka ${maxCircleOffset.toFixed(2)} px)`);
-        // 3.8.4: natywny tog — bańka po lewej, obok niej stos nazwa/wartość; długie nazwy są jednoliniowe z ellipsis i pełnym title/aria.
-        const spacingOk = qa(card, ".wa3-status-tile").every((tile) => {
-          const circle = tile.querySelector(".wa3-icon-circle");
-          const name = tile.querySelector(".wa3-tile-name");
-          const value = tile.querySelector(".wa3-tile-value");
-          if (!circle || !name || !value) return false;
-          const cr = circle.getBoundingClientRect(); const nr = name.getBoundingClientRect(); const vr = value.getBoundingClientRect(); const tr = tile.getBoundingClientRect(); const ts = getComputedStyle(tile);
-          return ts.flexDirection === "row" && Math.abs(parseFloat(ts.columnGap) - 10) <= 0.2 &&
-            Math.abs((cr.top + cr.height / 2) - (tr.top + tr.height / 2)) <= 1.1 && nr.left >= cr.right + 9 &&
-            Math.abs(nr.left - vr.left) <= 0.8 && vr.top >= nr.bottom + 1 && tile.scrollWidth <= Math.ceil(tile.clientWidth) + 1;
+        // 3.8.13: konstrukcja UPS — nagłówek ikona+nazwa, a wartość w osobnym wierszu od lewej krawędzi treści.
+        const upsLayoutOk = qa(card, ".wa3-status-tile").every((tile) => {
+          const head = tile.querySelector(":scope > .wa3-tile-head");
+          const circle = head ? head.querySelector(":scope > .wa3-icon-circle") : null;
+          const name = head ? head.querySelector(":scope > .wa3-tile-name") : null;
+          const copy = tile.querySelector(":scope > .wa3-tile-copy");
+          const value = copy ? copy.querySelector(":scope > .wa3-tile-value") : null;
+          if (!head || !circle || !name || !copy || !value) return false;
+          const tr = tile.getBoundingClientRect(); const hr = head.getBoundingClientRect(); const cr = circle.getBoundingClientRect(); const nr = name.getBoundingClientRect(); const vr = value.getBoundingClientRect();
+          const ts = getComputedStyle(tile); const hs = getComputedStyle(head);
+          const headerGap = parseFloat(hs.columnGap);
+          const sameRow = nr.left >= cr.right + headerGap - 0.3 && Math.abs((nr.top + nr.height / 2) - (cr.top + cr.height / 2)) <= 1.2;
+          return ts.display === "flex" && ts.flexDirection === "column" && ts.alignItems === "flex-start" && ts.justifyContent === "space-between" && Math.abs(parseFloat(ts.rowGap) - 8) <= 0.2 &&
+            hs.display === "flex" && hs.flexWrap === "wrap" && hs.alignItems === "center" && headerGap >= 0.4 && headerGap <= 7.2 &&
+            hr.left >= tr.left + 0.5 && hr.right <= tr.right - 0.5 && cr.top >= tr.top && cr.bottom <= tr.bottom &&
+            sameRow && nr.left >= tr.left + 0.5 && nr.right <= tr.right - 0.5 && nr.top >= tr.top && nr.bottom <= vr.top - 7.5 &&
+            Math.abs(vr.left - cr.left) <= 0.8 && Math.abs(vr.left - hr.left) <= 0.8 && vr.top >= Math.max(cr.bottom, nr.bottom) + 7.5 && vr.right <= tr.right - 0.5 && vr.bottom <= tr.bottom - 0.5 &&
+            tile.scrollWidth <= Math.ceil(tile.clientWidth) + 1;
         });
-        check(spacingOk, `width ${w}: kafelki mają natywny układ bańka po lewej → nazwa/wartość po prawej, 10 px odstępu i brak overflow`);
+        check(upsLayoutOk, `width ${w}: kafelki mają konstrukcję UPS — ikona i nazwa w górnym nagłówku, wartość w dolnym wierszu wyrównana do lewej krawędzi treści pod ikoną, bez overflow`);
         const nativeLabelsOk = qa(card, ".wa3-status-tile").every((tile) => {
           const name = tile.querySelector(".wa3-tile-name"); const value = tile.querySelector(".wa3-tile-value"); if (!name || !value) return false;
           const number = value.querySelector(".wa3-tile-value-number"); if (!number) return false;
           const ns = getComputedStyle(name); const vs = getComputedStyle(value); const label = text(name); const val = text(value); const full = tile.getAttribute("aria-label") || ""; const tip = tile.getAttribute("title") || "";
           const nameHeight = name.getBoundingClientRect().height; const line = parseFloat(ns.lineHeight);
-          return ns.whiteSpace === "normal" && ns.overflowWrap === "anywhere" && ns.textOverflow === "clip" && nameHeight <= line * 2 + 1.1 && name.scrollHeight <= Math.ceil(name.clientHeight) + 1 && vs.display === "flex" && vs.flexWrap === "wrap" && number.scrollWidth <= Math.ceil(number.clientWidth) + 1 && full.includes(label) && full.includes(val) && tip === full && label.length > 0 && val.length > 0;
+          return ns.whiteSpace === "normal" && ns.overflowWrap === "normal" && ns.wordBreak === "normal" && ns.hyphens === "manual" && ns.textOverflow === "clip" && nameHeight <= line * 2 + 1.1 && name.scrollHeight <= Math.ceil(name.clientHeight) + 1 && name.scrollWidth <= Math.ceil(name.clientWidth) + 1 && vs.display === "flex" && vs.flexWrap === "wrap" && number.scrollWidth <= Math.ceil(number.clientWidth) + 1 && full.includes(label) && full.includes(val) && tip === full && label.length > 0 && val.length > 0;
         });
-        check(nativeLabelsOk, `width ${w}: nazwy zawijają się do maksymalnie dwóch pełnych linii, wartość i jednostka mieszczą się bez overflow, a pełna treść pozostaje w title i aria-label`);
+        check(nativeLabelsOk, `width ${w}: nazwy zawijają się naturalnie tylko między słowami do maksymalnie dwóch pełnych linii, bez rozrywania słów i bez overflow; wartość i jednostka mieszczą się w kafelku, a pełna treść pozostaje w title i aria-label`);
         // Harmonogram: osobny wiersz okrągłych dni nad osobną ramką tabeli, aktywny dzień czytelny
         const board = q(card, "[data-wa3-schedule-board]");
         const nav = q(card, "[data-wa3-schedule-nav]");
@@ -1632,7 +1640,7 @@
       api.setStageWidth(800);
       let { card } = await fresh(customConfig, {});
       await api.waitFor(() => { const img = q(card, ".wa3-unit-image"); return img && img.complete && img.naturalWidth === 320; }, 2500);
-      eq(card.dataset.wa3Version, "3.8.12", "karta 3.8.12 z własną grafiką");
+      eq(card.dataset.wa3Version, "3.8.13", "karta 3.8.12 z własną grafiką");
       eq(q(card, "[data-wa3-diagram]").dataset.wa3ImageMode, "custom", "diagram w trybie własnej grafiki");
       const img = q(card, ".wa3-unit-image");
       check(!!img, "renderowany jest obraz własny <img>");
@@ -2092,7 +2100,7 @@
       // Konfiguracja z edytora renderuje się w karcie (end-to-end)
       const richOpts = { byKey: { xf_func_enabled: "on", supply_airflow: "120", extract_airflow: "118", ghe_func_enabled: "on", humidifier_func_enabled: "on", heater_func_enabled: "on", cooler_func_enabled: "on", zone_damper_func_enabled: "on" } };
       const { card: richCard } = await fresh(richConfig, richOpts);
-      eq(richCard.dataset.wa3Version, "3.8.12", "karta z konfiguracji edytora ma wersję 3.8.12");
+      eq(richCard.dataset.wa3Version, "3.8.13", "karta z konfiguracji edytora ma wersję 3.8.12");
       await api.waitFor(() => { const im = q(richCard, ".wa3-unit-image"); return im && im.complete && im.naturalWidth === 320; }, 2500);
       eq(q(richCard, "[data-wa3-diagram]").dataset.wa3ImageMode, "custom", "diagram z edytora w trybie custom");
       eq(q(richCard, ".wa3-unit-image").getAttribute("src"), richConfig.unit_diagram.image.url, "diagram z edytora używa osadzonego pliku data URI");
@@ -2250,7 +2258,8 @@
       eq(fcs.paddingLeft, "12px", "padding-left 12 px");
       eq(fcs.paddingTop, "14px", "padding-top 14 px");
       eq(fcs.borderRadius, "18px", "border-radius 18 px");
-      eq(fcs.flexDirection, "row", "ikona start → układ poziomy kafelka");
+      eq(fcs.flexDirection, "column", "3.8.13: ikona start → pionowa konstrukcja UPS (nagłówek u góry, wartość u dołu)");
+      check(!!sub(filterTile, ":scope > .wa3-tile-head > .wa3-icon-circle") && !!sub(filterTile, ":scope > .wa3-tile-copy > .wa3-tile-value") && !sub(filterTile, ":scope > .wa3-tile-copy > .wa3-tile-name"), "3.8.13: własny wygląd appearance zachowuje nową strukturę DOM UPS");
       eq(fcs.textAlign, "start", "wyrównanie tekstu start");
       const iconCircle = sub(filterTile, ".wa3-icon-circle");
       check(Math.abs(iconCircle.getBoundingClientRect().width - 48) <= 1, "kontener ikony ma 48 px");
@@ -4212,7 +4221,7 @@
         card.hass = hass; await api.waitFrames(2);
         return text(q(card, "[data-wa3-date]"));
       };
-      eq(card.dataset.wa3Version, "3.8.12", "3.8.12: testuje wersję 3.8.12");
+      eq(card.dataset.wa3Version, "3.8.13", "3.8.12: testuje wersję 3.8.12");
       eq(text(q(card, "[data-wa3-date]")), "20.12.2026", "3.8.3: domyślne locale pl-PL daje 20.12.2026");
       eq(await setLocale("en-US"), "12/20/2026", "3.8.3: en-US language → 12/20/2026");
       eq(await setLocale("de-DE"), "20.12.2026", "3.8.3: de-DE language → 20.12.2026");
@@ -4260,7 +4269,7 @@
       function rr(el) { return el.getBoundingClientRect(); }
       check(cycleOk, "3.8.3: 100 kolejnych aktualizacji daty i godziny przy 240 px nie zawija ani nie przesuwa pastylek");
       eq(text(q(ccard, "[data-wa3-date]")), "22.12.2026", "3.8.3: po cyklu widoczna jest ostatnia data liczbowa");
-      check(window.__WA383_NUMERIC_DATE_ALIVE === 73 && ccard.isConnected && ccard.dataset.wa3Version === "3.8.12", "3.8.12: zmiany locale i cykl danych nie przeładowały strony ani karty");
+      check(window.__WA383_NUMERIC_DATE_ALIVE === 73 && ccard.isConnected && ccard.dataset.wa3Version === "3.8.13", "3.8.12: zmiany locale i cykl danych nie przeładowały strony ani karty");
       eq(test.serviceCalls.length, 0, "G21: locale, daty i aktualizacje nie wywołują usług"); eq(test.wsCalls.length, 0, "G21: brak WebSocket"); eq(test.networkAttempts.length, 0, "G21: brak sieci"); noRuntimeErrors();
       api.applyTheme("default-light"); api.resetStageWidth(); cleanup();
     });
@@ -4427,7 +4436,8 @@
       check(rootW > 180 && cardEl.getBoundingClientRect().width === rootW, `width ${width}: karta wypełnia kontener ${rootW.toFixed(1)} px`);
       const styleText = Array.from(card.shadowRoot.querySelectorAll("style")).map((el) => el.textContent).join("\n");
       const baseStyleText = Array.from(card.shadowRoot.querySelectorAll("style:not([data-wa3-diagram-responsive]):not([data-wa3-function-tiles-responsive])")).map((el) => el.textContent).join("\n");
-      check(!styleText.includes("@container"), `width ${width}: wyrenderowany CSS nie zawiera żadnych lokalnych @container`);
+      const localContainerBlocks = styleText.match(/@container[^{]*\{[\s\S]*?\}\s*\}/g) || [];
+      check(localContainerBlocks.length === 2 && localContainerBlocks.every((block) => block.includes(".wa3-tile-head")), `width ${width}: dwa lokalne @container dotyczą wyłącznie wąskiego nagłówka kafelków funkcji, nie siatki, diagramu ani telemetrii`);
       check(styleText.includes("@media (min-width: 0px) and (max-width: 767px)") && styleText.includes("@media (min-width: 768px) and (max-width: 1023px)") && styleText.includes("@media (min-width: 1024px) and (max-width: 1279px)") && styleText.includes("@media (min-width: 1280px)"), `width ${width}: wyrenderowane nadpisania używają czterech natywnych media queries HA`);
       check(!/@media\s*\(\s*(?:max|min)-width\s*:/.test(baseStyleText), `width ${width}: bazowy CSS karty i edytora nie zawiera statycznych progów @media (max/min-width)`);
       const item = q(card, '[data-wa3-item="supply_temp"]'); const frame = q(card, "[data-wa3-diagram-frame]").getBoundingClientRect(); const ir = item.getBoundingClientRect(); const exp = positions[activeBp];
@@ -4787,7 +4797,7 @@
         // Natywny tog: neutralna surface-2, osobna bańka surface z ikoną text-2, potem aktywny stan --hx-g + --halcyon-on/on-ink.
         eq(offTile.backgroundColor, colorOf(p["--halcyon-surface-2"]), `${name}: nieaktywny kafelek funkcji ma tło --halcyon-surface-2`);
         eq(offTile.borderTopColor, "rgba(0, 0, 0, 0)", `${name}: bazowy tog nie dodaje ramki`); eq(offTile.backgroundImage, "none", `${name}: nieaktywny tog nie ma gradientu`);
-        eq(offTile.columnGap, "10px", `${name}: odstęp bańka→tekst wynosi 10 px`); eq(offTile.minHeight, "56px", `${name}: minimalna wysokość natywnego toga to 56 px`);
+        eq(offTile.columnGap, "8px", `${name}: odstęp nagłówek→wartość w kolumnie UPS wynosi 8 px`); eq(getComputedStyle(inactive.querySelector(".wa3-tile-head")).columnGap, "7px", `${name}: odstęp ikona→nazwa w nagłówku wynosi 7 px`); eq(offTile.minHeight, "56px", `${name}: minimalna wysokość natywnego toga to 56 px`);
         check(Math.abs(parseFloat(offTile.borderTopLeftRadius) - expectedTileRadius) <= 0.06, `${name}: promień toga = 16×round = ${expectedTileRadius}px (${offTile.borderTopLeftRadius})`);
         eq(offTile.paddingTop, "8px", `${name}: padding pionowy toga 8 px`); eq(offTile.paddingLeft, "8px", `${name}: padding poziomy toga 8 px`);
         if (p["--halcyon-tile-shadow"]) check(offTile.boxShadow !== "none", `${name}: nieaktywny tog dziedziczy natywny --halcyon-tile-shadow`); else eq(offTile.boxShadow, "none", `${name}: Modern nie dodaje cienia nieaktywnemu togowi`);
@@ -4796,7 +4806,7 @@
         eq(offBubble.color, colorOf(p["--halcyon-text-2"]), `${name}: ikona nieaktywnego toga używa --halcyon-text-2`);
         eq(offBubble.width, "40px", `${name}: bańka ma 40 px`); eq(offBubble.height, "40px", `${name}: bańka ma 40 px wysokości`);
         check(offName.color === colorOf(p["--halcyon-muted"]) && offValue.color === colorOf(p["--halcyon-text"]), `${name}: nazwa i wartość nieaktywnego kafelka używają muted/text jak kafelki UPS`);
-        check(offName.fontSize === "14px" && offName.fontWeight === "500" && offName.lineHeight === "17.5px" && offName.whiteSpace === "normal" && offName.overflowWrap === "anywhere" && offName.textOverflow === "clip", `${name}: nazwa kafelka ma dokładnie 14 px/500/17,5 px i zawijanie UPS zamiast ellipsis`);
+        check(offName.fontSize === "14px" && offName.fontWeight === "500" && offName.lineHeight === "17.5px" && offName.whiteSpace === "normal" && offName.overflowWrap === "normal" && offName.wordBreak === "normal" && offName.hyphens === "manual" && offName.textOverflow === "clip", `${name}: nazwa kafelka ma dokładnie 14 px/500/17,5 px i zawijanie UPS zamiast ellipsis`);
         check(offValue.fontSize === "19px" && offValue.fontWeight === String(p["--halcyon-number-weight"] || p["--halcyon-num-weight"] || 700) && offValue.lineHeight === "19.95px", `${name}: wartość kafelka ma 19 px (min formuły UPS), wagę 700 i line-height 1,05`);
 
         eq(tile.backgroundColor, colorOf(expectedOn), `${name}: aktywny tog ma tło --halcyon-on (Modern: fallback accent)`);
@@ -4888,24 +4898,33 @@
         const ftiles = qac("[data-wa3-function]"); eq(ftiles.length, 10, `G28 ${width}: wszystkie 10 kafelków funkcji jest obecnych`);
         const nativeProblems = [];
         for (const tile of ftiles) {
-          const ts = getComputedStyle(tile), tr = R(tile), bubble = tile.querySelector(".wa3-icon-circle"), name = tile.querySelector(".wa3-tile-name"), val = tile.querySelector(".wa3-tile-value"), num = val.querySelector(".wa3-tile-value-number"), br = R(bubble), nr = R(name), vr = R(val), nrNum = R(num), ns = getComputedStyle(name), vs = getComputedStyle(val), vns = getComputedStyle(num);
-          const bubbleInside = br.left >= tr.left && br.right <= tr.right && br.top >= tr.top - 0.5 && br.bottom <= tr.bottom + 0.5;
-          const textInside = nr.left >= br.right + 9 && nr.right <= tr.right && vr.left >= br.right + 9 && vr.right <= tr.right && nrNum.left >= tr.left && nrNum.right <= tr.right && vr.top >= nr.bottom + 0.8 && nrNum.bottom <= tr.bottom + 0.5 && vr.bottom <= tr.bottom + 0.5;
-          const nameWraps = ns.whiteSpace === "normal" && ns.overflowWrap === "anywhere" && ns.textOverflow === "clip" && nr.height <= parseFloat(ns.lineHeight) * 2 + 1.1 && name.scrollHeight <= Math.ceil(name.clientHeight) + 1 && name.scrollWidth <= Math.ceil(name.clientWidth) + 1;
+          const ts = getComputedStyle(tile), tr = R(tile), head = tile.querySelector(":scope > .wa3-tile-head"), copy = tile.querySelector(":scope > .wa3-tile-copy");
+          const bubble = head && head.querySelector(":scope > .wa3-icon-circle"), name = head && head.querySelector(":scope > .wa3-tile-name"), val = copy && copy.querySelector(":scope > .wa3-tile-value"), num = val && val.querySelector(".wa3-tile-value-number");
+          if (!head || !copy || !bubble || !name || !val || !num) { nativeProblems.push(`${tile.dataset.wa3Function}:missing-part`); continue; }
+          const hr = R(head), hs = getComputedStyle(head), br = R(bubble), nr = R(name), vr = R(val), nrNum = R(num), ns = getComputedStyle(name), vs = getComputedStyle(val), vns = getComputedStyle(num);
+          const headerGap = parseFloat(hs.columnGap);
+          const structure = ts.display === "flex" && ts.flexDirection === "column" && ts.alignItems === "flex-start" && ts.justifyContent === "space-between" && Math.abs(parseFloat(ts.rowGap) - 8) <= 0.2 && hs.display === "flex" && hs.flexWrap === "wrap" && hs.alignItems === "center" && headerGap >= 0.4 && headerGap <= 7.2;
+          const bubbleInside = Math.abs(br.width - 40) <= 0.8 && Math.abs(br.height - 40) <= 0.8 && br.left >= tr.left && br.right <= tr.right && br.top >= tr.top - 0.5 && br.bottom <= tr.bottom + 0.5;
+          const sameRow = nr.left >= br.right + headerGap - 0.3 && Math.abs((nr.top + nr.height / 2) - (br.top + br.height / 2)) <= 1.2;
+          const wholeWordNextLine = Math.abs(nr.left - br.left) <= 0.8 && nr.top >= br.bottom + 1.2;
+          const nameWraps = ns.whiteSpace === "normal" && ns.overflowWrap === "normal" && ns.wordBreak === "normal" && ns.hyphens === "manual" && ns.textOverflow === "clip" && nr.height <= parseFloat(ns.lineHeight) * 2 + 1.1 && name.scrollHeight <= Math.ceil(name.clientHeight) + 1 && name.scrollWidth <= Math.ceil(name.clientWidth) + 1;
           const valueWraps = vs.display === "flex" && vs.flexWrap === "wrap" && vs.alignItems === "baseline" && vs.columnGap === "3px" && Math.abs(parseFloat(vs.lineHeight) - parseFloat(vs.fontSize) * 1.05) <= 0.08 && Math.abs(parseFloat(vns.lineHeight) - parseFloat(vns.fontSize) * 1.05) <= 0.08 && Math.abs(parseFloat(vns.letterSpacing) + parseFloat(vns.fontSize) * 0.02) <= 0.03 && val.scrollWidth <= Math.ceil(val.clientWidth) + 1 && num.scrollWidth <= Math.ceil(num.clientWidth) + 1 && nrNum.height <= parseFloat(vns.lineHeight) * 2 + 1.5;
-          const centered = Math.abs((br.top + br.height / 2) - (tr.top + tr.height / 2)) <= 1.1;
-          const ok = ts.flexDirection === "row" && ts.columnGap === "10px" && Math.abs(br.width - 40) <= 0.8 && Math.abs(br.height - 40) <= 0.8 && bubbleInside && textInside && nameWraps && valueWraps && centered && tile.scrollWidth <= Math.ceil(tile.clientWidth) + 1 && tile.scrollHeight <= Math.ceil(tile.clientHeight) + 1 && nr.width > 0 && vr.width > 0 && num.textContent.length > 0 && tile.getAttribute("title") === tile.getAttribute("aria-label") && tile.getAttribute("title").includes(text(name)) && tile.getAttribute("title").includes(text(val));
-          if (!ok) nativeProblems.push(`${tile.dataset.wa3Function}:bubble=${bubbleInside},text=${textInside},name=${nameWraps},value=${valueWraps}[disp=${vs.display},wrap=${vs.flexWrap},align=${vs.alignItems},gap=${vs.columnGap},lh=${vs.lineHeight}/${parseFloat(vs.fontSize) * 1.05},nlh=${vns.lineHeight}/${parseFloat(vns.fontSize) * 1.05},ls=${vns.letterSpacing}/${-parseFloat(vns.fontSize) * 0.02},vrW=${val.scrollWidth}/${val.clientWidth},numW=${num.scrollWidth}/${num.clientWidth},numH=${nrNum.height}/${parseFloat(vns.lineHeight) * 2 + 1.5}],center=${centered},tileSW=${tile.scrollWidth}/${tile.clientWidth},tileSH=${tile.scrollHeight}/${tile.clientHeight},nameH=${nr.height}/${ns.lineHeight}`);
+          const valueUnderHead = Math.abs(vr.left - br.left) <= 0.8 && Math.abs(vr.left - hr.left) <= 0.8 && vr.top >= Math.max(br.bottom, nr.bottom) + 7.5 && vr.right <= tr.right - 0.5 && vr.bottom <= tr.bottom - 0.5;
+          const inside = nr.left >= tr.left + 0.5 && nr.right <= tr.right - 0.5 && nr.top >= tr.top + 7.5 && nr.bottom <= vr.top - 7.5 && nrNum.left >= tr.left + 0.5 && nrNum.right <= tr.right - 0.5;
+          const ok = structure && bubbleInside && (sameRow || wholeWordNextLine) && nameWraps && valueWraps && valueUnderHead && inside && tile.scrollWidth <= Math.ceil(tile.clientWidth) + 1 && tile.scrollHeight <= Math.ceil(tile.clientHeight) + 1 && nr.width > 0 && vr.width > 0 && num.textContent.length > 0 && tile.getAttribute("title") === tile.getAttribute("aria-label") && tile.getAttribute("title").includes(text(name)) && tile.getAttribute("title").includes(text(val));
+          if (!ok) nativeProblems.push(`${tile.dataset.wa3Function}:structure=${structure},bubble=${bubbleInside},row=${sameRow},next=${wholeWordNextLine},name=${nameWraps},value=${valueWraps},under=${valueUnderHead},inside=${inside},tile=${tile.scrollWidth}/${tile.clientWidth}/${tile.scrollHeight}/${tile.clientHeight}`);
         }
-        check(nativeProblems.length === 0, `G28 ${width}: wszystkie kafelki funkcji zachowują układ poziomy z pełnymi nazwami do dwóch linii, wartością UPS i jednostką bez overflow oraz z pełnym title/aria ${nativeProblems.slice(0, 3).join(" | ")}`);
-        const heights = ftiles.map((t) => R(t).height); check(heights.every((h) => h >= 56 - 1 && h <= 100), `G28 ${width}: kafelki funkcji mają wysokość wynikającą z realnej treści bez sztucznego powiększania (${Math.min(...heights).toFixed(1)}–${Math.max(...heights).toFixed(1)})`);
+        check(nativeProblems.length === 0, `G28 ${width}: wszystkie kafelki funkcji mają konstrukcję UPS (nagłówek ikona+nazwa, wartość pod nim od lewej), naturalne zawijanie bez rozrywania słów i bez overflow ${nativeProblems.slice(0, 2).join(" | ")}`);
+        const heights = ftiles.map((t) => R(t).height); check(heights.every((h) => h >= 56 - 1 && h <= 112), `G28 ${width}: kafelki funkcji mają wysokość wynikającą z realnej treści bez sztucznego powiększania (${Math.min(...heights).toFixed(1)}–${Math.max(...heights).toFixed(1)})`);
         const activeCount = qac('[data-wa3-function][data-state="on"]').length; eq(activeCount, 2, `G28 ${width}: dwa aktywne kafelki z mocka pozostają wyróżnione przy każdej szerokości`);
         eq(card.isConnected && window.__WA384_RESPONSIVE_ALIVE === 271, true, `G28 ${width}: karta pozostaje zamontowana i żywa`);
         measured.push({ width, tileWidth: +eff.width.toFixed(2), tileHeight: +eff.height.toFixed(2), sideBySide, gauge: +gauge.width.toFixed(2), valueFont: getComputedStyle(valueEl).fontSize, valueGaugeClearance: +(gauge.left - unit.right).toFixed(2), statusColumns: getComputedStyle(qc(".wa3-status-grid")).gridTemplateColumns.split(" ").length, functionalTileHeight: +heights[0].toFixed(2) });
       }
       check(new Set(measured.map((m) => m.tileWidth)).size >= 5 && new Set(measured.map((m) => m.gauge)).size >= 3 && new Set(measured.map((m) => m.valueFont)).size >= 4, "G28: szerokość kafelka, gauge i typografia wartości płynnie reagują na szerokość");
       check(measured.every((m) => m.valueGaugeClearance >= 1.5) && measured.filter((m) => m.width <= 320).every((m) => m.sideBySide === false) && measured.filter((m) => m.width >= 360).every((m) => m.sideBySide === true), "G28: brak kolizji wartość–gauge w całym zakresie, układ pionowy do 320 px i poziomy od 360 px wynika z auto-fit i treści, bez lokalnych @media/@container");
-      check(!q(card, "style[data-wa3-telemetry-responsive]") && !Array.from(card.shadowRoot.querySelectorAll("style")).some((st) => (st.textContent || "").includes("@container")), "G28: karta nie dodaje lokalnych reguł @container dla telemetrii");
+      const g28StyleText = Array.from(card.shadowRoot.querySelectorAll("style")).map((st) => st.textContent || "").join("\n");
+      const g28ContainerBlocks = g28StyleText.match(/@container[^{]*\{[\s\S]*?\}\s*\}/g) || [];
+      check(!q(card, "style[data-wa3-telemetry-responsive]") && g28ContainerBlocks.length > 0 && g28ContainerBlocks.every((block) => block.includes(".wa3-tile-head")), "G28: lokalne @container dotyczą wyłącznie responsywnego nagłówka kafelków funkcji, nie telemetrii");
       window.__WA384_RESPONSE_METRICS__ = measured;
       eq(window.__WA384_RESPONSIVE_ALIVE, 271, "G28: zmiana dziewięciu szerokości nie przeładowała ani nie wymieniła karty");
       noRuntimeErrors(); eq(test.serviceCalls.length, 0, "G28: testy prezentacji nie wywołują usług"); eq(test.networkAttempts.length, 0, "G28: brak prób sieci");
@@ -5219,7 +5238,7 @@
       eq(rowKey("connection"), "Status połączenia", "G31: etykieta statusu połączenia");
       eq(rowValue("connection"), "Połączono", "G31: status połączenia pochodzi z encji connection_status");
       eq(rowKey("card-version"), "Wersja karty", "G31: wersja karty ma osobną etykietę");
-      eq(rowValue("card-version"), "3.8.12", "G31: wersja karty pochodzi z VERSION");
+      eq(rowValue("card-version"), "3.8.13", "G31: wersja karty pochodzi z VERSION");
       eq(rowKey("integration-version"), "Wersja integracji WANAS", "G31: wersja integracji ma osobną etykietę");
       eq(rowValue("integration-version"), "Niedostępna", "G31: wersja integracji jest Niedostępna, gdy HA nie udostępnia wiarygodnych metadanych");
       eq(rowValue("communication-status"), "OK", "G31: klasyfikacja komunikacji jest OK przy connection_status=on");
@@ -5769,7 +5788,7 @@
 
       // Wersje oprogramowania.
       eq(rowLab(card, "card-version"), "Wersja karty", "G34: wersja karty ma osobną etykietę");
-      eq(rowVal(card, "card-version"), "3.8.12", "G34: wersja karty pochodzi z VERSION");
+      eq(rowVal(card, "card-version"), "3.8.13", "G34: wersja karty pochodzi z VERSION");
       eq(rowLab(card, "integration-version"), "Wersja integracji WANAS", "G34: wersja integracji ma osobną etykietę");
       eq(rowVal(card, "integration-version"), "Niedostępna", "G34: brak wiarygodnych metadanych wersji integracji daje Niedostępna");
       check(card._model.diagnostics.software.integrationVersionSource === "unavailable" && card._model.diagnostics.software.integrationVersion !== card._model.diagnostics.software.cardVersion, "G34: wersja integracji nie jest zgadywana ani brana z wersji karty");
@@ -5973,7 +5992,7 @@
         eq(ns.lineHeight, "17.5px", `G35 ${mt.key}: nazwa ma line-height 1,25 (17,5 px)`);
         eq(ns.letterSpacing, "normal", `G35 ${mt.key}: nazwa zachowuje normal letter-spacing`);
         eq(ns.whiteSpace, "normal", `G35 ${mt.key}: nazwa może zawijać się bez nowrap`);
-        eq(ns.overflowWrap, "anywhere", `G35 ${mt.key}: nazwa używa overflow-wrap:anywhere jak UPS`);
+        eq(ns.overflowWrap, "normal", `G35 ${mt.key}: nazwa używa naturalnego overflow-wrap:normal bez rozrywania słów`); eq(ns.wordBreak, "normal", `G35 ${mt.key}: word-break normal`); eq(ns.hyphens, "manual", `G35 ${mt.key}: brak automatycznego dzielenia wyrazów`);
         eq(ns.textOverflow, "clip", `G35 ${mt.key}: nazwa nie używa wielokropka`);
         const nameLineHeight = parseFloat(ns.lineHeight); const nameLines = Math.round(nameEl.getBoundingClientRect().height / nameLineHeight);
         check(nameLines >= 1 && nameLines <= 2 && nameEl.getBoundingClientRect().height <= nameLineHeight * 2 + 1.1, `G35 ${mt.key}: nazwa zajmuje od 1 do maksymalnie 2 linii (${nameLines})`);
@@ -6012,11 +6031,18 @@
         }
       }
       const defaultFilterTile = q(card, '[data-wa3-function="filter_wear_status"]');
-      check(getComputedStyle(defaultFilterTile).flexDirection === "row", "G35: ikona nadal znajduje się po lewej stronie treści kafelka");
-      const filterBubbleRect = defaultFilterTile.querySelector(".wa3-icon-circle").getBoundingClientRect();
-      const filterNameRect = defaultFilterTile.querySelector(".wa3-tile-name").getBoundingClientRect();
-      const filterValueRect = defaultFilterTile.querySelector(".wa3-tile-value").getBoundingClientRect();
-      check(filterNameRect.left >= filterBubbleRect.right + 9 && filterValueRect.left >= filterBubbleRect.right + 9 && filterValueRect.top >= filterNameRect.bottom + 0.8, "G35: nazwa i wartość nie nachodzą na ikonę ani na siebie");
+      const filterHead = defaultFilterTile.querySelector(":scope > .wa3-tile-head");
+      const filterCopy = defaultFilterTile.querySelector(":scope > .wa3-tile-copy");
+      const filterTileStyle = getComputedStyle(defaultFilterTile);
+      check(filterTileStyle.flexDirection === "column" && filterTileStyle.alignItems === "flex-start" && filterTileStyle.justifyContent === "space-between" && filterTileStyle.rowGap === "8px", "G35: kafelek funkcji ma pionową konstrukcję UPS z wartością zadokowaną w dolnym wierszu");
+      check(!!filterHead && !!filterHead.querySelector(":scope > .wa3-icon-circle") && !!filterHead.querySelector(":scope > .wa3-tile-name") && !!filterCopy && !!filterCopy.querySelector(":scope > .wa3-tile-value") && !filterCopy.querySelector(".wa3-tile-name"), "G35: DOM kafelka grupuje ikonę i nazwę w nagłówku, a wartość w osobnym dolnym wierszu");
+      const filterHeadStyle = getComputedStyle(filterHead);
+      check(filterHeadStyle.display === "flex" && filterHeadStyle.alignItems === "center" && filterHeadStyle.flexWrap === "wrap" && filterHeadStyle.columnGap === "7px", "G35: nagłówek układa ikonę i nazwę w rzędzie z odstępem 7 px i naturalnym zawijaniem");
+      const filterBubbleRect = filterHead.querySelector(".wa3-icon-circle").getBoundingClientRect();
+      const filterNameRect = filterHead.querySelector(".wa3-tile-name").getBoundingClientRect();
+      const filterValueRect = filterCopy.querySelector(".wa3-tile-value").getBoundingClientRect();
+      check(filterNameRect.left >= filterBubbleRect.right + 6.5 && Math.abs((filterNameRect.top + filterNameRect.height / 2) - (filterBubbleRect.top + filterBubbleRect.height / 2)) <= 1.2, "G35: nazwa znajduje się po prawej stronie ikony w górnym wierszu");
+      check(Math.abs(filterValueRect.left - filterBubbleRect.left) <= 0.8 && filterValueRect.left < filterNameRect.left - 1 && filterValueRect.top >= Math.max(filterBubbleRect.bottom, filterNameRect.bottom) + 7.5, "G35: wartość znajduje się pod ikoną i nazwą, wyrównana do lewej krawędzi treści kafelka, a nie do nazwy");
 
       // Motywy: bez Halcyon (fallback HA) oraz z Halcyon — wartości i mapa tokenów pozostają bez nowej zależności.
       for (const themeName of api.themes.concat(api.halcyonThemes)) {
@@ -6092,7 +6118,7 @@
         check(currentCard.scrollWidth <= Math.ceil(currentCard.clientWidth) + 1 && grid.scrollWidth <= Math.ceil(grid.clientWidth) + 1, `G35 width ${width}: brak poziomego overflow karty i siatki`);
         const currentTiles = smallTiles(card);
         const heights = currentTiles.map((tile) => tile.getBoundingClientRect().height);
-        check(heights.every((h) => h >= 56 - 1 && h <= 100), `G35 width ${width}: wysokość kafelków wynika wyłącznie z realnej potrzeby (${Math.min(...heights).toFixed(1)}–${Math.max(...heights).toFixed(1)})`);
+        check(heights.every((h) => h >= 56 - 1 && h <= 112), `G35 width ${width}: wysokość kafelków wynika wyłącznie z realnej potrzeby (${Math.min(...heights).toFixed(1)}–${Math.max(...heights).toFixed(1)})`);
         for (const tile of currentTiles) {
           const key = tile.dataset.wa3Function;
           const tr = tile.getBoundingClientRect();
@@ -6102,10 +6128,14 @@
           const ns = getComputedStyle(nameEl); const vs = getComputedStyle(valueEl); const vns = getComputedStyle(numberEl);
           check(tr.left >= gridRect.left - 1 && tr.right <= gridRect.right + 1 && tr.top >= gridRect.top - 1, `G35 width ${width} ${key}: kafelek mieści się w siatce`);
           check(bubble.left >= tr.left - 0.5 && bubble.right <= tr.right + 0.5 && bubble.top >= tr.top - 0.5 && bubble.bottom <= tr.bottom + 0.5, `G35 width ${width} ${key}: ikona mieści się w kafelku`);
-          check(nr.left >= bubble.right + 9 && vr.left >= bubble.right + 9 && nr.right <= tr.right + 0.5 && vr.right <= tr.right + 0.5 && vr.top >= nr.bottom + 0.8 && vnr.left >= tr.left && vnr.right <= tr.right + 0.5 && vnr.bottom <= tr.bottom + 0.5 && vr.bottom <= tr.bottom + 0.5, `G35 width ${width} ${key}: nazwa, wartość i jednostka nie nachodzą na ikonę ani siebie`);
+          const headEl = tile.querySelector(":scope > .wa3-tile-head"), copyEl = tile.querySelector(":scope > .wa3-tile-copy");
+          const headerGap = parseFloat(getComputedStyle(headEl).columnGap);
+          const sameHeaderRow = nr.left >= bubble.right + headerGap - 0.3 && Math.abs((nr.top + nr.height / 2) - (bubble.top + bubble.height / 2)) <= 1.2;
+          const wholeWordBelow = Math.abs(nr.left - bubble.left) <= 0.8 && nr.top >= bubble.bottom + 1.2;
+          check(!!headEl && !!copyEl && !!headEl.querySelector(":scope > .wa3-icon-circle") && !!headEl.querySelector(":scope > .wa3-tile-name") && !!copyEl.querySelector(":scope > .wa3-tile-value") && !copyEl.querySelector(".wa3-tile-name") && getComputedStyle(tile).flexDirection === "column" && getComputedStyle(headEl).flexWrap === "wrap" && (sameHeaderRow || wholeWordBelow) && Math.abs(vr.left - bubble.left) <= 0.8 && nr.right <= tr.right + 0.5 && vr.right <= tr.right + 0.5 && vr.top >= Math.max(bubble.bottom, nr.bottom) + 7.5 && nr.right <= tr.right + 0.5 && vr.right <= tr.right + 0.5 && vr.top >= nr.bottom + 0.8 && vnr.left >= tr.left && vnr.right <= tr.right + 0.5 && vnr.bottom <= tr.bottom + 0.5 && vr.bottom <= tr.bottom + 0.5, `G35 width ${width} ${key}: nazwa, wartość i jednostka nie nachodzą na ikonę ani siebie`);
           check(vs.flexWrap === "wrap" && valueEl.scrollWidth <= Math.ceil(valueEl.clientWidth) + 1 && numberEl.scrollWidth <= Math.ceil(numberEl.clientWidth) + 1 && vnr.height <= parseFloat(vns.lineHeight) * 2 + 1.5, `G35 width ${width} ${key}: wartość i ewentualna jednostka mieszczą się w maksymalnie dwóch liniach bez overflow`);
           const nameLineHeight = parseFloat(ns.lineHeight); const lines = Math.round(nr.height / nameLineHeight);
-          check(ns.whiteSpace === "normal" && ns.overflowWrap === "anywhere" && ns.textOverflow === "clip" && lines >= 1 && lines <= 2 && nr.height <= nameLineHeight * 2 + 1.1 && nameEl.scrollHeight <= Math.ceil(nameEl.clientHeight) + 1 && nameEl.scrollWidth <= Math.ceil(nameEl.clientWidth) + 1 && !text(nameEl).includes("…"), `G35 width ${width} ${key}: pełna nazwa mieści się w 1–2 liniach bez ellipsis (${lines} linii: ${text(nameEl)})`);
+          check(ns.whiteSpace === "normal" && ns.overflowWrap === "normal" && ns.wordBreak === "normal" && ns.hyphens === "manual" && ns.textOverflow === "clip" && lines >= 1 && lines <= 2 && nr.height <= nameLineHeight * 2 + 1.1 && nameEl.scrollHeight <= Math.ceil(nameEl.clientHeight) + 1 && nameEl.scrollWidth <= Math.ceil(nameEl.clientWidth) + 1 && !text(nameEl).includes("…"), `G35 width ${width} ${key}: pełna nazwa mieści się w 1–2 liniach bez ellipsis (${lines} linii: ${text(nameEl)})`);
           if (width === 390 && key === "primary_heater") {
             eq(text(nameEl), "Nagrzewnica pierwotna", "G35 390: pełna nazwa Nagrzewnica pierwotna pozostaje w DOM");
             eq(lines, 2, "G35 390: Nagrzewnica pierwotna zawija się na dwie pełne linie zamiast być obcinana");
@@ -6166,7 +6196,7 @@
         eq(ns.fontWeight, UPS_REFERENCE.name.fontWeight, `G36 ${key}: font-weight nazwy identyczny z UPS (${UPS_REFERENCE.name.fontWeight})`);
         eq(ns.lineHeight, UPS_REFERENCE.name.lineHeight, `G36 ${key}: line-height nazwy identyczny z UPS (${UPS_REFERENCE.name.lineHeight})`);
         eq(ns.letterSpacing, UPS_REFERENCE.name.letterSpacing, `G36 ${key}: letter-spacing nazwy jak UPS (${UPS_REFERENCE.name.letterSpacing})`);
-        eq(ns.overflowWrap, UPS_REFERENCE.name.wrap, `G36 ${key}: overflow-wrap nazwy jak UPS (${UPS_REFERENCE.name.wrap})`);
+        eq(ns.overflowWrap, "normal", `G36 ${key}: naturalne zawijanie WANAS tylko między słowami zamiast UPS anywhere`); eq(ns.wordBreak, "normal", `G36 ${key}: word-break normal`); eq(ns.hyphens, "manual", `G36 ${key}: hyphens manual`); // UPS_REFERENCE.name.wrap pozostaje dokumentacją rzeczywistego anywhere w UPS (${UPS_REFERENCE.name.wrap})`);
         eq(ns.textOverflow, "clip", `G36 ${key}: nazwa nie używa ellipsis`);
         eq(ns.whiteSpace, "normal", `G36 ${key}: nazwa może zawijać się w liniach`);
         eq(ns.color, mutedColor, `G36 ${key}: kolor nazwy odpowiednio muted/secondary`);
@@ -6205,7 +6235,7 @@
       for (const tile of narrowTiles) {
         const key = tile.dataset.wa3Function; const name = tile.querySelector(".wa3-tile-name"); const ns = getComputedStyle(name); const rect = name.getBoundingClientRect();
         const lines = Math.round(rect.height / parseFloat(ns.lineHeight));
-        check(lines >= 1 && lines <= 2 && name.scrollHeight <= Math.ceil(name.clientHeight) + 1 && name.scrollWidth <= Math.ceil(name.clientWidth) + 1 && ns.whiteSpace === "normal" && ns.overflowWrap === "anywhere" && ns.textOverflow === "clip" && !text(name).includes("…"), `G36 ${key}: pełna nazwa mieści się w maksymalnie dwóch liniach bez ellipsis (${lines})`);
+        check(lines >= 1 && lines <= 2 && name.scrollHeight <= Math.ceil(name.clientHeight) + 1 && name.scrollWidth <= Math.ceil(name.clientWidth) + 1 && ns.whiteSpace === "normal" && ns.overflowWrap === "normal" && ns.wordBreak === "normal" && ns.hyphens === "manual" && ns.textOverflow === "clip" && !text(name).includes("…"), `G36 ${key}: pełna nazwa mieści się w maksymalnie dwóch liniach bez ellipsis (${lines})`);
       }
       const heaterName = q(card, '[data-wa3-function="primary_heater"] .wa3-tile-name');
       eq(text(heaterName), "Nagrzewnica pierwotna", "G36 390: pełna nazwa Nagrzewnica pierwotna jest prezentowana");
@@ -6263,6 +6293,89 @@
       eq(test.wsCalls.length, 0, "G36: testy typografii nie wywołują WebSocket");
       eq(test.networkAttempts.length, 0, "G36: testy typografii nie wykonują prób sieciowych");
       cleanup(); api.clearStorage(); api.applyTheme("default-light"); api.resetStageWidth();
+    });
+
+    await group("G37: 3.8.13 — rzeczywista konstrukcja UPS: nagłówek ikona+nazwa, wartość pod spodem od lewej i naturalne zawijanie", async () => {
+      cleanup(); api.clearStorage(); api.applyTheme("default-light"); api.resetStageWidth();
+      const { card } = await fresh(baseConfig({ name: "Rekuperacja" }), {}, { openSection: null });
+      await api.waitFrames(3);
+      const measureWord = (nameEl, word) => {
+        const ns = getComputedStyle(nameEl); const probe = document.createElement("span");
+        probe.style.cssText = "position:fixed;left:-9999px;top:0;visibility:hidden;white-space:nowrap;width:auto";
+        probe.style.fontFamily = ns.fontFamily; probe.style.fontSize = ns.fontSize; probe.style.fontWeight = ns.fontWeight; probe.style.letterSpacing = ns.letterSpacing;
+        probe.textContent = word; document.body.appendChild(probe); const width = probe.getBoundingClientRect().width; probe.remove(); return width;
+      };
+      const inspect = (label, requireSameRow) => {
+        const tiles = qa(card, "[data-wa3-function]");
+        check(tiles.length === 6, `G37 ${label}: sześć małych kafelków`);
+        let frost = null; let heater = null;
+        for (const tile of tiles) {
+          const key = tile.dataset.wa3Function;
+          const head = tile.querySelector(":scope > .wa3-tile-head"); const copy = tile.querySelector(":scope > .wa3-tile-copy");
+          const icon = head ? head.querySelector(":scope > .wa3-icon-circle") : null; const name = head ? head.querySelector(":scope > .wa3-tile-name") : null;
+          const value = copy ? copy.querySelector(":scope > .wa3-tile-value") : null; const number = value ? value.querySelector(".wa3-tile-value-number") : null;
+          const domOk = !!head && !!copy && !!icon && !!name && !!value && !!number && tile.children.length === 2 && tile.children[0] === head && tile.children[1] === copy && head.children.length === 2 && head.children[0] === icon && head.children[1] === name && !copy.querySelector(".wa3-tile-name") && copy.children.length === 1 && copy.children[0] === value && !!icon.querySelector(".wa3-ico") && !!number;
+          check(domOk, `G37 ${label} ${key}: button > [.wa3-tile-head(> .wa3-icon-circle + .wa3-tile-name), .wa3-tile-copy(> .wa3-tile-value)] — nazwa nie jest w dolnym kontenerze wartości`);
+          if (!domOk) continue;
+          const tr = tile.getBoundingClientRect(); const hr = head.getBoundingClientRect(); const cr = icon.getBoundingClientRect(); const nr = name.getBoundingClientRect(); const vr = value.getBoundingClientRect(); const nrNum = number.getBoundingClientRect();
+          const ts = getComputedStyle(tile); const hs = getComputedStyle(head); const ns = getComputedStyle(name); const vs = getComputedStyle(value);
+          const gap = parseFloat(hs.columnGap);
+          check(ts.display === "flex" && ts.flexDirection === "column" && ts.alignItems === "flex-start" && ts.justifyContent === "space-between" && Math.abs(parseFloat(ts.rowGap) - 8) <= 0.2, `G37 ${label} ${key}: pionowy flex kafelka jak .pw-metric-tile (column, flex-start, space-between, gap 8 px)`);
+          check(hs.display === "flex" && hs.alignItems === "center" && hs.flexWrap === "wrap" && gap >= 0.4 && gap <= 7.2 && Math.abs(parseFloat(hs.rowGap) - 2) <= 0.2, `G37 ${label} ${key}: nagłówek flex row center z odstępem ikona–nazwa ${gap} px i bezpiecznym zawijaniem`);
+          check(Math.abs(cr.width - 40) <= 0.8 && Math.abs(cr.height - 40) <= 0.8 && cr.left >= tr.left - 0.5 && cr.right <= tr.right + 0.5 && cr.top >= tr.top - 0.5 && cr.bottom <= tr.bottom + 0.5, `G37 ${label} ${key}: bańka ikony pozostaje 40×40 w lewym górnym obszarze kafelka`);
+          const sameRow = nr.left >= cr.right + gap - 0.35 && Math.abs((nr.top + nr.height / 2) - (cr.top + cr.height / 2)) <= 1.2;
+          if (requireSameRow) check(sameRow, `G37 ${label} ${key}: nazwa znajduje się po prawej stronie ikony w tym samym górnym wierszu`);
+          else check(sameRow || (Math.abs(nr.left - cr.left) <= 0.8 && nr.top >= cr.bottom + 1.2), `G37 ${label} ${key}: nazwa pozostaje w całości obok ikony albo w całości w kolejnej linii nagłówka`);
+          check(nr.right <= tr.right - 0.5 && nr.top >= tr.top + 0.5 && nr.bottom <= vr.top - 7.5, `G37 ${label} ${key}: nazwa mieści się w nagłówku nad wartością bez kolizji`);
+          const aligned = Math.abs(vr.left - cr.left) <= 0.8 && Math.abs(vr.left - hr.left) <= 0.8 && Math.abs(nrNum.left - vr.left) <= Math.ceil(parseFloat(vs.columnGap));
+          check(aligned && nr.left - vr.left >= 40, `G37 ${label} ${key}: wartość zaczyna się przy lewej krawędzi treści pod ikoną (${(vr.left - tr.left).toFixed(1)} px), a nie pod nazwą (nazwa ${(nr.left - vr.left).toFixed(1)} px w prawo)`);
+          const below = vr.top >= Math.max(cr.bottom, nr.bottom) + 7.5 && vr.right <= tr.right - 0.5 && vr.bottom <= tr.bottom - 0.5 && nrNum.right <= tr.right - 0.5 && nrNum.bottom <= tr.bottom - 0.5;
+          check(below, `G37 ${label} ${key}: cała wartość i jednostka leżą w dolnym wierszu pod ikoną i nazwą, w granicach kafelka`);
+          check(ns.whiteSpace === "normal" && ns.overflowWrap === "normal" && ns.wordBreak === "normal" && ns.hyphens === "manual" && ns.textOverflow === "clip" && !text(name).includes("…"), `G37 ${label} ${key}: nazwa używa naturalnego zawijania tylko między słowami, bez anywhere/hyphenation/ellipsis`);
+          check(tile.scrollWidth <= Math.ceil(tile.clientWidth) + 1 && name.scrollWidth <= Math.ceil(name.clientWidth) + 1 && name.scrollHeight <= Math.ceil(name.clientHeight) + 1 && value.scrollWidth <= Math.ceil(value.clientWidth) + 1, `G37 ${label} ${key}: brak poziomego i pionowego overflow kafelka, nazwy oraz wartości`);
+          const lineHeight = parseFloat(ns.lineHeight); const lines = Math.round(nr.height / lineHeight);
+          check(lines >= 1 && lines <= 2 && nr.height <= lineHeight * 2 + 1.1, `G37 ${label} ${key}: nazwa zajmuje 1–${lines} pełnych linii (maks. 2)`);
+          const longestWord = text(name).split(/\s+/).reduce((a, b) => a.length >= b.length ? a : b, "");
+          check(nr.width + 0.65 >= measureWord(name, longestWord), `G37 ${label} ${key}: szerokość nazwy mieści najdłuższe słowo „${longestWord}” w całości — brak podziału wewnątrz wyrazu`);
+          if (key === "frost_protection") frost = { name, nr, lines, wordWidth: measureWord(name, "Antyzamarzanie") };
+          if (key === "primary_heater") heater = { name, nr, lines };
+          check(text(value).length > 0 && tile.getAttribute("title") === tile.getAttribute("aria-label") && tile.getAttribute("title").includes(text(name)) && tile.getAttribute("title").includes(text(value)), `G37 ${label} ${key}: pełna treść pozostaje w title/aria-label, a model wartości nie jest zmieniany`);
+        }
+        if (requireSameRow && frost) check(text(frost.name) === "Antyzamarzanie" && frost.lines === 1 && frost.nr.width + 0.65 >= frost.wordWidth, `${label}: „Antyzamarzanie” jest w całości w jednej linii obok ikony, bez podziału na „Antyzamarzan / ie”`);
+        if (requireSameRow && heater) check(text(heater.name) === "Nagrzewnica pierwotna" && heater.lines >= 1 && heater.lines <= 2, `${label}: pełna nazwa „Nagrzewnica pierwotna” mieści się w maksymalnie dwóch liniach`);
+        return { frost, heater };
+      };
+
+      // Desktop i mobile na domyślnym motywie HA (także wąskie auto-fit 130–156 px).
+      for (const width of [240, 320, 390, 480, 610, 750, 900, 980]) {
+        api.setStageWidth(width); await api.waitFrames(2);
+        inspect(`default-light width ${width}`, true);
+      }
+      // Desktop 610 i mobile 390 na domyślnych motywach HA oraz wszystkich profilach Halcyon.
+      for (const theme of ["default-light", "default-dark", "halcyon-modern-dark", "halcyon-modern-light", "halcyon-tactile-dark"]) {
+        api.applyTheme(theme); await api.waitFrames(2); await api.waitMs(320);
+        for (const width of [610, 390]) {
+          api.setStageWidth(width); await api.waitFrames(3);
+          inspect(`${theme} width ${width}`, true);
+        }
+      }
+      api.applyTheme("default-light"); api.setStageWidth(610); await api.waitFrames(3);
+      const filterValue = q(card, '[data-wa3-function="filter_wear_status"] .wa3-tile-value');
+      eq(text(filterValue), "53 d.", "G37: filtr nadal prezentuje dokładnie „53 d.” z zachowanym podziałem liczba/jednostka");
+      const valueParts = filterValue.children;
+      check(valueParts.length === 2 && valueParts[0].classList.contains("wa3-tile-value-number") && text(valueParts[0]) === "53" && valueParts[1].classList.contains("wa3-tile-unit") && text(valueParts[1]) === "d.", "G37: wartość i jednostka pozostają osobnymi elementami typografii UPS");
+      const valueStyle = getComputedStyle(filterValue.querySelector(".wa3-tile-value-number"));
+      check(valueStyle.fontSize === "19px" && valueStyle.fontWeight === "700" && Math.abs(parseFloat(valueStyle.lineHeight) - 19.95) <= 0.08 && Math.abs(parseFloat(valueStyle.letterSpacing) + 0.38) <= 0.03, "G37: zmiana układu nie zmieniła typografii wartości 19 px / 700 / 1,05 / -0,02em");
+      const nameStyle = getComputedStyle(q(card, '[data-wa3-function="filter_wear_status"] .wa3-tile-name'));
+      check(nameStyle.fontSize === "14px" && nameStyle.fontWeight === "500" && nameStyle.lineHeight === "17.5px" && nameStyle.letterSpacing === "normal", "G37: zmiana układu nie zmieniła typografii nazwy 14 px / 500 / 17,5 px / normal");
+      // Własny wygląd i ikona end pozostają zgodne z kontraktem appearance.
+      cleanup(); api.clearStorage(); api.applyTheme("default-light"); api.resetStageWidth();
+      const endTile = await fresh(baseConfig({ function_tiles: { appearance: { icon_position: "end", content_align: "end", icon_size: 28, icon_container_size: 44 } } }), {}, { openSection: null });
+      await api.waitFrames(2);
+      const end = q(endTile.card, ".wa3-status-tile");
+      check(getComputedStyle(end).flexDirection === "row" && !end.querySelector(".wa3-tile-head") && !!end.querySelector(":scope > .wa3-icon-circle") && !!end.querySelector(":scope > .wa3-tile-copy > .wa3-tile-name"), "G37: jawne legacy icon_position=end zachowuje dotychczasowy układ poziomy i strukturę DOM");
+      cleanup(); api.clearStorage(); api.applyTheme("default-light"); api.resetStageWidth();
+      noRuntimeErrors(); eq(test.serviceCalls.length, 0, "G37: testy struktury i pozycji nie wywołują usług"); eq(test.wsCalls.length, 0, "G37: brak wywołań WebSocket"); eq(test.networkAttempts.length, 0, "G37: brak prób sieci");
     });
 
     const result = {

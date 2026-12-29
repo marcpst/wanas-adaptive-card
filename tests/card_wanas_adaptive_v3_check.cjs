@@ -112,7 +112,7 @@ function buildModel(hass, cfg = defaultConfig()) {
 }
 
 // --- 1. static/source assertions ------------------------------------------------
-eq(api.version, "3.8.12", "wersja karty");
+eq(api.version, "3.8.13", "wersja karty");
 eq(api.schemaVersion, 4, "schema_version");
 eq(ctx.window.customCards[0].name, "WANAS Adaptive 3.8", "nazwa wpisu customCards zgodna z wersją");
 eq(I.CARD_TYPE, "wanas-adaptive-v3-card", "typ karty (custom element bez prefiksu)");
@@ -228,7 +228,7 @@ const tileValueCss = cssBlock(".wa3-tile-value");
 check(statusBaseCss.includes("display: flex") && statusBaseCss.includes("align-items: center") && statusBaseCss.includes("justify-content: flex-start") && statusBaseCss.includes("gap: var(--wa3-tile-gap, 10px)") && statusBaseCss.includes("min-height: var(--wa3-tile-min-height, 56px)") && statusBaseCss.includes("padding: var(--wa3-tile-pad-y, 8px) var(--wa3-tile-pad-x, 8px)") && statusBaseCss.includes("container-type: inline-size"), "3.8.12: domyślny kafel funkcji ma układ poziomy, 10 px odstępu, 8 px paddingu i własny kontener inline-size jak kafel UPS");
 check(statusBaseCss.includes("background: var(--halcyon-surface-2, color-mix(") && statusBaseCss.includes("border-radius: var(--wa3-tile-radius, calc(16px * var(--halcyon-round, 1)))") && statusBaseCss.includes("box-shadow: var(--halcyon-tile-shadow, none)") && statusBaseCss.includes("transition: background-color 0.25s, color 0.25s, box-shadow 0.25s"), "3.8.4: bazowy kafel używa surface-2, promienia 16×round, cienia kafelka i animacji 0,25 s z Halcyon");
 check(iconCircleCss.includes("width: var(--wa3-icon-circle, 40px)") && iconCircleCss.includes("border-radius: var(--halcyon-circle, 50%)") && iconCircleCss.includes("background: var(--halcyon-surface, color-mix(") && iconCircleCss.includes("color: var(--halcyon-text-2") && source.includes(".wa3-icon-circle .wa3-ico { width: var(--wa3-tile-icon-size, 18px);"), "3.8.4: bańka ikony jest okręgiem na powierzchni surface z ikoną 18 px w kolorze text-2");
-check(tileNameCss.includes("display: -webkit-box") && tileNameCss.includes("-webkit-line-clamp: 2") && tileNameCss.includes("line-clamp: 2") && tileNameCss.includes("max-height: calc(2 * 1.25em)") && tileNameCss.includes("overflow-wrap: anywhere") && tileNameCss.includes("white-space: normal") && tileNameCss.includes("text-overflow: clip") && !tileNameCss.includes("ellipsis") && !tileNameCss.includes("nowrap"), "3.8.12: nazwa ma maksymalnie dwie linie z pełnym zawijaniem UPS (overflow-wrap:anywhere) i bez wielokropka");
+check(tileNameCss.includes("display: -webkit-box") && tileNameCss.includes("-webkit-line-clamp: 2") && tileNameCss.includes("line-clamp: 2") && tileNameCss.includes("max-height: calc(2 * 1.25em)") && tileNameCss.includes("overflow-wrap: normal") && tileNameCss.includes("word-break: normal") && tileNameCss.includes("hyphens: manual") && !tileNameCss.includes("overflow-wrap: anywhere") && tileNameCss.includes("white-space: normal") && tileNameCss.includes("text-overflow: clip") && !tileNameCss.includes("ellipsis") && !tileNameCss.includes("nowrap"), "3.8.12: nazwa ma maksymalnie dwie linie z pełnym zawijaniem UPS (overflow-wrap:anywhere) i bez wielokropka");
 check(tileNameCss.includes("color: var(--halcyon-muted, var(--secondary-text-color, CanvasText))") && tileNameCss.includes("font-family: var(--halcyon-label-font, var(--wa3-font-body))") && tileNameCss.includes("font-size: var(--wa3-tile-label-size, var(--ha-font-size-m, 14px))") && tileNameCss.includes("font-weight: calc(var(--wa3-fw-medium) + var(--halcyon-weight-shift, 0))") && tileNameCss.includes("line-height: 1.25"), "3.8.12: nazwa używa dokładnie reguł UPS: 14 px, medium, line-height 1,25, font label i kolor muted");
 const tileValueNumberCss = cssBlock(".wa3-tile-value-number");
 const tileUnitCss = (source.match(/\n    \.wa3-tile-unit \{([^}]*)\}/) || ["", ""])[1];
@@ -338,7 +338,8 @@ check(editorSource.length > 0, "wyodrębniono źródło edytora do testów regre
 check(!editorSource.includes("<wanas-adaptive-v3-card"), "edytor nie osadza własnego podglądu karty");
 check(!/wa3-ed-preview|_safeHass|_updatePreview|Podgląd \(bez zapisu\)|preview\.setConfig|preview\.preview/.test(source), "brak własnego podglądu konfiguracji i logiki safePreviewHass w źródle");
 check(!/model\.preview|this\._preview|data-wa3-preview-note|wa3Preview/.test(source), "karta nie ma wewnętrznego trybu podglądu edytora");
-check(!source.includes("@container") && /wa3-function-tiles-responsive/.test(source) && source.includes("HA_SCREEN_BREAKPOINTS[bp].query") && source.includes("@media ${HA_SCREEN_BREAKPOINTS[bp].query}"), "responsywne nadpisania siatki kafelków używają natywnych warunków ekranu HA zamiast lokalnych @container");
+const containerQueries3813 = source.match(/@container\s*\([^)]+\)/g) || [];
+check(containerQueries3813.length === 2 && containerQueries3813[0].includes("max-width: 153px") && containerQueries3813[1].includes("max-width: 137px") && !/wa3-function-tiles-responsive[\s\S]{0,300}@container/.test(source.replace(/@container \(max-width: 153px\)[\s\S]*?@container \(max-width: 137px\) \{[^}]*\}/, "")) && /wa3-function-tiles-responsive/.test(source) && source.includes("HA_SCREEN_BREAKPOINTS[bp].query") && source.includes("@media ${HA_SCREEN_BREAKPOINTS[bp].query}"), "responsywne nadpisania siatki kafelków nadal używają natywnych warunków ekranu HA; dwa lokalne @container dotyczą wyłącznie wąskiego nagłówka kafelka, nie siatki ani telemetrii");
 check(/data-wa3-function-helper/.test(source) && /data-wa3-variant/.test(source), "render kafelków obsługuje helper i warianty");
 check(/data-ed-section-block="general"/.test(source) && /data-ed-section-block="advanced"/.test(source), "edytor ma logiczne sekcje");
 check(/getStubConfig = \(hass\) =>/.test(source) && /type: `custom:\$\{CARD_TYPE\}`/.test(source), "getStubConfig zwraca typ z prefiksem custom:");
@@ -1060,7 +1061,7 @@ deepEq(model.diagnostics.groups.map((g) => g.title), ["Informacje o urządzeniu"
 deepEq(model.diagnostics.groups.map((g) => g.tiles.length), [6, 8, 2, 10, 4, 4], "3.8.10: model danych zawiera 34 parametry w sześciu sekcjach");
 deepEq(model.diagnostics.groups[1].tiles.map((t) => t.key), ["connection", "communication-status", "heartbeat", "last-error", "reconnect-attempts", "integration", "readouts", "stale-threshold"], "3.8.10: sekcja komunikacji ma osiem osobnych parametrów bez Szczegółów połączenia");
 deepEq(model.diagnostics.groups[2].tiles.map((t) => t.label), ["Wersja karty", "Wersja integracji WANAS"], "3.8.10: sekcja wersji rozdziela kartę i integrację");
-eq(model.diagnostics.software.cardVersion, "3.8.12", "3.8.10: wersja karty pochodzi z VERSION");
+eq(model.diagnostics.software.cardVersion, "3.8.13", "3.8.10: wersja karty pochodzi z VERSION");
 eq(model.diagnostics.software.integrationVersion, "Niedostępna", "3.8.10: wersja integracji bez wiarygodnego źródła HA to Niedostępna");
 eq(model.diagnostics.software.integrationVersionSource, "unavailable", "3.8.10: źródło wersji integracji jest jawnie oznaczone jako unavailable");
 check(Array.isArray(model.diagnostics.limitations) && model.diagnostics.limitations.length === 3 && model.diagnostics.limitations.every((item) => item.key && item.title && item.description), "3.8.10: ograniczenia integracji mają nazwę i opis");
@@ -1116,7 +1117,7 @@ check(diagClosedHtml.includes('data-wa3-diag-row="stale-threshold"') && diagClos
 check(diagClosedHtml.includes('data-wa3-diag-row="last-error" data-tone="neutral" data-empty="true"') && diagClosedHtml.includes('<span class="wa3-diag-key" data-wa3-diag-key>Ostatni błąd połączenia</span><span class="wa3-diag-value" data-wa3-diag-value>—</span>'), "3.8.10: pusty last_error jest prezentowany jako — bez nazwy atrybutu backendu");
 check(diagClosedHtml.includes('data-wa3-diag-row="reconnect-attempts" data-tone="neutral"') && diagClosedHtml.includes('<span class="wa3-diag-key" data-wa3-diag-key>Liczba ponownych prób połączenia</span><span class="wa3-diag-value" data-wa3-diag-value>0</span>'), "3.8.10: reconnect_attempts=0 jest czytelną liczbą całkowitą");
 check(!diagClosedHtml.includes("last_error:") && !diagClosedHtml.includes("reconnect_attempts:"), "3.8.10: techniczne nazwy atrybutów nie są widoczne w panelu");
-check(diagClosedHtml.includes('data-wa3-diag-row="card-version"') && diagClosedHtml.includes('<span class="wa3-diag-key" data-wa3-diag-key>Wersja karty</span><span class="wa3-diag-value" data-wa3-diag-value>3.8.12</span>'), "3.8.10: panel prezentuje wersję karty z VERSION");
+check(diagClosedHtml.includes('data-wa3-diag-row="card-version"') && diagClosedHtml.includes('<span class="wa3-diag-key" data-wa3-diag-key>Wersja karty</span><span class="wa3-diag-value" data-wa3-diag-value>3.8.13</span>'), "3.8.10: panel prezentuje wersję karty z VERSION");
 check(diagClosedHtml.includes('data-wa3-diag-row="integration-version" data-tone="muted"') && diagClosedHtml.includes('<span class="wa3-diag-key" data-wa3-diag-key>Wersja integracji WANAS</span><span class="wa3-diag-value" data-wa3-diag-value>Niedostępna</span>'), "3.8.10: brak wiarygodnej wersji integracji pokazuje Niedostępna");
 const optionalFixtureId = fixtureId("extsen_th_humidity_livingroom");
 check(diagClosedHtml.includes(`data-wa3-diag-row="optional-extsen_th_humidity_livingroom" data-tone="info"`) && diagClosedHtml.includes(`<span class="wa3-diag-key" data-wa3-diag-key>Wilgotność salonu</span><span class="wa3-diag-value" data-wa3-diag-value>unknown · ${optionalFixtureId}</span>`), "3.8.10: opcjonalny czujnik ma nazwę jako etykietę i stan z entity_id jako wartość");
@@ -2043,6 +2044,34 @@ check(I.defaultFunctionTilesConfig().appearance.min_height === 56 && I.defaultFu
 check(model.functionTiles.length === 6 && model.functionTiles[0].valueText === "53 d." && model.functionTiles[0].label === "Zużycie filtra", "3.8.11: wartości, jednostki i etykiety sześciu kafelków pozostają bez zmian");
 deepEq(model.functionTiles.map((item) => item.key), ["filter_wear_status", "summer_bypass", "frost_protection", "primary_heater", "vacation", "cooler"], "3.8.11: kolejność sześciu kafelków funkcji pozostaje bez zmian");
 check(model.functionTiles.every((item) => item.showIcon !== false && item.showLabel !== false && item.showValue !== false && item.variant === "default"), "3.8.11: widoczność części, warianty i mapowanie kafelków pozostają bez zmian");
+
+// --- 3.8.13: struktura DOM i rozmieszczenie treści małych kafelków jak w UPS -----
+const functionTilesHtml3813 = diagProto._renderFunctionTiles.call(diagProto, model);
+const tileButtons3813 = functionTilesHtml3813.match(/<button[^>]*class="wa3-status-tile"[\s\S]*?<\/button>/g) || [];
+eq(tileButtons3813.length, 6, "3.8.13: renderuje sześć przycisków małych kafelków");
+const tileDomOk3813 = tileButtons3813.every((html) => {
+  const headIdx = html.indexOf('<span class="wa3-tile-head">'); const copyIdx = html.indexOf('<span class="wa3-tile-copy">');
+  if (headIdx < 0 || copyIdx <= headIdx) return false;
+  const headHtml = html.slice(headIdx, copyIdx); const copyHtml = html.slice(copyIdx);
+  const iconIdx = headHtml.indexOf('<span class="wa3-icon-circle"'); const nameIdx = headHtml.indexOf('<span class="wa3-tile-name">');
+  return iconIdx >= 0 && nameIdx > iconIdx && (headHtml.match(/class="wa3-icon-circle"/g) || []).length === 1 && (headHtml.match(/class="wa3-tile-name"/g) || []).length === 1 && !headHtml.includes("wa3-tile-value") &&
+    (copyHtml.match(/class="wa3-tile-copy"/g) || []).length === 1 && (copyHtml.match(/class="wa3-tile-value(?: unavailable)?"/g) || []).length === 1 && !copyHtml.includes("wa3-tile-name") && !copyHtml.includes("wa3-icon-circle");
+});
+check(tileDomOk3813, "3.8.13: każdy kafelek ma button > .wa3-tile-head(ikona+nazwa) + .wa3-tile-copy(tylko wartość/helper), a nazwa nie znajduje się w dolnym wierszu");
+check(tileButtons3813[0].includes('<span class="wa3-tile-head"><span class="wa3-icon-circle"') && tileButtons3813[0].includes('</span><span class="wa3-tile-copy"><span class="wa3-tile-value"'), "3.8.13: kolejność DOM pierwszego kafelka to nagłówek ikona+nazwa, następnie dolny wiersz wartości");
+check(!tileButtons3813.some((html) => /<span class="wa3-tile-copy">[\s\S]*<span class="wa3-tile-name">/.test(html)), "3.8.13: żaden kafelek nie pozostawia nazwy w kontenerze wartości");
+const startTileCss3813 = (source.match(/\n    \.wa3-status-tile\[data-wa3-icon-position="start"\] \{([^}]*)\}/) || ["", ""])[1];
+check(startTileCss3813.includes("flex-direction: column") && startTileCss3813.includes("align-items: flex-start") && startTileCss3813.includes("justify-content: space-between") && startTileCss3813.includes("gap: 8px"), "3.8.13: kafelek start ma pionowy flex UPS: column, flex-start, space-between, gap 8 px");
+check(source.includes('.wa3-status-tile[data-wa3-icon-position="start"] .wa3-tile-head { display: flex; flex-wrap: wrap; align-items: center; column-gap: 7px; row-gap: 2px; width: 100%; min-width: 0; max-width: 100%; }'), "3.8.13: nagłówek .wa3-tile-head układa ikonę i nazwę poziomo z gap 7 px i naturalnym zawijaniem");
+check(source.includes('.wa3-status-tile[data-wa3-icon-position="start"] .wa3-tile-copy { flex: 0 0 auto; justify-content: flex-start; width: 100%; }'), "3.8.13: dolny kontener wartości zaczyna się od lewej krawędzi wewnętrznego obszaru kafelka, a nie od nazwy");
+check(source.includes('.wa3-status-tile[data-wa3-icon-position="start"] .wa3-tile-head .wa3-tile-name { flex: 1 1 0; width: auto; min-width: min-content; max-width: 100%; }'), "3.8.13: nazwa w nagłówku rośnie w dostępnej szerokości, ale nie kurczy się poniżej min-content najdłuższego słowa");
+check(source.includes('@container (max-width: 153px)') && source.includes('154px - 100cqw') && source.includes('@container (max-width: 137px)') && source.includes('calc(100cqw - 131px)'), "3.8.13: wąskie kafelki wykorzystują wewnętrzny padding i zmniejszają odstęp ikona–nazwa zamiast dzielić wyraz");
+check(source.includes('overflow-wrap: normal; word-break: normal; hyphens: manual; text-overflow: clip;') && !source.includes('overflow-wrap: anywhere; text-overflow: clip'), "3.8.13: nazwa zawija się wyłącznie naturalnie między słowami — bez anywhere, word-break i automatycznych myślników");
+check(source.includes('const headParts = [];\n          if (iconHtml) headParts.push(iconHtml);\n          if (labelHtml) headParts.push(labelHtml);\n          if (headParts.length) contentParts.push(`<span class="wa3-tile-head">${headParts.join("")}</span>`);'), "3.8.13: renderer grupuje istniejące komponenty ikony i nazwy w nagłówku tylko dla układu start");
+const endModel3813 = buildModel(makeHass(), defaultConfig({ function_tiles: { appearance: { icon_position: "end", content_align: "end" } } }));
+const endHtml3813 = diagProto._renderFunctionTiles.call(diagProto, endModel3813);
+check(!endHtml3813.includes('class="wa3-tile-head"') && endHtml3813.includes('<span class="wa3-icon-circle"') && endHtml3813.includes('<span class="wa3-tile-copy"><span class="wa3-tile-name">'), "3.8.13: jawne legacy icon_position=end zachowuje poprzedni DOM i nie psuje kompatybilności konfiguracji");
+eq(api.version, "3.8.13", "3.8.13: wersja publiczna karty");
 
 (async () => {
   try { await run383AsyncChecks(); } catch (err) { failures.push(`wyjątek w testach async 3.8.3: ${err && err.stack ? err.stack : err}`); }

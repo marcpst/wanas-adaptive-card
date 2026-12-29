@@ -2,6 +2,30 @@
 
 All notable changes to WANAS Adaptive Card are documented here.
 
+## [3.8.13] — 2026-12-29
+
+**Match UPS tile content alignment**
+
+### Changed
+
+- Rebuilt the default small function-tile structure to mirror the actual PowerWalker UPS metric tile: `.wa3-tile-head` now groups the existing `40 px` icon disc and the name in the top row, while `.wa3-tile-copy` holds only the value (and optional helper) in the lower row. The button is a vertical flex column with `align-items: flex-start`, `justify-content: space-between` and an `8 px` gap; the header is a wrapping flex row with `column-gap: 7px`.
+- The value now begins at the tile's inner left edge directly below the header — underneath the icon — instead of below the name to the right of the icon. On desktop the value and icon share the same left coordinate, while the name sits `7 px` to the right of the icon.
+- Replaced arbitrary word splitting with natural wrapping only between words: removed `overflow-wrap: anywhere` from tile names and set `overflow-wrap: normal`, `word-break: normal`, `hyphens: manual` and `text-overflow: clip`. The name flex item keeps its `min-content` width. **Nagrzewnica pierwotna** wraps in full at the space into up to two lines, and **Antyzamarzanie** remains one complete word beside the icon on mobile instead of breaking into `Antyzamarzan` / `ie`.
+- Added narrow-tile container rules that temporarily reclaim the tile's existing horizontal padding and smoothly reduce the icon–name gap only when the tile is too narrow for a `14 px` word beside the `40 px` icon. If a font still cannot fit, the complete word moves to the next header line as a unit; it is never split inside a word.
+- Preserved the exact 3.8.12 UPS typography (label `14 px`, medium weight with theme shift, `1.25` line-height; fluid value formula, bold numeric weight, `1.05` line-height and `-0.02em`; `14 px` semibold unit), colors, values, units, icon sizes (`18 px` icon in a `40 px` disc), backgrounds, radii, tile gaps, grid and interactions. Explicit legacy `icon_position: top` / `end` configurations keep their previous DOM and layout behaviour.
+
+### Compatibility
+
+- Card version: `3.8.13`.
+- Configuration schema version: `4` (unchanged).
+- Custom element, configuration keys and public API: unchanged.
+- Theme integration, token resolution and fallbacks: unchanged; no dependency on Halcyon or on the UPS card. The default HA themes and Halcyon Modern/Tactile work at desktop and mobile widths.
+- No changes to the micpub WANAS integration, backend, entities, services, Modbus communication, schedules, controls, values or device state. No production HAOS deployment.
+
+### Tests
+
+- Added G37 Node and Firefox regression coverage for the UPS DOM structure (`head` grouping icon + name, `copy` below holding only the value), vertical tile flex rules, header row alignment, value left alignment with the icon rather than the name, absence of collisions/overflow and natural full-word presentation of **Antyzamarzanie** and **Nagrzewnica pierwotna** across desktop/mobile widths, default HA themes and Halcyon profiles. Existing typography, theme, value/unit, interaction and legacy-appearance tests remain in place.
+
 ## [3.8.12] — 2026-12-29
 
 **Match UPS tile typography precisely**

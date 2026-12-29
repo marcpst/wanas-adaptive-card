@@ -1,4 +1,4 @@
-/* WANAS Adaptive Card 3.8.12
+/* WANAS Adaptive Card 3.8.13
  * Independent Lovelace card for WANAS 355V XF, built from scratch for Home Assistant 2026.12.2.
  * Theme tokens only, native HA components with HTML fallbacks, mock-only tests.
  * No imports, no network, no direct Modbus, no automatic device writes.
@@ -7,7 +7,7 @@
 (function () {
   "use strict";
 
-  const VERSION = "3.8.12";
+  const VERSION = "3.8.13";
   const SCHEMA_VERSION = 4;
   const CARD_TYPE = "wanas-adaptive-v3-card";
   const EDITOR_TYPE = "wanas-adaptive-v3-card-editor";
@@ -2208,6 +2208,17 @@
     .wa3-status-tile[data-state="unavailable"], .wa3-status-tile[data-state="unknown"], .wa3-status-tile[data-state="missing"] { color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); }
     .wa3-status-tile[data-state="unavailable"] .wa3-tile-name, .wa3-status-tile[data-state="unknown"] .wa3-tile-name, .wa3-status-tile[data-state="missing"] .wa3-tile-name { color: inherit; }
     .wa3-status-tile[data-state="unavailable"] .wa3-icon-circle, .wa3-status-tile[data-state="unknown"] .wa3-icon-circle, .wa3-status-tile[data-state="missing"] .wa3-icon-circle { color: inherit; background: color-mix(in srgb, currentColor 8%, transparent); }
+    .wa3-status-tile[data-wa3-icon-position="start"] { flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .wa3-status-tile[data-wa3-icon-position="start"] .wa3-tile-head { display: flex; flex-wrap: wrap; align-items: center; column-gap: 7px; row-gap: 2px; width: 100%; min-width: 0; max-width: 100%; }
+    .wa3-status-tile[data-wa3-icon-position="start"] .wa3-tile-head .wa3-tile-name { flex: 1 1 0; width: auto; min-width: min-content; max-width: 100%; }
+    .wa3-status-tile[data-wa3-icon-position="start"] .wa3-tile-copy { flex: 0 0 auto; justify-content: flex-start; width: 100%; }
+    /* Wąski kafelek: wykorzystaj wewnętrzny padding, aby najdłuższe słowo nazwy (14 px) zmieściło się obok bańki 40 px. */
+    @container (max-width: 153px) {
+      .wa3-status-tile[data-wa3-icon-position="start"] .wa3-tile-head, .wa3-status-tile[data-wa3-icon-position="start"] .wa3-tile-copy { width: calc(100% + min(16px, max(0px, 154px - 100cqw))); max-width: calc(100% + min(16px, max(0px, 154px - 100cqw))); margin-left: calc(-0.5 * min(16px, max(0px, 154px - 100cqw))); margin-right: calc(-0.5 * min(16px, max(0px, 154px - 100cqw))); }
+    }
+    @container (max-width: 137px) {
+      .wa3-status-tile[data-wa3-icon-position="start"] .wa3-tile-head { column-gap: clamp(0.5px, calc(100cqw - 131px), 7px); }
+    }
     .wa3-status-tile[data-wa3-icon-position="top"] { flex-direction: column; align-items: center; justify-content: center; gap: var(--wa3-tile-gap, 6px); }
     .wa3-status-tile[data-wa3-icon-position="top"] .wa3-tile-copy { flex: 0 1 auto; width: 100%; gap: var(--wa3-tile-copy-gap, 4px); }
     .wa3-status-tile[data-wa3-icon-position="end"] .wa3-icon-circle { order: 2; }
@@ -2222,7 +2233,7 @@
     .wa3-status-tile[data-state="on"] .wa3-icon-circle { background: color-mix(in srgb, currentColor 12%, transparent); color: inherit; }
     .wa3-status-tile[data-state="on"] .wa3-tile-name, .wa3-status-tile[data-state="on"] .wa3-tile-value, .wa3-status-tile[data-state="on"] .wa3-tile-helper, .wa3-status-tile[data-state="on"] .wa3-tile-unit { color: inherit; }
     .wa3-tile-copy { display: flex; flex-direction: column; align-items: var(--wa3-tile-copy-align, flex-start); justify-content: center; gap: var(--wa3-tile-copy-gap, 2px); min-width: 0; max-width: 100%; width: auto; flex: 1 1 auto; text-align: var(--wa3-tile-text-align, start); }
-    .wa3-tile-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; width: 100%; min-width: 0; max-width: 100%; max-height: calc(2 * 1.25em); overflow: hidden; color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-family: var(--halcyon-label-font, var(--wa3-font-body)); font-size: var(--wa3-tile-label-size, var(--ha-font-size-m, 14px)); font-weight: calc(var(--wa3-fw-medium) + var(--halcyon-weight-shift, 0)); line-height: 1.25; white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }
+    .wa3-tile-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; width: 100%; min-width: 0; max-width: 100%; max-height: calc(2 * 1.25em); overflow: hidden; color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-family: var(--halcyon-label-font, var(--wa3-font-body)); font-size: var(--wa3-tile-label-size, var(--ha-font-size-m, 14px)); font-weight: calc(var(--wa3-fw-medium) + var(--halcyon-weight-shift, 0)); line-height: 1.25; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: manual; text-overflow: clip; }
     .wa3-tile-value { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: var(--wa3-tile-copy-align, flex-start); gap: 3px; width: 100%; min-width: 0; max-width: 100%; color: var(--halcyon-text, var(--primary-text-color, CanvasText)); line-height: 1.05; font-variant-numeric: tabular-nums; }
     .wa3-tile-value-number { min-width: 0; max-width: 100%; color: inherit; font-family: var(--halcyon-num-font, var(--wa3-font-heading)); font-size: var(--wa3-tile-value-size, clamp(calc(var(--wa3-fs-xl) * 0.95), 11cqw, calc(var(--wa3-fs-xl) * 1.4))); font-weight: calc(var(--halcyon-number-weight, var(--halcyon-num-weight, var(--ha-font-weight-bold, 700))) + var(--halcyon-weight-shift, 0)); line-height: 1.05; letter-spacing: var(--halcyon-num-spacing, -0.02em); overflow-wrap: anywhere; }
     .wa3-tile-unit { flex: none; color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-family: var(--halcyon-label-font, var(--wa3-font-body)); font-size: var(--ha-font-size-m, 14px); font-weight: calc(var(--ha-font-weight-semibold, 600) + var(--halcyon-weight-shift, 0)); line-height: 1.1; letter-spacing: var(--halcyon-label-spacing, normal); }
@@ -3832,17 +3843,31 @@
       if (app.border_radius !== null && app.border_radius !== undefined) styleParts.push(`--wa3-tile-radius:${app.border_radius}px;`);
       const tiles = model.functionTiles.map((tile) => {
         const contentParts = [];
-        if (tile.showIcon !== false) contentParts.push(`<span class="wa3-icon-circle" data-wa3-icon-circle>${icoWrap(tile.icon)}</span>`);
-        const copyParts = [];
-        if (tile.showLabel !== false) copyParts.push(`<span class="wa3-tile-name">${esc(tile.label)}</span>`);
+        const iconHtml = tile.showIcon !== false ? `<span class="wa3-icon-circle" data-wa3-icon-circle>${icoWrap(tile.icon)}</span>` : "";
+        const labelHtml = tile.showLabel !== false ? `<span class="wa3-tile-name">${esc(tile.label)}</span>` : "";
+        let valueHtml = "";
         if (tile.showValue !== false) {
           const numericUnit = /^([+-]?\d+(?:[.,]\d+)?)\s+(\S+)$/.exec(tile.valueText);
-          const valueHtml = numericUnit
+          const reading = numericUnit
             ? `<span class="wa3-tile-value-number">${esc(numericUnit[1])}</span> <span class="wa3-tile-unit">${esc(numericUnit[2])}</span>`
             : `<span class="wa3-tile-value-number">${esc(tile.valueText)}</span>`;
-          copyParts.push(`<span class="wa3-tile-value${tile.unavailable ? " unavailable" : ""}" data-wa3-function-value="${esc(tile.key)}">${valueHtml}</span>`);
+          valueHtml = `<span class="wa3-tile-value${tile.unavailable ? " unavailable" : ""}" data-wa3-function-value="${esc(tile.key)}">${reading}</span>`;
         }
-        if (tile.showHelper && tile.helperText) copyParts.push(`<span class="wa3-tile-helper" data-wa3-function-helper="${esc(tile.key)}">${esc(tile.helperText)}</span>`);
+        const helperHtml = tile.showHelper && tile.helperText ? `<span class="wa3-tile-helper" data-wa3-function-helper="${esc(tile.key)}">${esc(tile.helperText)}</span>` : "";
+        const copyParts = [];
+        if (app.icon_position === "start") {
+          const headParts = [];
+          if (iconHtml) headParts.push(iconHtml);
+          if (labelHtml) headParts.push(labelHtml);
+          if (headParts.length) contentParts.push(`<span class="wa3-tile-head">${headParts.join("")}</span>`);
+          if (valueHtml) copyParts.push(valueHtml);
+          if (helperHtml) copyParts.push(helperHtml);
+        } else {
+          if (iconHtml) contentParts.push(iconHtml);
+          if (labelHtml) copyParts.push(labelHtml);
+          if (valueHtml) copyParts.push(valueHtml);
+          if (helperHtml) copyParts.push(helperHtml);
+        }
         if (copyParts.length) contentParts.push(`<span class="wa3-tile-copy">${copyParts.join("")}</span>`);
         const content = contentParts.join("");
         const variant = FUNCTION_TILE_VARIANTS.includes(tile.variant) ? tile.variant : "default";
