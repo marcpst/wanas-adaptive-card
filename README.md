@@ -1,0 +1,131 @@
+# WANAS Adaptive Card
+
+A custom Home Assistant Lovelace card for WANAS ventilation units. It gives you a clear overview of your unit, its sensors and its weekly schedule, with quick access to settings, Cooling and Fireplace modes. The card is an independent frontend project that works with the original [WANAS Home Assistant Integration](https://github.com/micpub/homeassistant-wanas).
+
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=marcpst&repository=wanas-adaptive-card&category=plugin)
+
+## Screenshots
+
+The screenshots below show the card in Home Assistant with the [Halcyon theme](https://github.com/M1ck0/halcyon). Without Halcyon, the card uses standard Home Assistant theme tokens.
+
+![WANAS Adaptive Card — main view](docs/screenshots/basic.png)
+
+![WANAS Adaptive Card — Settings section](docs/screenshots/settings.png)
+
+![WANAS Adaptive Card — Weekly schedule](docs/screenshots/schedule.png)
+
+## Features
+
+- **Main view** — current temperatures, fan speeds, airflows, heat-recovery efficiency and ΔT history at a glance.
+- **Settings** — switch functions and adjust airflow speeds, comfort temperature and operating modes from one place.
+- **Weekly schedule** — view and edit the weekly schedule directly from the card.
+- **Cooling and Fireplace** — quick header buttons open the existing Cooling and Fireplace controls.
+- **Other available functions** — bypass, ground heat exchanger (GWC), humidifier, zone damper, heater, vacation, party and manual fan controls, depending on what your unit and integration expose.
+- **Visual editor** — configure the card, diagram layout, animations, tile visibility and appearance without writing YAML.
+- **Theme support** — uses Home Assistant theme tokens, optionally adapts to Halcyon theme tokens, and has standard fallbacks.
+
+## Requirements
+
+- Home Assistant. The card is tested with Home Assistant 2026.12.2.
+- The original [WANAS Home Assistant Integration](https://github.com/micpub/homeassistant-wanas) installed and configured with a supported WANAS ventilation unit.
+- A modern browser.
+
+**Important:** this repository contains the frontend card only. The WANAS integration handles communication with the ventilation unit and provides its entities and services. WANAS Adaptive Card does not replace the integration or work as a standalone backend. Available features depend on the entities exposed by your installed integration version.
+
+## Installation
+
+<!-- ha-marketplace:exclude-start -->
+
+### Install from the Home Assistant Marketplace or HACS
+
+1. Install and configure the original WANAS Home Assistant Integration first.
+2. On Home Assistant 2026.11 or newer, open **Settings → Marketplace**, choose **Add from link**, and paste `https://github.com/marcpst/wanas-adaptive-card` (category **Dashboard** / plugin if asked). Once the card is in the default catalog, you can find it by searching for **WANAS Adaptive Card**.
+   On older Home Assistant versions with HACS, open HACS → **Custom repositories**, add the same URL with category **Dashboard**, then install **WANAS Adaptive Card** 3.8.5.
+3. Reload your browser page. A Home Assistant restart is normally not needed for a static card.
+4. Edit a dashboard, choose **Add card**, and search for **WANAS Adaptive**. Alternatively, add a Manual card with the YAML from [Configuration](#configuration).
+
+### Manual installation
+
+1. Download `dist/wanas-adaptive-card.js` from the [latest release](https://github.com/marcpst/wanas-adaptive-card/releases/latest).
+2. Copy it to `/config/www/wanas-adaptive-card/wanas-adaptive-card.js`.
+3. In Home Assistant open **Settings → Dashboards → Resources**, add a **JavaScript module** with URL `/local/wanas-adaptive-card/wanas-adaptive-card.js?v=3.8.5`.
+4. Reload your browser and add a Manual card with the YAML below.
+
+<!-- ha-marketplace:exclude-end -->
+
+## Configuration
+
+The card keeps the custom element name `wanas-adaptive-v3-card` for compatibility with existing dashboards. A minimal card is:
+
+```yaml
+type: custom:wanas-adaptive-v3-card
+schema_version: 4
+name: Ventilation
+```
+
+`schema_version` is `4` in the current release. Older card configurations are migrated in memory by the editor when saved.
+
+### Device and entities
+
+The card automatically finds your WANAS device and its entities through Home Assistant's device and entity registries. Install the WANAS integration first; no entity mapping is needed for a standard single-unit setup.
+
+If you have more than one WANAS unit, choose the unit in the card's visual editor (**WANAS device**) or set it in YAML:
+
+```yaml
+type: custom:wanas-adaptive-v3-card
+schema_version: 4
+device: your_device_registry_id
+```
+
+If your entity IDs differ from the automatically discovered ones, you can override individual entities under `entities:` with the card's role keys. For example:
+
+```yaml
+type: custom:wanas-adaptive-v3-card
+schema_version: 4
+entities:
+  weekly_schedule: sensor.my_wanas_weekly_schedule
+  outdoor_temp: sensor.my_outdoor_temperature
+  cooler_mode: number.my_cooling_mode
+```
+
+Use the role keys defined by the card and the existing entity IDs from your Home Assistant installation. For example, `weekly_schedule` overrides the weekly-schedule entity, `outdoor_temp` the outdoor temperature, and `cooler_mode` the Cooling control.
+
+### Sections and options
+
+Show or hide the main sections with the visual editor or the `sections` map:
+
+```yaml
+type: custom:wanas-adaptive-v3-card
+schema_version: 4
+sections:
+  diagram: true
+  status: true
+  schedule: true
+  settings: true
+  extraSensors: true
+  customTiles: true
+  diagnostics: false
+```
+
+The visual editor also provides controls for the diagram image and positions, responsive overrides, animations, function-tile layout and appearance, custom tiles and diagnostics. Advanced YAML/JSON output is available in the editor's last section; unknown fields in existing configurations are preserved.
+
+To save changes, select **Save** in the dashboard editor. Clicking a header pill or opening a section only changes the local view and does not change the ventilation unit.
+
+## Troubleshooting
+
+- **No WANAS device found** — make sure the original WANAS integration is installed, configured and connected to your unit. With multiple units, select the right one in the visual editor or with `device:`.
+- **Entities show as unavailable** — check the WANAS integration and the entity IDs in Home Assistant. If needed, override the affected roles under `entities:`.
+- **The card does not appear or looks outdated** — confirm the JavaScript module resource is loaded, update the resource's version query string, and reload the browser page with cache disabled.
+- **Some features are missing** — features are shown only when the installed WANAS integration version and unit expose the corresponding entities.
+- **Theme looks different from the screenshots** — the screenshots use Halcyon. The card also works with standard Home Assistant themes; select your preferred theme in your Home Assistant profile.
+
+## Credits & Acknowledgements
+
+- **WANAS Home Assistant Integration** — [micpub/homeassistant-wanas](https://github.com/micpub/homeassistant-wanas). The original backend integration communicates with the WANAS unit and provides the entities and services used by this card. This card is an independent frontend project and is not an official part of that integration.
+- **Halcyon Theme** — [M1ck0/halcyon](https://github.com/M1ck0/halcyon). The screenshots were captured with the Halcyon theme. The card optionally uses Halcyon theme tokens and styles when Halcyon is installed, and includes fallbacks so it works without Halcyon. Halcyon is an independent project and is not part of this repository.
+
+The authors of the WANAS integration and Halcyon are not co-authors of WANAS Adaptive Card. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for license and attribution notices.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).

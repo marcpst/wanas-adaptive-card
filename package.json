@@ -1,0 +1,19 @@
+{
+  "name": "wanas-adaptive-card",
+  "version": "3.8.5",
+  "private": true,
+  "description": "WANAS Adaptive Card — independent Lovelace card for WANAS ventilation units in Home Assistant",
+  "license": "MIT",
+  "type": "commonjs",
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "validate": "node scripts/validate-package.cjs",
+    "test": "node tests/card_wanas_adaptive_v3_check.cjs",
+    "test:unit": "node tests/card_wanas_adaptive_v3_check.cjs",
+    "test:browser": "python3 scripts/run-browser-tests.py",
+    "check": "npm run build && npm run validate && npm test"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
