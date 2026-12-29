@@ -166,14 +166,14 @@
     await group("G1: ładowanie, rejestracja, render główny i wszystkie sekcje", async () => {
       api.clearStorage();
       const { card, hass } = await fresh(baseConfig({ name: "Rekuperacja" }), {});
-      eq(window.WanasAdaptiveV3Card.version, "3.8.13", "wersja globalna");
+      eq(window.WanasAdaptiveV3Card.version, "3.8.14", "wersja globalna");
       check(customElements.get("wanas-adaptive-v3-card"), "zarejestrowany custom element karty");
       check(customElements.get("wanas-adaptive-v3-card-editor"), "zarejestrowany custom element edytora");
       eq(window.WanasAdaptiveV3Card.internals.CARD_TYPE, "wanas-adaptive-v3-card", "identyfikator CARD_TYPE");
       const entries = (window.customCards || []).filter((c) => c.type === "wanas-adaptive-v3-card");
       eq(entries.length, 1, "jeden wpis customCards v3");
       eq(entries[0].name, "WANAS Adaptive 3.8", "nazwa wpisu customCards");
-      eq(card.dataset.wa3Version, "3.8.13", "dataset wersji");
+      eq(card.dataset.wa3Version, "3.8.14", "dataset wersji");
       eq(card.dataset.wa3CardType, undefined, "brak nadmiarowego atrybutu typu");
       eq(card.dataset.wa3Online, "true", "dataset online");
       eq(card.dataset.wa3Preview, undefined, "brak wewnętrznego datasetu podglądu");
@@ -1311,10 +1311,10 @@
             hs.display === "flex" && hs.flexWrap === "wrap" && hs.alignItems === "center" && headerGap >= 0.4 && headerGap <= 7.2 &&
             hr.left >= tr.left + 0.5 && hr.right <= tr.right - 0.5 && cr.top >= tr.top && cr.bottom <= tr.bottom &&
             sameRow && nr.left >= tr.left + 0.5 && nr.right <= tr.right - 0.5 && nr.top >= tr.top && nr.bottom <= vr.top - 7.5 &&
-            Math.abs(vr.left - cr.left) <= 0.8 && Math.abs(vr.left - hr.left) <= 0.8 && vr.top >= Math.max(cr.bottom, nr.bottom) + 7.5 && vr.right <= tr.right - 0.5 && vr.bottom <= tr.bottom - 0.5 &&
+            Math.abs((vr.left - tr.left) - 12) <= 0.1 && vr.top >= Math.max(cr.bottom, nr.bottom) + 7.5 && vr.right <= tr.right - 0.5 && vr.bottom <= tr.bottom - 0.5 &&
             tile.scrollWidth <= Math.ceil(tile.clientWidth) + 1;
         });
-        check(upsLayoutOk, `width ${w}: kafelki mają konstrukcję UPS — ikona i nazwa w górnym nagłówku, wartość w dolnym wierszu wyrównana do lewej krawędzi treści pod ikoną, bez overflow`);
+        check(upsLayoutOk, `width ${w}: kafelki mają konstrukcję UPS — ikona i nazwa w górnym nagłówku, wartość w dolnym wierszu dokładnie 12 px od lewej krawędzi kafelka pod ikoną, bez overflow`);
         const nativeLabelsOk = qa(card, ".wa3-status-tile").every((tile) => {
           const name = tile.querySelector(".wa3-tile-name"); const value = tile.querySelector(".wa3-tile-value"); if (!name || !value) return false;
           const number = value.querySelector(".wa3-tile-value-number"); if (!number) return false;
@@ -1640,7 +1640,7 @@
       api.setStageWidth(800);
       let { card } = await fresh(customConfig, {});
       await api.waitFor(() => { const img = q(card, ".wa3-unit-image"); return img && img.complete && img.naturalWidth === 320; }, 2500);
-      eq(card.dataset.wa3Version, "3.8.13", "karta 3.8.12 z własną grafiką");
+      eq(card.dataset.wa3Version, "3.8.14", "karta 3.8.12 z własną grafiką");
       eq(q(card, "[data-wa3-diagram]").dataset.wa3ImageMode, "custom", "diagram w trybie własnej grafiki");
       const img = q(card, ".wa3-unit-image");
       check(!!img, "renderowany jest obraz własny <img>");
@@ -2100,7 +2100,7 @@
       // Konfiguracja z edytora renderuje się w karcie (end-to-end)
       const richOpts = { byKey: { xf_func_enabled: "on", supply_airflow: "120", extract_airflow: "118", ghe_func_enabled: "on", humidifier_func_enabled: "on", heater_func_enabled: "on", cooler_func_enabled: "on", zone_damper_func_enabled: "on" } };
       const { card: richCard } = await fresh(richConfig, richOpts);
-      eq(richCard.dataset.wa3Version, "3.8.13", "karta z konfiguracji edytora ma wersję 3.8.12");
+      eq(richCard.dataset.wa3Version, "3.8.14", "karta z konfiguracji edytora ma wersję 3.8.12");
       await api.waitFor(() => { const im = q(richCard, ".wa3-unit-image"); return im && im.complete && im.naturalWidth === 320; }, 2500);
       eq(q(richCard, "[data-wa3-diagram]").dataset.wa3ImageMode, "custom", "diagram z edytora w trybie custom");
       eq(q(richCard, ".wa3-unit-image").getAttribute("src"), richConfig.unit_diagram.image.url, "diagram z edytora używa osadzonego pliku data URI");
@@ -4221,7 +4221,7 @@
         card.hass = hass; await api.waitFrames(2);
         return text(q(card, "[data-wa3-date]"));
       };
-      eq(card.dataset.wa3Version, "3.8.13", "3.8.12: testuje wersję 3.8.12");
+      eq(card.dataset.wa3Version, "3.8.14", "3.8.12: testuje wersję 3.8.12");
       eq(text(q(card, "[data-wa3-date]")), "20.12.2026", "3.8.3: domyślne locale pl-PL daje 20.12.2026");
       eq(await setLocale("en-US"), "12/20/2026", "3.8.3: en-US language → 12/20/2026");
       eq(await setLocale("de-DE"), "20.12.2026", "3.8.3: de-DE language → 20.12.2026");
@@ -4269,7 +4269,7 @@
       function rr(el) { return el.getBoundingClientRect(); }
       check(cycleOk, "3.8.3: 100 kolejnych aktualizacji daty i godziny przy 240 px nie zawija ani nie przesuwa pastylek");
       eq(text(q(ccard, "[data-wa3-date]")), "22.12.2026", "3.8.3: po cyklu widoczna jest ostatnia data liczbowa");
-      check(window.__WA383_NUMERIC_DATE_ALIVE === 73 && ccard.isConnected && ccard.dataset.wa3Version === "3.8.13", "3.8.12: zmiany locale i cykl danych nie przeładowały strony ani karty");
+      check(window.__WA383_NUMERIC_DATE_ALIVE === 73 && ccard.isConnected && ccard.dataset.wa3Version === "3.8.14", "3.8.12: zmiany locale i cykl danych nie przeładowały strony ani karty");
       eq(test.serviceCalls.length, 0, "G21: locale, daty i aktualizacje nie wywołują usług"); eq(test.wsCalls.length, 0, "G21: brak WebSocket"); eq(test.networkAttempts.length, 0, "G21: brak sieci"); noRuntimeErrors();
       api.applyTheme("default-light"); api.resetStageWidth(); cleanup();
     });
@@ -4909,12 +4909,12 @@
           const wholeWordNextLine = Math.abs(nr.left - br.left) <= 0.8 && nr.top >= br.bottom + 1.2;
           const nameWraps = ns.whiteSpace === "normal" && ns.overflowWrap === "normal" && ns.wordBreak === "normal" && ns.hyphens === "manual" && ns.textOverflow === "clip" && nr.height <= parseFloat(ns.lineHeight) * 2 + 1.1 && name.scrollHeight <= Math.ceil(name.clientHeight) + 1 && name.scrollWidth <= Math.ceil(name.clientWidth) + 1;
           const valueWraps = vs.display === "flex" && vs.flexWrap === "wrap" && vs.alignItems === "baseline" && vs.columnGap === "3px" && Math.abs(parseFloat(vs.lineHeight) - parseFloat(vs.fontSize) * 1.05) <= 0.08 && Math.abs(parseFloat(vns.lineHeight) - parseFloat(vns.fontSize) * 1.05) <= 0.08 && Math.abs(parseFloat(vns.letterSpacing) + parseFloat(vns.fontSize) * 0.02) <= 0.03 && val.scrollWidth <= Math.ceil(val.clientWidth) + 1 && num.scrollWidth <= Math.ceil(num.clientWidth) + 1 && nrNum.height <= parseFloat(vns.lineHeight) * 2 + 1.5;
-          const valueUnderHead = Math.abs(vr.left - br.left) <= 0.8 && Math.abs(vr.left - hr.left) <= 0.8 && vr.top >= Math.max(br.bottom, nr.bottom) + 7.5 && vr.right <= tr.right - 0.5 && vr.bottom <= tr.bottom - 0.5;
+          const valueUnderHead = Math.abs((vr.left - tr.left) - 12) <= 0.1 && vr.top >= Math.max(br.bottom, nr.bottom) + 7.5 && vr.right <= tr.right - 0.5 && vr.bottom <= tr.bottom - 0.5;
           const inside = nr.left >= tr.left + 0.5 && nr.right <= tr.right - 0.5 && nr.top >= tr.top + 7.5 && nr.bottom <= vr.top - 7.5 && nrNum.left >= tr.left + 0.5 && nrNum.right <= tr.right - 0.5;
           const ok = structure && bubbleInside && (sameRow || wholeWordNextLine) && nameWraps && valueWraps && valueUnderHead && inside && tile.scrollWidth <= Math.ceil(tile.clientWidth) + 1 && tile.scrollHeight <= Math.ceil(tile.clientHeight) + 1 && nr.width > 0 && vr.width > 0 && num.textContent.length > 0 && tile.getAttribute("title") === tile.getAttribute("aria-label") && tile.getAttribute("title").includes(text(name)) && tile.getAttribute("title").includes(text(val));
           if (!ok) nativeProblems.push(`${tile.dataset.wa3Function}:structure=${structure},bubble=${bubbleInside},row=${sameRow},next=${wholeWordNextLine},name=${nameWraps},value=${valueWraps},under=${valueUnderHead},inside=${inside},tile=${tile.scrollWidth}/${tile.clientWidth}/${tile.scrollHeight}/${tile.clientHeight}`);
         }
-        check(nativeProblems.length === 0, `G28 ${width}: wszystkie kafelki funkcji mają konstrukcję UPS (nagłówek ikona+nazwa, wartość pod nim od lewej), naturalne zawijanie bez rozrywania słów i bez overflow ${nativeProblems.slice(0, 2).join(" | ")}`);
+        check(nativeProblems.length === 0, `G28 ${width}: wszystkie kafelki funkcji mają konstrukcję UPS (nagłówek ikona+nazwa, wartość pod nim dokładnie 12 px od lewej krawędzi), naturalne zawijanie bez rozrywania słów i bez overflow ${nativeProblems.slice(0, 2).join(" | ")}`);
         const heights = ftiles.map((t) => R(t).height); check(heights.every((h) => h >= 56 - 1 && h <= 112), `G28 ${width}: kafelki funkcji mają wysokość wynikającą z realnej treści bez sztucznego powiększania (${Math.min(...heights).toFixed(1)}–${Math.max(...heights).toFixed(1)})`);
         const activeCount = qac('[data-wa3-function][data-state="on"]').length; eq(activeCount, 2, `G28 ${width}: dwa aktywne kafelki z mocka pozostają wyróżnione przy każdej szerokości`);
         eq(card.isConnected && window.__WA384_RESPONSIVE_ALIVE === 271, true, `G28 ${width}: karta pozostaje zamontowana i żywa`);
@@ -5238,7 +5238,7 @@
       eq(rowKey("connection"), "Status połączenia", "G31: etykieta statusu połączenia");
       eq(rowValue("connection"), "Połączono", "G31: status połączenia pochodzi z encji connection_status");
       eq(rowKey("card-version"), "Wersja karty", "G31: wersja karty ma osobną etykietę");
-      eq(rowValue("card-version"), "3.8.13", "G31: wersja karty pochodzi z VERSION");
+      eq(rowValue("card-version"), "3.8.14", "G31: wersja karty pochodzi z VERSION");
       eq(rowKey("integration-version"), "Wersja integracji WANAS", "G31: wersja integracji ma osobną etykietę");
       eq(rowValue("integration-version"), "Niedostępna", "G31: wersja integracji jest Niedostępna, gdy HA nie udostępnia wiarygodnych metadanych");
       eq(rowValue("communication-status"), "OK", "G31: klasyfikacja komunikacji jest OK przy connection_status=on");
@@ -5788,7 +5788,7 @@
 
       // Wersje oprogramowania.
       eq(rowLab(card, "card-version"), "Wersja karty", "G34: wersja karty ma osobną etykietę");
-      eq(rowVal(card, "card-version"), "3.8.13", "G34: wersja karty pochodzi z VERSION");
+      eq(rowVal(card, "card-version"), "3.8.14", "G34: wersja karty pochodzi z VERSION");
       eq(rowLab(card, "integration-version"), "Wersja integracji WANAS", "G34: wersja integracji ma osobną etykietę");
       eq(rowVal(card, "integration-version"), "Niedostępna", "G34: brak wiarygodnych metadanych wersji integracji daje Niedostępna");
       check(card._model.diagnostics.software.integrationVersionSource === "unavailable" && card._model.diagnostics.software.integrationVersion !== card._model.diagnostics.software.cardVersion, "G34: wersja integracji nie jest zgadywana ani brana z wersji karty");
@@ -6042,7 +6042,7 @@
       const filterNameRect = filterHead.querySelector(".wa3-tile-name").getBoundingClientRect();
       const filterValueRect = filterCopy.querySelector(".wa3-tile-value").getBoundingClientRect();
       check(filterNameRect.left >= filterBubbleRect.right + 6.5 && Math.abs((filterNameRect.top + filterNameRect.height / 2) - (filterBubbleRect.top + filterBubbleRect.height / 2)) <= 1.2, "G35: nazwa znajduje się po prawej stronie ikony w górnym wierszu");
-      check(Math.abs(filterValueRect.left - filterBubbleRect.left) <= 0.8 && filterValueRect.left < filterNameRect.left - 1 && filterValueRect.top >= Math.max(filterBubbleRect.bottom, filterNameRect.bottom) + 7.5, "G35: wartość znajduje się pod ikoną i nazwą, wyrównana do lewej krawędzi treści kafelka, a nie do nazwy");
+      check(Math.abs((filterValueRect.left - defaultFilterTile.getBoundingClientRect().left) - 12) <= 0.1 && filterValueRect.left < filterNameRect.left - 1 && filterValueRect.top >= Math.max(filterBubbleRect.bottom, filterNameRect.bottom) + 7.5, "G35: wartość znajduje się pod ikoną i nazwą, dokładnie 12 px od lewej krawędzi kafelka — nadal na lewo od nazwy");
 
       // Motywy: bez Halcyon (fallback HA) oraz z Halcyon — wartości i mapa tokenów pozostają bez nowej zależności.
       for (const themeName of api.themes.concat(api.halcyonThemes)) {
@@ -6132,7 +6132,7 @@
           const headerGap = parseFloat(getComputedStyle(headEl).columnGap);
           const sameHeaderRow = nr.left >= bubble.right + headerGap - 0.3 && Math.abs((nr.top + nr.height / 2) - (bubble.top + bubble.height / 2)) <= 1.2;
           const wholeWordBelow = Math.abs(nr.left - bubble.left) <= 0.8 && nr.top >= bubble.bottom + 1.2;
-          check(!!headEl && !!copyEl && !!headEl.querySelector(":scope > .wa3-icon-circle") && !!headEl.querySelector(":scope > .wa3-tile-name") && !!copyEl.querySelector(":scope > .wa3-tile-value") && !copyEl.querySelector(".wa3-tile-name") && getComputedStyle(tile).flexDirection === "column" && getComputedStyle(headEl).flexWrap === "wrap" && (sameHeaderRow || wholeWordBelow) && Math.abs(vr.left - bubble.left) <= 0.8 && nr.right <= tr.right + 0.5 && vr.right <= tr.right + 0.5 && vr.top >= Math.max(bubble.bottom, nr.bottom) + 7.5 && vr.top >= nr.bottom + 0.8 && vnr.left >= tr.left && vnr.right <= tr.right + 0.5 && vnr.bottom <= tr.bottom + 0.5 && vr.bottom <= tr.bottom + 0.5, `G35 width ${width} ${key}: nazwa, wartość i jednostka nie nachodzą na ikonę ani siebie`);
+          check(!!headEl && !!copyEl && !!headEl.querySelector(":scope > .wa3-icon-circle") && !!headEl.querySelector(":scope > .wa3-tile-name") && !!copyEl.querySelector(":scope > .wa3-tile-value") && !copyEl.querySelector(".wa3-tile-name") && getComputedStyle(tile).flexDirection === "column" && getComputedStyle(headEl).flexWrap === "wrap" && (sameHeaderRow || wholeWordBelow) && Math.abs((vr.left - tr.left) - 12) <= 0.15 && nr.right <= tr.right + 0.5 && vr.right <= tr.right + 0.5 && vr.top >= Math.max(bubble.bottom, nr.bottom) + 7.5 && vr.top >= nr.bottom + 0.8 && vnr.left >= tr.left && vnr.right <= tr.right + 0.5 && vnr.bottom <= tr.bottom + 0.5 && vr.bottom <= tr.bottom + 0.5, `G35 width ${width} ${key}: nazwa, wartość i jednostka nie nachodzą na ikonę ani siebie`);
           check(vs.flexWrap === "wrap" && valueEl.scrollWidth <= Math.ceil(valueEl.clientWidth) + 1 && numberEl.scrollWidth <= Math.ceil(numberEl.clientWidth) + 1 && vnr.height <= parseFloat(vns.lineHeight) * 2 + 1.5, `G35 width ${width} ${key}: wartość i ewentualna jednostka mieszczą się w maksymalnie dwóch liniach bez overflow`);
           const nameLineHeight = parseFloat(ns.lineHeight); const lines = Math.round(nr.height / nameLineHeight);
           check(ns.whiteSpace === "normal" && ns.overflowWrap === "normal" && ns.wordBreak === "normal" && ns.hyphens === "manual" && ns.textOverflow === "clip" && lines >= 1 && lines <= 2 && nr.height <= nameLineHeight * 2 + 1.1 && nameEl.scrollHeight <= Math.ceil(nameEl.clientHeight) + 1 && nameEl.scrollWidth <= Math.ceil(nameEl.clientWidth) + 1 && !text(nameEl).includes("…"), `G35 width ${width} ${key}: pełna nazwa mieści się w 1–2 liniach bez ellipsis (${lines} linii: ${text(nameEl)})`);
@@ -6295,7 +6295,7 @@
       cleanup(); api.clearStorage(); api.applyTheme("default-light"); api.resetStageWidth();
     });
 
-    await group("G37: 3.8.13 — rzeczywista konstrukcja UPS: nagłówek ikona+nazwa, wartość pod spodem od lewej i naturalne zawijanie", async () => {
+    await group("G37: 3.8.13–3.8.14 — rzeczywista konstrukcja UPS: nagłówek ikona+nazwa, wartość pod spodem od lewej i naturalne zawijanie", async () => {
       cleanup(); api.clearStorage(); api.applyTheme("default-light"); api.resetStageWidth();
       const { card } = await fresh(baseConfig({ name: "Rekuperacja" }), {}, { openSection: null });
       await api.waitFrames(3);
@@ -6330,9 +6330,10 @@
           const fitsBeside = cr.width + gap + longestWidth <= hr.width + 0.65;
           check(sameRow || (!fitsBeside && wholeWordBelow), `G37 ${label} ${key}: nazwa jest w tym samym rzędzie po prawej stronie ikony, gdy mieści się w całości (${longestWidth.toFixed(1)} px / dostępne ${(hr.width - cr.width - gap).toFixed(1)} px)${fitsBeside ? "" : "; szerszy font platformy przenosi całe słowo do kolejnej linii nagłówka"}`);
           check(nr.right <= tr.right - 0.5 && nr.top >= tr.top + 0.5 && nr.bottom <= vr.top - 7.5, `G37 ${label} ${key}: nazwa mieści się w nagłówku nad wartością bez kolizji`);
-          const aligned = Math.abs(vr.left - cr.left) <= 0.8 && Math.abs(vr.left - hr.left) <= 0.8 && Math.abs(nrNum.left - vr.left) <= Math.ceil(parseFloat(vs.columnGap));
-          const valueNotUnderName = sameRow ? nr.left - vr.left >= 40 : Math.abs(nr.left - vr.left) <= 0.8;
-          check(aligned && valueNotUnderName, `G37 ${label} ${key}: wartość zaczyna się przy lewej krawędzi treści pod ikoną (${(vr.left - tr.left).toFixed(1)} px)${sameRow ? `, a nie pod nazwą (nazwa ${(nr.left - vr.left).toFixed(1)} px w prawo)` : "; nazwa przeniosła się w całości do kolejnej linii nagłówka, więc również startuje z lewej"}`);
+          const valueInset = vr.left - tr.left;
+          const aligned = Math.abs(valueInset - 12) <= 0.1 && Math.abs(nrNum.left - vr.left) <= Math.ceil(parseFloat(vs.columnGap));
+          const valueNotUnderName = !sameRow || nr.left - vr.left >= 25;
+          check(aligned && valueNotUnderName, `G37 ${label} ${key}: wartość zaczyna się dokładnie 12 px od lewej krawędzi kafelka (${valueInset.toFixed(2)} px), w dolnym wierszu pod ikoną${sameRow ? ` i nadal na lewo od nazwy (nazwa ${(nr.left - vr.left).toFixed(1)} px w prawo)` : "; nazwa przeniosła się w całości do kolejnej linii nagłówka"}`);
           const below = vr.top >= Math.max(cr.bottom, nr.bottom) + 7.5 && vr.right <= tr.right - 0.5 && vr.bottom <= tr.bottom - 0.5 && nrNum.right <= tr.right - 0.5 && nrNum.bottom <= tr.bottom - 0.5;
           check(below, `G37 ${label} ${key}: cała wartość i jednostka leżą w dolnym wierszu pod ikoną i nazwą, w granicach kafelka`);
           check(ns.whiteSpace === "normal" && ns.overflowWrap === "normal" && ns.wordBreak === "normal" && ns.hyphens === "manual" && ns.textOverflow === "clip" && !text(name).includes("…"), `G37 ${label} ${key}: nazwa używa naturalnego zawijania tylko między słowami, bez anywhere/hyphenation/ellipsis`);
@@ -6379,6 +6380,36 @@
       check(getComputedStyle(end).flexDirection === "row" && !end.querySelector(".wa3-tile-head") && !!end.querySelector(":scope > .wa3-icon-circle") && !!end.querySelector(":scope > .wa3-tile-copy > .wa3-tile-name"), "G37: jawne legacy icon_position=end zachowuje dotychczasowy układ poziomy i strukturę DOM");
       cleanup(); api.clearStorage(); api.applyTheme("default-light"); api.resetStageWidth();
       noRuntimeErrors(); eq(test.serviceCalls.length, 0, "G37: testy struktury i pozycji nie wywołują usług"); eq(test.wsCalls.length, 0, "G37: brak wywołań WebSocket"); eq(test.networkAttempts.length, 0, "G37: brak prób sieci");
+    });
+
+    await group("G38: 3.8.14 — rzeczywista współrzędna X wartości względem lewej krawędzi kafelka wynosi dokładnie 12 px", async () => {
+      cleanup(); api.clearStorage(); api.applyTheme("default-light"); api.resetStageWidth();
+      const { card } = await fresh(baseConfig({ name: "Rekuperacja" }), {}, { openSection: null });
+      await api.waitFrames(3);
+      for (const width of [610, 390]) {
+        api.setStageWidth(width); await api.waitFrames(3);
+        const tiles = qa(card, "[data-wa3-function]");
+        eq(tiles.length, 6, `G38 width ${width}: wszystkie sześć małych kafelków jest zmierzonych`);
+        const rows = [];
+        for (const tile of tiles) {
+          const key = tile.dataset.wa3Function;
+          const tr = tile.getBoundingClientRect(); const value = tile.querySelector(":scope > .wa3-tile-copy > .wa3-tile-value"); const vr = value.getBoundingClientRect();
+          const icon = tile.querySelector(":scope > .wa3-tile-head > .wa3-icon-circle").getBoundingClientRect(); const name = tile.querySelector(":scope > .wa3-tile-head > .wa3-tile-name").getBoundingClientRect();
+          const inset = +(vr.left - tr.left).toFixed(3);
+          rows.push({ key, inset, top: +(vr.top - tr.top).toFixed(3), iconLeft: +(icon.left - tr.left).toFixed(3), iconTop: +(icon.top - tr.top).toFixed(3), nameLeft: +(name.left - tr.left).toFixed(3), nameTop: +(name.top - tr.top).toFixed(3) });
+          check(Math.abs(inset - 12) <= 0.05, `G38 width ${width} ${key}: rzeczywista współrzędna X wartości względem lewej krawędzi kafelka = ${inset.toFixed(2)} px (oczekiwano dokładnie 12.00 px; przed 3.8.14 było ${width === 610 ? "9.00" : "7.00"} px)`);
+          check(Math.abs(inset - +(icon.left - tr.left).toFixed(3)) > 0.1, `G38 width ${width} ${key}: wartość nie jest już przypięta do współrzędnej ikony (ikona ${(icon.left - tr.left).toFixed(2)} px, wartość ${inset.toFixed(2)} px)`);
+          check(vr.top >= Math.max(icon.bottom, name.bottom) + 7.5 && value.scrollWidth <= Math.ceil(value.clientWidth) + 1 && tile.scrollWidth <= Math.ceil(tile.clientWidth) + 1, `G38 width ${width} ${key}: wartość pozostaje w dolnym wierszu, bez overflow i bez kolizji`);
+        }
+        const insets = rows.map((r) => r.inset);
+        check(Math.max(...insets) - Math.min(...insets) <= 0.05 && insets.every((n) => Math.abs(n - 12) <= 0.05), `G38 width ${width}: wszystkie sześć wartości ma identyczną współrzędną X = ${insets[0].toFixed(3)} px (${insets.map((n) => n.toFixed(3)).join(", ")})`);
+        const grid = q(card, ".wa3-status-grid"); const cardEl = q(card, ".wa3-card");
+        check(grid.scrollWidth <= Math.ceil(grid.clientWidth) + 1 && cardEl.scrollWidth <= Math.ceil(cardEl.clientWidth) + 1, `G38 width ${width}: brak poziomego overflow siatki i karty`);
+        // Wartości leżą dokładnie pod lewym obszarem wewnętrznym, a nie pod nazwą ani ikoną.
+        check(rows.every((r) => r.top === rows[0].top), `G38 width ${width}: wszystkie wartości zachowują tę samą współrzędną Y w dolnym wierszu (${rows[0].top.toFixed(2)} px)`);
+      }
+      noRuntimeErrors(); eq(test.serviceCalls.length, 0, "G38: pomiar współrzędnych nie wywołuje usług"); eq(test.wsCalls.length, 0, "G38: brak wywołań WebSocket"); eq(test.networkAttempts.length, 0, "G38: brak prób sieci");
+      cleanup(); api.clearStorage(); api.applyTheme("default-light"); api.resetStageWidth();
     });
 
     const result = {

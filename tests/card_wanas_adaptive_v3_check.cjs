@@ -112,7 +112,7 @@ function buildModel(hass, cfg = defaultConfig()) {
 }
 
 // --- 1. static/source assertions ------------------------------------------------
-eq(api.version, "3.8.13", "wersja karty");
+eq(api.version, "3.8.14", "wersja karty");
 eq(api.schemaVersion, 4, "schema_version");
 eq(ctx.window.customCards[0].name, "WANAS Adaptive 3.8", "nazwa wpisu customCards zgodna z wersją");
 eq(I.CARD_TYPE, "wanas-adaptive-v3-card", "typ karty (custom element bez prefiksu)");
@@ -1061,7 +1061,7 @@ deepEq(model.diagnostics.groups.map((g) => g.title), ["Informacje o urządzeniu"
 deepEq(model.diagnostics.groups.map((g) => g.tiles.length), [6, 8, 2, 10, 4, 4], "3.8.10: model danych zawiera 34 parametry w sześciu sekcjach");
 deepEq(model.diagnostics.groups[1].tiles.map((t) => t.key), ["connection", "communication-status", "heartbeat", "last-error", "reconnect-attempts", "integration", "readouts", "stale-threshold"], "3.8.10: sekcja komunikacji ma osiem osobnych parametrów bez Szczegółów połączenia");
 deepEq(model.diagnostics.groups[2].tiles.map((t) => t.label), ["Wersja karty", "Wersja integracji WANAS"], "3.8.10: sekcja wersji rozdziela kartę i integrację");
-eq(model.diagnostics.software.cardVersion, "3.8.13", "3.8.10: wersja karty pochodzi z VERSION");
+eq(model.diagnostics.software.cardVersion, "3.8.14", "3.8.10: wersja karty pochodzi z VERSION");
 eq(model.diagnostics.software.integrationVersion, "Niedostępna", "3.8.10: wersja integracji bez wiarygodnego źródła HA to Niedostępna");
 eq(model.diagnostics.software.integrationVersionSource, "unavailable", "3.8.10: źródło wersji integracji jest jawnie oznaczone jako unavailable");
 check(Array.isArray(model.diagnostics.limitations) && model.diagnostics.limitations.length === 3 && model.diagnostics.limitations.every((item) => item.key && item.title && item.description), "3.8.10: ograniczenia integracji mają nazwę i opis");
@@ -1117,7 +1117,7 @@ check(diagClosedHtml.includes('data-wa3-diag-row="stale-threshold"') && diagClos
 check(diagClosedHtml.includes('data-wa3-diag-row="last-error" data-tone="neutral" data-empty="true"') && diagClosedHtml.includes('<span class="wa3-diag-key" data-wa3-diag-key>Ostatni błąd połączenia</span><span class="wa3-diag-value" data-wa3-diag-value>—</span>'), "3.8.10: pusty last_error jest prezentowany jako — bez nazwy atrybutu backendu");
 check(diagClosedHtml.includes('data-wa3-diag-row="reconnect-attempts" data-tone="neutral"') && diagClosedHtml.includes('<span class="wa3-diag-key" data-wa3-diag-key>Liczba ponownych prób połączenia</span><span class="wa3-diag-value" data-wa3-diag-value>0</span>'), "3.8.10: reconnect_attempts=0 jest czytelną liczbą całkowitą");
 check(!diagClosedHtml.includes("last_error:") && !diagClosedHtml.includes("reconnect_attempts:"), "3.8.10: techniczne nazwy atrybutów nie są widoczne w panelu");
-check(diagClosedHtml.includes('data-wa3-diag-row="card-version"') && diagClosedHtml.includes('<span class="wa3-diag-key" data-wa3-diag-key>Wersja karty</span><span class="wa3-diag-value" data-wa3-diag-value>3.8.13</span>'), "3.8.10: panel prezentuje wersję karty z VERSION");
+check(diagClosedHtml.includes('data-wa3-diag-row="card-version"') && diagClosedHtml.includes('<span class="wa3-diag-key" data-wa3-diag-key>Wersja karty</span><span class="wa3-diag-value" data-wa3-diag-value>3.8.14</span>'), "3.8.10: panel prezentuje wersję karty z VERSION");
 check(diagClosedHtml.includes('data-wa3-diag-row="integration-version" data-tone="muted"') && diagClosedHtml.includes('<span class="wa3-diag-key" data-wa3-diag-key>Wersja integracji WANAS</span><span class="wa3-diag-value" data-wa3-diag-value>Niedostępna</span>'), "3.8.10: brak wiarygodnej wersji integracji pokazuje Niedostępna");
 const optionalFixtureId = fixtureId("extsen_th_humidity_livingroom");
 check(diagClosedHtml.includes(`data-wa3-diag-row="optional-extsen_th_humidity_livingroom" data-tone="info"`) && diagClosedHtml.includes(`<span class="wa3-diag-key" data-wa3-diag-key>Wilgotność salonu</span><span class="wa3-diag-value" data-wa3-diag-value>unknown · ${optionalFixtureId}</span>`), "3.8.10: opcjonalny czujnik ma nazwę jako etykietę i stan z entity_id jako wartość");
@@ -2063,7 +2063,7 @@ check(!tileButtons3813.some((html) => /<span class="wa3-tile-copy">[\s\S]*<span 
 const startTileCss3813 = (source.match(/\n    \.wa3-status-tile\[data-wa3-icon-position="start"\] \{([^}]*)\}/) || ["", ""])[1];
 check(startTileCss3813.includes("flex-direction: column") && startTileCss3813.includes("align-items: flex-start") && startTileCss3813.includes("justify-content: space-between") && startTileCss3813.includes("gap: 8px"), "3.8.13: kafelek start ma pionowy flex UPS: column, flex-start, space-between, gap 8 px");
 check(source.includes('.wa3-status-tile[data-wa3-icon-position="start"] .wa3-tile-head { display: flex; flex-wrap: wrap; align-items: center; column-gap: 7px; row-gap: 2px; width: 100%; min-width: 0; max-width: 100%; }'), "3.8.13: nagłówek .wa3-tile-head układa ikonę i nazwę poziomo z gap 7 px i naturalnym zawijaniem");
-check(source.includes('.wa3-status-tile[data-wa3-icon-position="start"] .wa3-tile-copy { flex: 0 0 auto; justify-content: flex-start; width: 100%; }'), "3.8.13: dolny kontener wartości zaczyna się od lewej krawędzi wewnętrznego obszaru kafelka, a nie od nazwy");
+check(source.includes('.wa3-status-tile[data-wa3-icon-position="start"] .wa3-tile-copy { flex: 0 0 auto; justify-content: flex-start; width: 100%; padding-left: 3px; }'), "3.8.13: dolny kontener wartości ma bazowy padding-left 3 px, który razem z paddingiem kafelka daje 12 px od jego lewej krawędzi");
 check(source.includes('.wa3-status-tile[data-wa3-icon-position="start"] .wa3-tile-head .wa3-tile-name { flex: 1 1 0; width: auto; min-width: min-content; max-width: 100%; }'), "3.8.13: nazwa w nagłówku rośnie w dostępnej szerokości, ale nie kurczy się poniżej min-content najdłuższego słowa");
 check(source.includes('@container (max-width: 153px)') && source.includes('154px - 100cqw') && source.includes('@container (max-width: 137px)') && source.includes('calc(100cqw - 131px)'), "3.8.13: wąskie kafelki wykorzystują wewnętrzny padding i zmniejszają odstęp ikona–nazwa zamiast dzielić wyraz");
 check(source.includes('overflow-wrap: normal; word-break: normal; hyphens: manual; text-overflow: clip;') && !source.includes('overflow-wrap: anywhere; text-overflow: clip'), "3.8.13: nazwa zawija się wyłącznie naturalnie między słowami — bez anywhere, word-break i automatycznych myślników");
@@ -2071,7 +2071,10 @@ check(source.includes('const headParts = [];\n          if (iconHtml) headParts.
 const endModel3813 = buildModel(makeHass(), defaultConfig({ function_tiles: { appearance: { icon_position: "end", content_align: "end" } } }));
 const endHtml3813 = diagProto._renderFunctionTiles.call(diagProto, endModel3813);
 check(!endHtml3813.includes('class="wa3-tile-head"') && endHtml3813.includes('<span class="wa3-icon-circle"') && endHtml3813.includes('<span class="wa3-tile-copy"><span class="wa3-tile-name">'), "3.8.13: jawne legacy icon_position=end zachowuje poprzedni DOM i nie psuje kompatybilności konfiguracji");
-eq(api.version, "3.8.13", "3.8.13: wersja publiczna karty");
+eq(api.version, "3.8.14", "3.8.13: wersja publiczna karty");
+check(source.includes('.wa3-status-tile[data-wa3-icon-position="start"] .wa3-tile-copy { padding-left: calc(3px + 0.5 * min(16px, max(0px, 154px - 100cqw))); }'), "3.8.14: w wąskim kafelku padding wartości kompensuje ujemny margines kontenera, dzięki czemu wartość nadal startuje 12 px od lewej krawędzi");
+check(source.includes('.wa3-status-tile[data-wa3-icon-position="start"] { flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 8px; }') && source.includes(".wa3-status-tile[data-wa3-icon-position=\"start\"] .wa3-tile-head { display: flex;"), "3.8.14: korekta dotyczy wyłącznie kontenera wartości — reguły kafelka i nagłówka ikona+nazwa pozostają bez zmian");
+check(source.includes("min-height: var(--wa3-tile-min-height, 56px); padding: var(--wa3-tile-pad-y, 8px) var(--wa3-tile-pad-x, 8px); container-type: inline-size;"), "3.8.14: padding całego kafelka i jego wymiary pozostają bez zmian");
 
 (async () => {
   try { await run383AsyncChecks(); } catch (err) { failures.push(`wyjątek w testach async 3.8.3: ${err && err.stack ? err.stack : err}`); }

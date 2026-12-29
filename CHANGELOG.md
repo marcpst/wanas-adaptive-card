@@ -2,6 +2,27 @@
 
 All notable changes to WANAS Adaptive Card are documented here.
 
+## [3.8.14] — 2026-12-29
+
+**Adjust metric value left inset**
+
+### Changed
+
+- Increased only the value text's left inset in the six default small function tiles. `.wa3-tile-copy` now adds `padding-left: 3px` on top of the tile's existing `1px` border and `8px` left padding, placing every value exactly at **12 px from the tile's outer left edge**, matching the measured PowerWalker UPS value inset.
+- In narrow responsive tiles, where the value container reclaims part of the tile's horizontal padding, the copy inset grows by half of that reclaimed width. The value therefore stays exactly **12 px** from the tile's outer left edge at every width while the icon, name, tile padding and outer dimensions remain unchanged.
+- The value remains in the lower row under the icon/header and starts well to the left of the name. Values and units, typography, colors, theme tokens, fallbacks, icons/discs, tile dimensions, grid gaps, wrapping and interactions are unchanged. The value box's right edge stays where it was in 3.8.13; only its left inset and content width change by the added 3 px.
+
+### Compatibility
+
+- Card version: `3.8.14`.
+- Configuration schema version: `4` (unchanged).
+- No changes to the micpub integration, backend, entities, services, Modbus communication, schedules, controls or device state. No production HAOS deployment.
+- Halcyon remains optional; no theme detection, token reading, mapping or fallback logic was modified.
+
+### Tests
+
+- Added G38 browser regression checks measuring the actual bounding-box X of the `.wa3-tile-value` relative to its tile's left edge for all six tiles at desktop 610 px and mobile 390 px: each must be exactly 12 px, with no horizontal overflow and unchanged lower-row Y alignment. Updated G8/G28/G35/G37 geometry expectations and Node CSS assertions; all typography, theme, wrapping and appearance regressions remain covered.
+
 ## [3.8.13] — 2026-12-29
 
 **Match UPS tile content alignment**

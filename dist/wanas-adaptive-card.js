@@ -1,4 +1,4 @@
-/* WANAS Adaptive Card 3.8.13
+/* WANAS Adaptive Card 3.8.14
  * Independent Lovelace card for WANAS 355V XF, built from scratch for Home Assistant 2026.12.2.
  * Theme tokens only, native HA components with HTML fallbacks, mock-only tests.
  * No imports, no network, no direct Modbus, no automatic device writes.
@@ -7,7 +7,7 @@
 (function () {
   "use strict";
 
-  const VERSION = "3.8.13";
+  const VERSION = "3.8.14";
   const SCHEMA_VERSION = 4;
   const CARD_TYPE = "wanas-adaptive-v3-card";
   const EDITOR_TYPE = "wanas-adaptive-v3-card-editor";
@@ -2211,10 +2211,11 @@
     .wa3-status-tile[data-wa3-icon-position="start"] { flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 8px; }
     .wa3-status-tile[data-wa3-icon-position="start"] .wa3-tile-head { display: flex; flex-wrap: wrap; align-items: center; column-gap: 7px; row-gap: 2px; width: 100%; min-width: 0; max-width: 100%; }
     .wa3-status-tile[data-wa3-icon-position="start"] .wa3-tile-head .wa3-tile-name { flex: 1 1 0; width: auto; min-width: min-content; max-width: 100%; }
-    .wa3-status-tile[data-wa3-icon-position="start"] .wa3-tile-copy { flex: 0 0 auto; justify-content: flex-start; width: 100%; }
+    .wa3-status-tile[data-wa3-icon-position="start"] .wa3-tile-copy { flex: 0 0 auto; justify-content: flex-start; width: 100%; padding-left: 3px; }
     /* Wąski kafelek: wykorzystaj wewnętrzny padding, aby najdłuższe słowo nazwy (14 px) zmieściło się obok bańki 40 px. */
     @container (max-width: 153px) {
       .wa3-status-tile[data-wa3-icon-position="start"] .wa3-tile-head, .wa3-status-tile[data-wa3-icon-position="start"] .wa3-tile-copy { width: calc(100% + min(16px, max(0px, 154px - 100cqw))); max-width: calc(100% + min(16px, max(0px, 154px - 100cqw))); margin-left: calc(-0.5 * min(16px, max(0px, 154px - 100cqw))); margin-right: calc(-0.5 * min(16px, max(0px, 154px - 100cqw))); }
+      .wa3-status-tile[data-wa3-icon-position="start"] .wa3-tile-copy { padding-left: calc(3px + 0.5 * min(16px, max(0px, 154px - 100cqw))); }
     }
     @container (max-width: 137px) {
       .wa3-status-tile[data-wa3-icon-position="start"] .wa3-tile-head { column-gap: clamp(0.5px, calc(100cqw - 131px), 7px); }
