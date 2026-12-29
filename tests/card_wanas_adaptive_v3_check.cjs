@@ -99,7 +99,7 @@ function buildModel(hass, cfg = defaultConfig()) {
 }
 
 // --- 1. static/source assertions ------------------------------------------------
-eq(api.version, "3.8.6", "wersja karty");
+eq(api.version, "3.8.7", "wersja karty");
 eq(api.schemaVersion, 4, "schema_version");
 eq(ctx.window.customCards[0].name, "WANAS Adaptive 3.8", "nazwa wpisu customCards zgodna z wersją");
 eq(I.CARD_TYPE, "wanas-adaptive-v3-card", "typ karty (custom element bez prefiksu)");
@@ -1027,7 +1027,7 @@ eq(model.extraSensorsAvailable, false, "brak dodatkowych czujników w fixture");
 eq(model.schedule.complete, true, "model schedule complete");
 eq(model.diagnostics.missing.length, 0, "diagnostyka: 0 brakujących encji");
 check(model.diagnostics.unsupported.length >= 3, "diagnostyka: lista ograniczeń");
-// --- 3.8.6: Diagnostyka w wzorcu PowerWalker UPS Card ---
+// --- 3.8.7: Diagnostyka w modelu panelu UPS (wiersze label/value) ---
 const diagProto = I.WanasAdaptiveV3Card.prototype;
 check(Array.isArray(model.diagnostics.groups) && model.diagnostics.groups.length === 3, "diagnostyka: model danych zachowuje trzy źródłowe grupy");
 deepEq(model.diagnostics.groups.map((g) => g.title), ["Informacje o urządzeniu", "Komunikacja i odczyty", "Konfiguracja i komunikaty"], "diagnostyka: tytuły źródłowych grup bez zmian");

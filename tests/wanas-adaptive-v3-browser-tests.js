@@ -166,14 +166,14 @@
     await group("G1: ładowanie, rejestracja, render główny i wszystkie sekcje", async () => {
       api.clearStorage();
       const { card, hass } = await fresh(baseConfig({ name: "Rekuperacja" }), {});
-      eq(window.WanasAdaptiveV3Card.version, "3.8.6", "wersja globalna");
+      eq(window.WanasAdaptiveV3Card.version, "3.8.7", "wersja globalna");
       check(customElements.get("wanas-adaptive-v3-card"), "zarejestrowany custom element karty");
       check(customElements.get("wanas-adaptive-v3-card-editor"), "zarejestrowany custom element edytora");
       eq(window.WanasAdaptiveV3Card.internals.CARD_TYPE, "wanas-adaptive-v3-card", "identyfikator CARD_TYPE");
       const entries = (window.customCards || []).filter((c) => c.type === "wanas-adaptive-v3-card");
       eq(entries.length, 1, "jeden wpis customCards v3");
       eq(entries[0].name, "WANAS Adaptive 3.8", "nazwa wpisu customCards");
-      eq(card.dataset.wa3Version, "3.8.6", "dataset wersji");
+      eq(card.dataset.wa3Version, "3.8.7", "dataset wersji");
       eq(card.dataset.wa3CardType, undefined, "brak nadmiarowego atrybutu typu");
       eq(card.dataset.wa3Online, "true", "dataset online");
       eq(card.dataset.wa3Preview, undefined, "brak wewnętrznego datasetu podglądu");
@@ -1630,7 +1630,7 @@
       api.setStageWidth(800);
       let { card } = await fresh(customConfig, {});
       await api.waitFor(() => { const img = q(card, ".wa3-unit-image"); return img && img.complete && img.naturalWidth === 320; }, 2500);
-      eq(card.dataset.wa3Version, "3.8.6", "karta 3.8.6 z własną grafiką");
+      eq(card.dataset.wa3Version, "3.8.7", "karta 3.8.7 z własną grafiką");
       eq(q(card, "[data-wa3-diagram]").dataset.wa3ImageMode, "custom", "diagram w trybie własnej grafiki");
       const img = q(card, ".wa3-unit-image");
       check(!!img, "renderowany jest obraz własny <img>");
@@ -2090,7 +2090,7 @@
       // Konfiguracja z edytora renderuje się w karcie (end-to-end)
       const richOpts = { byKey: { xf_func_enabled: "on", supply_airflow: "120", extract_airflow: "118", ghe_func_enabled: "on", humidifier_func_enabled: "on", heater_func_enabled: "on", cooler_func_enabled: "on", zone_damper_func_enabled: "on" } };
       const { card: richCard } = await fresh(richConfig, richOpts);
-      eq(richCard.dataset.wa3Version, "3.8.6", "karta z konfiguracji edytora ma wersję 3.8.6");
+      eq(richCard.dataset.wa3Version, "3.8.7", "karta z konfiguracji edytora ma wersję 3.8.7");
       await api.waitFor(() => { const im = q(richCard, ".wa3-unit-image"); return im && im.complete && im.naturalWidth === 320; }, 2500);
       eq(q(richCard, "[data-wa3-diagram]").dataset.wa3ImageMode, "custom", "diagram z edytora w trybie custom");
       eq(q(richCard, ".wa3-unit-image").getAttribute("src"), richConfig.unit_diagram.image.url, "diagram z edytora używa osadzonego pliku data URI");
@@ -4153,11 +4153,11 @@
       check(overHead.first === "courier new" && overHead.size === "17.25px" && overHead.weight === "430" && overHead.line === "24.15px", "3.8: etykiety diagramu skalują się z tokenu xs i interlinii condensed");
       check(overValue.first === "courier new" && overValue.size === "24px" && overValue.weight === "730" && overValue.line === "33.6px", "3.8: wartości temperatur/przepływów używają skali l, wagi bold i interlinii condensed motywu");
       const overDiagSummary = styleOf(".wa3-diag-summary-title"); const overDiagGroupTitle = styleOf(".wa3-diag-group-title"); const overDiagKey = styleOf(".wa3-diag-key"); const overDiagValue = styleOf(".wa3-diag-value");
-      check(overDiagSummary.first === "courier new" && overDiagSummary.size === "24px" && overDiagSummary.weight === "600" && overDiagSummary.line === "33.6px", "3.8.6: nagłówek diagnostyki skaluje skalę l i interlię motywu");
-      check(overDiagGroupTitle.first === "courier new" && overDiagGroupTitle.size === "15px" && overDiagGroupTitle.weight === "600" && overDiagGroupTitle.line === "21px", "3.8.6: nagłówek grupy diagnostyki skaluje token xs i interlię condensed");
-      check(overDiagKey.first === "courier new" && overDiagKey.size === "15px" && overDiagKey.weight === "530" && overDiagKey.line === "21.75px", "3.8.6: etykieta wiersza diagnostyki skaluje token xs i wagę medium motywu");
-      check(overDiagValue.first === "courier new" && overDiagValue.size === "18px" && overDiagValue.weight === "730" && overDiagValue.line === "26.1px", "3.8.6: wartość wiersza diagnostyki skaluje token s i wagę bold motywu");
-      check(diagDetailsG20.open === true && card._ui.diagnosticsOpen === true && q(card, "details[data-wa3-diagnostics-details]") === diagDetailsG20, "3.8.6: zmiana tokenów typografii zachowuje otwartą diagnostykę bez wymiany elementu details");
+      check(overDiagSummary.first === "courier new" && overDiagSummary.size === "24px" && overDiagSummary.weight === "600" && overDiagSummary.line === "33.6px", "3.8.7: nagłówek diagnostyki skaluje skalę l i interlię motywu");
+      check(overDiagGroupTitle.first === "courier new" && overDiagGroupTitle.size === "15px" && overDiagGroupTitle.weight === "600" && overDiagGroupTitle.line === "21px", "3.8.7: nagłówek grupy diagnostyki skaluje token xs i interlię condensed");
+      check(overDiagKey.first === "courier new" && overDiagKey.size === "15px" && overDiagKey.weight === "530" && overDiagKey.line === "21.75px", "3.8.7: etykieta wiersza diagnostyki skaluje token xs i wagę medium motywu");
+      check(overDiagValue.first === "courier new" && overDiagValue.size === "18px" && overDiagValue.weight === "730" && overDiagValue.line === "26.1px", "3.8.7: wartość wiersza diagnostyki skaluje token s i wagę bold motywu");
+      check(diagDetailsG20.open === true && card._ui.diagnosticsOpen === true && q(card, "details[data-wa3-diagnostics-details]") === diagDetailsG20, "3.8.7: zmiana tokenów typografii zachowuje otwartą diagnostykę bez wymiany elementu details");
       check(overTile.first === "courier new" && overTile.size === "21px" && overTile.weight === "600" && overTile.line === "29.4px" && overTileValue.size === "18px" && overTileValue.weight === "430" && overTileValue.line === "25.2px", "3.8.4: nazwa i stan kafelka skalują domyślne 14/12 px przez --ha-font-size-m (→21/18 px), a wagi pochodzą z natywnego 600+weight-shift i body motywu");
       check(overDay.size === "19.5px" && overDay.weight === "730" && overDay.line === "27.3px" && overTh.size === "22.5px" && overTh.weight === "730" && overTh.line === "31.5px", "3.8: harmonogram (dni, nagłówki i komórki) skaluje clamp i wagi z tokenów motywu");
       await openSection(card, "settings");
@@ -4210,7 +4210,7 @@
         card.hass = hass; await api.waitFrames(2);
         return text(q(card, "[data-wa3-date]"));
       };
-      eq(card.dataset.wa3Version, "3.8.6", "3.8.6: testuje wersję 3.8.6");
+      eq(card.dataset.wa3Version, "3.8.7", "3.8.7: testuje wersję 3.8.7");
       eq(text(q(card, "[data-wa3-date]")), "20.12.2026", "3.8.3: domyślne locale pl-PL daje 20.12.2026");
       eq(await setLocale("en-US"), "12/20/2026", "3.8.3: en-US language → 12/20/2026");
       eq(await setLocale("de-DE"), "20.12.2026", "3.8.3: de-DE language → 20.12.2026");
@@ -4258,7 +4258,7 @@
       function rr(el) { return el.getBoundingClientRect(); }
       check(cycleOk, "3.8.3: 100 kolejnych aktualizacji daty i godziny przy 240 px nie zawija ani nie przesuwa pastylek");
       eq(text(q(ccard, "[data-wa3-date]")), "22.12.2026", "3.8.3: po cyklu widoczna jest ostatnia data liczbowa");
-      check(window.__WA383_NUMERIC_DATE_ALIVE === 73 && ccard.isConnected && ccard.dataset.wa3Version === "3.8.6", "3.8.6: zmiany locale i cykl danych nie przeładowały strony ani karty");
+      check(window.__WA383_NUMERIC_DATE_ALIVE === 73 && ccard.isConnected && ccard.dataset.wa3Version === "3.8.7", "3.8.7: zmiany locale i cykl danych nie przeładowały strony ani karty");
       eq(test.serviceCalls.length, 0, "G21: locale, daty i aktualizacje nie wywołują usług"); eq(test.wsCalls.length, 0, "G21: brak WebSocket"); eq(test.networkAttempts.length, 0, "G21: brak sieci"); noRuntimeErrors();
       api.applyTheme("default-light"); api.resetStageWidth(); cleanup();
     });
@@ -5119,7 +5119,7 @@
       api.applyTheme("default-light"); api.resetStageWidth(); cleanup();
     });
 
-    await group("G31: 3.8.6 — Diagnostyka w modelu panelu UPS (wiersze label/value)", async () => {
+    await group("G31: 3.8.7 — Diagnostyka w modelu panelu UPS (wiersze label/value)", async () => {
       cleanup(); api.clearStorage(); api.applyTheme("default-light"); api.resetStageWidth();
       const diagCfg = baseConfig({ name: "Rekuperacja", sections: { diagnostics: true }, diagnostics: { stale_after_minutes: 7 } });
       const { card, hass } = await fresh(diagCfg, {

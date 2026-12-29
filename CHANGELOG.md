@@ -2,6 +2,23 @@
 
 All notable changes to WANAS Adaptive Card are documented here.
 
+## [3.8.7] — 2026-12-29
+
+### Fixed
+
+- Rebuilt the **Diagnostyka** presentation to follow the PowerWalker UPS Card diagnostic panel model while keeping the WANAS `mdi:stethoscope` header icon.
+- Replaced the diagnostic tile grid and separate notice cards with one shared rounded diagnostic panel containing grouped, read-only `label/value` rows.
+- Restored clear information hierarchy: secondary labels on the left, stronger values on the right, group headings and subtle separators between groups.
+- Improved readability and responsiveness: long labels and values wrap in full without ellipsis or horizontal scrolling, including on narrow cards.
+- Preserved the collapsed-by-default native disclosure, rotating chevron, independent open state and all existing diagnostic data, severity semantics and read-only behavior.
+
+### Compatibility
+
+- Card version: `3.8.7`.
+- Configuration schema version: `4` (unchanged, compatible with 3.8.6 configurations).
+- Custom element name: `wanas-adaptive-v3-card` (unchanged).
+- No changes to WANAS integration, entities, services, Modbus registers or device communication.
+
 ## [3.8.6] — 2026-12-29
 
 ### Added
