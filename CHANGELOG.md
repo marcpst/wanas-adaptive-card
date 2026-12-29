@@ -2,6 +2,29 @@
 
 All notable changes to WANAS Adaptive Card are documented here.
 
+## [3.8.11] — 2026-12-29
+
+**Align ventilation tiles with the UPS visual hierarchy**
+
+### Changed
+
+- Removed the border and tile box-shadow from the two main telemetry tiles (**Sprawność odzysku** and **ΔT**) so they integrate with the card surface like the UPS reference tiles. Their shared `surface-2` background, radius, dimensions, gauge, value, unit, chart and interactions are unchanged.
+- Corrected the typography hierarchy of the six compact function tiles to match the UPS metric tiles: the label is now the smaller, muted description (`12 px`, medium weight, secondary/muted text token) and the value is the larger, prominent reading (`16 px`, bold numeric weight, primary text token, tabular numerals). Default size relationships use the existing `--ha-font-size-m` scaling and do not increase the compact tile height.
+- Corrected the semantic token assignment on `.wa3-tile-name` / `.wa3-tile-value`: names use `--halcyon-muted` with the existing `--secondary-text-color` fallback; values use `--halcyon-text` with the existing `--primary-text-color` fallback. Active/status tile colors, icon discs, icon sizes, backgrounds, units, values and grid layout remain unchanged.
+- Exact built-in default `function_tiles.appearance` blocks from 3.8.10 are migrated in memory to the new 12/16 px hierarchy without rewriting saved YAML; custom appearance values continue to be respected.
+
+### Compatibility
+
+- Card version: `3.8.11`.
+- Configuration schema version: `4` (unchanged).
+- Custom element name and card YAML contract: unchanged.
+- Works with standard Home Assistant themes without Halcyon and with the existing Halcyon token layer; no new theme detection, token resolution, fallback mechanism or dependency was introduced.
+- No changes to the micpub WANAS integration, backend, entities, services, Modbus communication, schedules, controls or device state. No production HAOS deployment.
+
+### Tests
+
+- Updated Node and Firefox assertions for borderless telemetry, inverted semantic typography, default size migration, all theme profiles (with and without Halcyon), 2 × 3 grid, unchanged icons/values and narrow/desktop overflow-free layout.
+
 ## [3.8.10] — 2026-12-29
 
 **Reorganize the diagnostics panel layout**

@@ -112,7 +112,7 @@ function buildModel(hass, cfg = defaultConfig()) {
 }
 
 // --- 1. static/source assertions ------------------------------------------------
-eq(api.version, "3.8.10", "wersja karty");
+eq(api.version, "3.8.11", "wersja karty");
 eq(api.schemaVersion, 4, "schema_version");
 eq(ctx.window.customCards[0].name, "WANAS Adaptive 3.8", "nazwa wpisu customCards zgodna z wersją");
 eq(I.CARD_TYPE, "wanas-adaptive-v3-card", "typ karty (custom element bez prefiksu)");
@@ -213,8 +213,9 @@ check(!efficiencyRender.includes("data-action=\"more-info\""), "3.8.4: pochodna 
 const telemetryCssRegion = source.slice(source.indexOf("    .wa3-telemetry {"), source.indexOf("    .wa3-banner {", source.indexOf("    .wa3-telemetry {")));
 check(telemetryCssRegion.includes("repeat(auto-fit, minmax(min(100%, 134px), 1fr))") && telemetryCssRegion.includes("grid-auto-rows: 1fr") && telemetryCssRegion.includes("align-items: stretch") && telemetryCssRegion.includes("gap: clamp(8px, 2.2cqw, 12px)"), "3.8.4: para kafelków używa wspólnej siatki auto-fit z minimalną szerokością 134 px wynikającą z natywnej treści, równej wysokości i płynnego odstępu");
 check(telemetryCssRegion.includes("padding: calc(11px * var(--halcyon-pad, 1)) calc(13px * var(--halcyon-pad, 1))") && efficiencyCss.includes("column-gap: clamp(4px, 2cqi, 6px)") && cssBlock(".wa3-efficiency-reading").includes("gap: clamp(2px, 1cqi, 3px)") && efficiencyValueCss.includes("clamp(var(--wa3-fs-21), 20cqi, var(--wa3-fs-32))") && efficiencyUnitCss.includes("clamp(var(--wa3-fs-12), 10cqi, var(--wa3-fs-15))"), "3.8.4: padding 11/13×pad oraz płynne cqi wartości, jednostki i odstępów mieszczą odczyt obok gauge bez lokalnych progów");
-check(telemetryCssRegion.includes("container-type: inline-size") && telemetryCssRegion.includes("background: var(--halcyon-surface-2, color-mix(") && telemetryCssRegion.includes("--halcyon-line") && telemetryCssRegion.includes("--halcyon-round") && telemetryCssRegion.includes("--halcyon-tile-shadow") && telemetryCssRegion.includes("--halcyon-accent") && telemetryCssRegion.includes("--halcyon-font-display") && telemetryCssRegion.includes("--halcyon-weight-shift"), "3.8.4: tło surface-2, linia, promień 18×round, cień, font i waga pochodzą z tokenów Halcyon");
+check(telemetryCssRegion.includes("container-type: inline-size") && telemetryCssRegion.includes("background: var(--halcyon-surface-2, color-mix(") && telemetryCssRegion.includes("border: 0;") && telemetryCssRegion.includes("box-shadow: none;") && telemetryCssRegion.includes("--halcyon-round") && telemetryCssRegion.includes("--halcyon-accent") && telemetryCssRegion.includes("--halcyon-font-display") && telemetryCssRegion.includes("--halcyon-weight-shift"), "3.8.11: telemetria zachowuje tło surface-2, promień 18×round, font i wagę, ale nie używa linii ani cienia kafelka");
 check(!telemetryCssRegion.includes("--hx-g") && !telemetryCssRegion.includes("linear-gradient("), "3.8.4: telemetria nie dodaje własnego gradientu tła — używa płaskiej powierzchni i tokenów natywnych");
+check(!telemetryCssRegion.includes("--halcyon-line") && !telemetryCssRegion.includes("--halcyon-tile-shadow") && !telemetryCssRegion.includes("border: var(--halcyon-line-width") && !telemetryCssRegion.includes("box-shadow: var(--halcyon-tile-shadow"), "3.8.11: oba główne kafelki nie mają obramowania ani cienia imitującego obramowanie");
 check(telemetryCssRegion.includes(".wa3-delta-tile { appearance: none;") && telemetryCssRegion.includes("cursor: pointer") && telemetryCssRegion.includes("transition: background-color 0.25s, color 0.25s, box-shadow 0.25s") && telemetryCssRegion.includes('data-action="more-info"]:active { transform: scale(0.98); }'), "3.8.4: klikalny ΔT jest natywnym przyciskiem z animacją natywnego kafelka, bez własnych opóźnień");
 check(cssBlock(".wa3-delta-area").includes("18%, transparent") && cssBlock(".wa3-delta-line").includes("stroke: var(--halcyon-accent"), "3.8.4: wykres ΔT zachowuje wzór SensorCard — obszar 18% i linia akcentu 2 px");
 check(!/#[0-9a-fA-F]{3,8}\b|\brgba?\s*\(/.test(telemetryCssRegion), "3.8.4: CSS telemetrii nie zawiera hardcoded HEX/RGB");
@@ -227,8 +228,8 @@ const tileValueCss = cssBlock(".wa3-tile-value");
 check(statusBaseCss.includes("display: flex") && statusBaseCss.includes("align-items: center") && statusBaseCss.includes("justify-content: flex-start") && statusBaseCss.includes("gap: var(--wa3-tile-gap, 10px)") && statusBaseCss.includes("min-height: var(--wa3-tile-min-height, 56px)") && statusBaseCss.includes("padding: var(--wa3-tile-pad-y, 8px) var(--wa3-tile-pad-x, 8px)"), "3.8.4: domyślny kafel funkcji ma układ bańka po lewej i treść po prawej, 10 px odstępu i 8 px paddingu jak Halcyon Room .tog");
 check(statusBaseCss.includes("background: var(--halcyon-surface-2, color-mix(") && statusBaseCss.includes("border-radius: var(--wa3-tile-radius, calc(16px * var(--halcyon-round, 1)))") && statusBaseCss.includes("box-shadow: var(--halcyon-tile-shadow, none)") && statusBaseCss.includes("transition: background-color 0.25s, color 0.25s, box-shadow 0.25s"), "3.8.4: bazowy kafel używa surface-2, promienia 16×round, cienia kafelka i animacji 0,25 s z Halcyon");
 check(iconCircleCss.includes("width: var(--wa3-icon-circle, 40px)") && iconCircleCss.includes("border-radius: var(--halcyon-circle, 50%)") && iconCircleCss.includes("background: var(--halcyon-surface, color-mix(") && iconCircleCss.includes("color: var(--halcyon-text-2") && source.includes(".wa3-icon-circle .wa3-ico { width: var(--wa3-tile-icon-size, 18px);"), "3.8.4: bańka ikony jest okręgiem na powierzchni surface z ikoną 18 px w kolorze text-2");
-check(tileNameCss.includes("var(--halcyon-text") && tileNameCss.includes("calc(600 + var(--halcyon-weight-shift, 0))") && tileNameCss.includes("white-space: nowrap") && tileNameCss.includes("text-overflow: ellipsis"), "3.8.4: nazwa kafelka ma typografię natywnego .tog i kontrolowany ellipsis zamiast łamania");
-check(tileValueCss.includes("var(--halcyon-muted") && tileValueCss.includes("white-space: nowrap") && tileValueCss.includes("text-overflow: ellipsis"), "3.8.4: stan kafelka jest przyciszonym, jednoliniowym opisem jak small.muted w natywnym togu");
+check(tileNameCss.includes("color: var(--halcyon-muted, var(--secondary-text-color, CanvasText))") && tileNameCss.includes("font-size: var(--wa3-tile-label-size, var(--wa3-fs-12))") && tileNameCss.includes("font-weight: calc(var(--wa3-fw-medium) + var(--halcyon-weight-shift, 0))") && tileNameCss.includes("white-space: nowrap") && tileNameCss.includes("text-overflow: ellipsis"), "3.8.11: nazwa mała kafelka używa tokenu tekstu drugorzędnego, mniejszej skali i wagi etykiety z zachowanym ellipsis");
+check(tileValueCss.includes("color: var(--halcyon-text, var(--primary-text-color, CanvasText))") && tileValueCss.includes("font-family: var(--halcyon-num-font, var(--wa3-font-body))") && tileValueCss.includes("font-size: var(--wa3-tile-value-size, var(--wa3-fs-16))") && tileValueCss.includes("font-weight: var(--halcyon-num-weight, var(--wa3-fw-bold))") && tileValueCss.includes("font-variant-numeric: tabular-nums") && tileValueCss.includes("white-space: nowrap") && tileValueCss.includes("text-overflow: ellipsis"), "3.8.11: wartość małego kafelka używa głównego tokenu tekstu, większej skali, wagi liczbowej i tabular-nums");
 const nativeOnRule = '.wa3-status-tile[data-state="on"] { background: var(--hx-g, none), var(--halcyon-on, var(--state-active-color, var(--primary-color, CanvasText))); color: var(--halcyon-on-ink, var(--halcyon-ink, var(--text-primary-color, CanvasText))); border-color: transparent; box-shadow: var(--halcyon-on-shadow, none); }';
 check(source.includes(nativeOnRule), "3.8.4: aktywny kafel używa dokładnie natywnej recepty TILE_ON — --hx-g, --halcyon-on, on-ink i on-shadow");
 check(source.includes('.wa3-status-tile[data-state="on"] .wa3-icon-circle { background: color-mix(in srgb, currentColor 12%, transparent); color: inherit; }'), "3.8.4: aktywna bańka przejmuje currentColor z przezroczystością 12% jak w Halcyon");
@@ -365,8 +366,8 @@ eq(nDefault.effective.function_tiles.appearance.border_radius, null, "domyślny 
 eq(nDefault.effective.function_tiles.appearance.icon_size, 18, "3.8.4: domyślna wielkość ikony kafelka = 18 px natywnej bańki");
 eq(nDefault.effective.function_tiles.appearance.icon_container_size, 40, "domyślna wielkość kontenera ikony");
 eq(nDefault.effective.function_tiles.appearance.icon_position, "start", "3.8.4: domyślna pozycja ikony = start, jak natywny tog");
-eq(nDefault.effective.function_tiles.appearance.label_size, 14, "3.8.4: domyślna wielkość nazwy kafelka = 14 px natywnego toga");
-eq(nDefault.effective.function_tiles.appearance.value_size, 12, "domyślna wielkość wartości kafelka");
+eq(nDefault.effective.function_tiles.appearance.label_size, 12, "3.8.11: domyślna wielkość nazwy kafelka = 12 px (mniejsza etykieta)");
+eq(nDefault.effective.function_tiles.appearance.value_size, 16, "3.8.11: domyślna wielkość wartości kafelka = 16 px (wyraźnie większa niż nazwa)");
 eq(nDefault.effective.function_tiles.appearance.helper_size, 11, "domyślna wielkość helpera");
 eq(nDefault.effective.function_tiles.appearance.content_align, "start", "3.8.4: domyślne wyrównanie treści kafelka = start");
 for (const key of I.FUNCTION_TILE_KEYS) {
@@ -1053,7 +1054,7 @@ deepEq(model.diagnostics.groups.map((g) => g.title), ["Informacje o urządzeniu"
 deepEq(model.diagnostics.groups.map((g) => g.tiles.length), [6, 8, 2, 10, 4, 4], "3.8.10: model danych zawiera 34 parametry w sześciu sekcjach");
 deepEq(model.diagnostics.groups[1].tiles.map((t) => t.key), ["connection", "communication-status", "heartbeat", "last-error", "reconnect-attempts", "integration", "readouts", "stale-threshold"], "3.8.10: sekcja komunikacji ma osiem osobnych parametrów bez Szczegółów połączenia");
 deepEq(model.diagnostics.groups[2].tiles.map((t) => t.label), ["Wersja karty", "Wersja integracji WANAS"], "3.8.10: sekcja wersji rozdziela kartę i integrację");
-eq(model.diagnostics.software.cardVersion, "3.8.10", "3.8.10: wersja karty pochodzi z VERSION");
+eq(model.diagnostics.software.cardVersion, "3.8.11", "3.8.10: wersja karty pochodzi z VERSION");
 eq(model.diagnostics.software.integrationVersion, "Niedostępna", "3.8.10: wersja integracji bez wiarygodnego źródła HA to Niedostępna");
 eq(model.diagnostics.software.integrationVersionSource, "unavailable", "3.8.10: źródło wersji integracji jest jawnie oznaczone jako unavailable");
 check(Array.isArray(model.diagnostics.limitations) && model.diagnostics.limitations.length === 3 && model.diagnostics.limitations.every((item) => item.key && item.title && item.description), "3.8.10: ograniczenia integracji mają nazwę i opis");
@@ -1109,7 +1110,7 @@ check(diagClosedHtml.includes('data-wa3-diag-row="stale-threshold"') && diagClos
 check(diagClosedHtml.includes('data-wa3-diag-row="last-error" data-tone="neutral" data-empty="true"') && diagClosedHtml.includes('<span class="wa3-diag-key" data-wa3-diag-key>Ostatni błąd połączenia</span><span class="wa3-diag-value" data-wa3-diag-value>—</span>'), "3.8.10: pusty last_error jest prezentowany jako — bez nazwy atrybutu backendu");
 check(diagClosedHtml.includes('data-wa3-diag-row="reconnect-attempts" data-tone="neutral"') && diagClosedHtml.includes('<span class="wa3-diag-key" data-wa3-diag-key>Liczba ponownych prób połączenia</span><span class="wa3-diag-value" data-wa3-diag-value>0</span>'), "3.8.10: reconnect_attempts=0 jest czytelną liczbą całkowitą");
 check(!diagClosedHtml.includes("last_error:") && !diagClosedHtml.includes("reconnect_attempts:"), "3.8.10: techniczne nazwy atrybutów nie są widoczne w panelu");
-check(diagClosedHtml.includes('data-wa3-diag-row="card-version"') && diagClosedHtml.includes('<span class="wa3-diag-key" data-wa3-diag-key>Wersja karty</span><span class="wa3-diag-value" data-wa3-diag-value>3.8.10</span>'), "3.8.10: panel prezentuje wersję karty z VERSION");
+check(diagClosedHtml.includes('data-wa3-diag-row="card-version"') && diagClosedHtml.includes('<span class="wa3-diag-key" data-wa3-diag-key>Wersja karty</span><span class="wa3-diag-value" data-wa3-diag-value>3.8.11</span>'), "3.8.10: panel prezentuje wersję karty z VERSION");
 check(diagClosedHtml.includes('data-wa3-diag-row="integration-version" data-tone="muted"') && diagClosedHtml.includes('<span class="wa3-diag-key" data-wa3-diag-key>Wersja integracji WANAS</span><span class="wa3-diag-value" data-wa3-diag-value>Niedostępna</span>'), "3.8.10: brak wiarygodnej wersji integracji pokazuje Niedostępna");
 const optionalFixtureId = fixtureId("extsen_th_humidity_livingroom");
 check(diagClosedHtml.includes(`data-wa3-diag-row="optional-extsen_th_humidity_livingroom" data-tone="info"`) && diagClosedHtml.includes(`<span class="wa3-diag-key" data-wa3-diag-key>Wilgotność salonu</span><span class="wa3-diag-value" data-wa3-diag-value>unknown · ${optionalFixtureId}</span>`), "3.8.10: opcjonalny czujnik ma nazwę jako etykietę i stan z entity_id jako wartość");
@@ -2008,6 +2009,25 @@ check(modelB389.diagnostics.summary.requiredReadable === 57 && modelB389.diagnos
 check(modelB389.diagnostics.notices.some((item) => item.key === "no-issues") && !modelB389.diagnostics.notices.some((item) => /Mapowanie zastępcze|fallback/i.test(`${item.key} ${item.label}`)), "3.8.9/G: pełne mapowanie nie tworzy fałszywych ostrzeżeń");
 eq(modelA389.diagnostics.heartbeat.status, "OK", "3.8.9/G: prawidłowy heartbeat pozostaje OK");
 eq(modelA389.diagnostics.summary.stale, 0, "3.8.9/G: brak fałszywych STALE po zmianie resolvera");
+
+// --- 3.8.11: korekta wizualna kafelków pod diagramem ---------------------------
+check(I.defaultFunctionTilesConfig().appearance.label_size === 12 && I.defaultFunctionTilesConfig().appearance.value_size === 16, "3.8.11: domyślna hierarchia typografii małych kafelków to nazwa 12 px i wartość 16 px");
+check(I.defaultFunctionTilesConfig().appearance.value_size >= I.defaultFunctionTilesConfig().appearance.label_size * 1.3, "3.8.11: wartość jest wyraźnie większa od nazwy (co najmniej 1,3×)");
+const previousAppearance3811 = { height: "auto", min_height: 56, padding_x: 8, padding_y: 8, border_radius: null, icon_size: 18, icon_container_size: 40, icon_position: "start", label_size: 14, value_size: 12, helper_size: 11, content_align: "start" };
+const nPrevious3811 = I.normalizeConfig({ schema_version: 4, function_tiles: { appearance: { ...previousAppearance3811 } } });
+deepEq(nPrevious3811.effective.function_tiles.appearance, I.defaultFunctionTilesConfig().appearance, "3.8.11: dokładny domyślny blok wyglądu z 3.8.10 dostaje nową hierarchię typografii bez zmiany surowego YAML");
+deepEq(nPrevious3811.raw.function_tiles.appearance, previousAppearance3811, "3.8.11: migracja nie przepisuje zapisanego bloku appearance użytkownika");
+eq(nPrevious3811.warnings.length, 0, "3.8.11: migracja poprzedniego domyślnego wyglądu nie tworzy ostrzeżeń");
+const nPreviousCustom3811 = I.normalizeConfig({ schema_version: 4, function_tiles: { appearance: { ...previousAppearance3811, value_size: 15 } } });
+eq(nPreviousCustom3811.effective.function_tiles.appearance.label_size, 14, "3.8.11: częściowo własny blok appearance zachowuje jawny rozmiar nazwy");
+eq(nPreviousCustom3811.effective.function_tiles.appearance.value_size, 15, "3.8.11: częściowo własny blok appearance zachowuje jawny rozmiar wartości");
+const nNewExplicit3811 = I.normalizeConfig({ schema_version: 4, function_tiles: { appearance: { ...I.defaultFunctionTilesConfig().appearance } } });
+deepEq(nNewExplicit3811.effective.function_tiles.appearance, I.defaultFunctionTilesConfig().appearance, "3.8.11: jawny nowy domyślny blok appearance jest stabilny");
+check(I.defaultFunctionTilesConfig().appearance.icon_size === 18 && I.defaultFunctionTilesConfig().appearance.icon_container_size === 40 && I.defaultFunctionTilesConfig().appearance.icon_position === "start", "3.8.11: ikony i ich pozycja pozostają bez zmian");
+check(I.defaultFunctionTilesConfig().appearance.min_height === 56 && I.defaultFunctionTilesConfig().appearance.padding_x === 8 && I.defaultFunctionTilesConfig().appearance.padding_y === 8 && I.defaultFunctionTilesConfig().appearance.border_radius === null, "3.8.11: wysokość, padding i promień małych kafelków pozostają bez zmian");
+check(model.functionTiles.length === 6 && model.functionTiles[0].valueText === "53 d." && model.functionTiles[0].label === "Zużycie filtra", "3.8.11: wartości, jednostki i etykiety sześciu kafelków pozostają bez zmian");
+deepEq(model.functionTiles.map((item) => item.key), ["filter_wear_status", "summer_bypass", "frost_protection", "primary_heater", "vacation", "cooler"], "3.8.11: kolejność sześciu kafelków funkcji pozostaje bez zmian");
+check(model.functionTiles.every((item) => item.showIcon !== false && item.showLabel !== false && item.showValue !== false && item.variant === "default"), "3.8.11: widoczność części, warianty i mapowanie kafelków pozostają bez zmian");
 
 (async () => {
   try { await run383AsyncChecks(); } catch (err) { failures.push(`wyjątek w testach async 3.8.3: ${err && err.stack ? err.stack : err}`); }

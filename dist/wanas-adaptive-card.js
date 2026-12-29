@@ -1,4 +1,4 @@
-/* WANAS Adaptive Card 3.8.10
+/* WANAS Adaptive Card 3.8.11
  * Independent Lovelace card for WANAS 355V XF, built from scratch for Home Assistant 2026.12.2.
  * Theme tokens only, native HA components with HTML fallbacks, mock-only tests.
  * No imports, no network, no direct Modbus, no automatic device writes.
@@ -7,7 +7,7 @@
 (function () {
   "use strict";
 
-  const VERSION = "3.8.10";
+  const VERSION = "3.8.11";
   const SCHEMA_VERSION = 4;
   const CARD_TYPE = "wanas-adaptive-v3-card";
   const EDITOR_TYPE = "wanas-adaptive-v3-card-editor";
@@ -306,6 +306,11 @@
     icon_size: 22, icon_container_size: 40, icon_position: "top", label_size: 12.5,
     value_size: 12, helper_size: 11, content_align: "center",
   });
+  const PREVIOUS_FUNCTION_TILE_APPEARANCE = Object.freeze({
+    height: "auto", min_height: 56, padding_x: 8, padding_y: 8, border_radius: null,
+    icon_size: 18, icon_container_size: 40, icon_position: "start", label_size: 14,
+    value_size: 12, helper_size: 11, content_align: "start",
+  });
 
   function defaultDiagramAnimations() {
     return {
@@ -362,8 +367,8 @@
         icon_size: 18,
         icon_container_size: 40,
         icon_position: "start",
-        label_size: 14,
-        value_size: 12,
+        label_size: 12,
+        value_size: 16,
         helper_size: 11,
         content_align: "start",
       },
@@ -880,10 +885,14 @@
 
   // Starsze dashboardy zapisują pełny blok domyślnych wyglądów z 3.7/3.8.2.
   // Dokładne dopasowanie dostaje nowy wygląd natywny; każda własna wartość pozostaje bez zmian.
+  function matchesFunctionTileAppearance(value, template) {
+    const keys = Object.keys(template);
+    return Object.keys(value).length === keys.length && keys.every((key) => value[key] === template[key]);
+  }
+
   function isLegacyFunctionTileAppearance(value) {
     if (!isObject(value)) return false;
-    const keys = Object.keys(LEGACY_FUNCTION_TILE_APPEARANCE);
-    return Object.keys(value).length === keys.length && keys.every((key) => value[key] === LEGACY_FUNCTION_TILE_APPEARANCE[key]);
+    return matchesFunctionTileAppearance(value, LEGACY_FUNCTION_TILE_APPEARANCE) || matchesFunctionTileAppearance(value, PREVIOUS_FUNCTION_TILE_APPEARANCE);
   }
 
   function normalizeFunctionTilesConfig(raw, warnings) {
@@ -2071,7 +2080,7 @@
     .wa3-top-status:not(.is-offline) .wa3-status-dot { background: var(--success-color, var(--state-active-color, var(--primary-color, CanvasText))); }
     .wa3-top-status.is-offline { color: var(--error-color, var(--primary-text-color, CanvasText)); font-weight: var(--wa3-fw-medium); }
     .wa3-telemetry { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 134px), 1fr)); grid-auto-rows: 1fr; align-items: stretch; gap: clamp(8px, 2.2cqw, 12px); min-width: 0; margin: 8px 0 12px; }
-    .wa3-telemetry-tile { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 132px; overflow: hidden; container-type: inline-size; padding: calc(11px * var(--halcyon-pad, 1)) calc(13px * var(--halcyon-pad, 1)); border: var(--halcyon-line-width, 1px) solid var(--halcyon-line, transparent); border-radius: calc(18px * var(--halcyon-round, 1)); background: var(--halcyon-surface-2, color-mix(in srgb, var(--primary-text-color, CanvasText) 6%, var(--ha-card-background, var(--card-background-color, Canvas)))); color: var(--halcyon-text, var(--primary-text-color, CanvasText)); box-shadow: var(--halcyon-tile-shadow, none); }
+    .wa3-telemetry-tile { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 132px; overflow: hidden; container-type: inline-size; padding: calc(11px * var(--halcyon-pad, 1)) calc(13px * var(--halcyon-pad, 1)); border: 0; border-radius: calc(18px * var(--halcyon-round, 1)); background: var(--halcyon-surface-2, color-mix(in srgb, var(--primary-text-color, CanvasText) 6%, var(--ha-card-background, var(--card-background-color, Canvas)))); color: var(--halcyon-text, var(--primary-text-color, CanvasText)); box-shadow: none; }
     .wa3-telemetry-name { color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-size: var(--wa3-fs-14); font-weight: calc(500 + var(--halcyon-weight-shift, 0)); line-height: var(--wa3-lh-condensed); }
     .wa3-efficiency { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: space-between; align-items: center; column-gap: clamp(4px, 2cqi, 6px); row-gap: 6px; }
     .wa3-efficiency .wa3-telemetry-name { grid-column: 1; grid-row: 1; align-self: start; }
@@ -2208,8 +2217,8 @@
     .wa3-status-tile[data-state="on"] .wa3-icon-circle { background: color-mix(in srgb, currentColor 12%, transparent); color: inherit; }
     .wa3-status-tile[data-state="on"] .wa3-tile-name, .wa3-status-tile[data-state="on"] .wa3-tile-value, .wa3-status-tile[data-state="on"] .wa3-tile-helper { color: inherit; }
     .wa3-tile-copy { display: flex; flex-direction: column; align-items: var(--wa3-tile-copy-align, flex-start); justify-content: center; gap: var(--wa3-tile-copy-gap, 2px); min-width: 0; max-width: 100%; width: auto; flex: 1 1 auto; text-align: var(--wa3-tile-text-align, start); }
-    .wa3-tile-name { color: var(--halcyon-text, var(--primary-text-color, CanvasText)); font-size: var(--wa3-tile-label-size, var(--wa3-fs-14)); font-weight: calc(600 + var(--halcyon-weight-shift, 0)); line-height: var(--wa3-lh-condensed); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-    .wa3-tile-value { color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-size: var(--wa3-tile-value-size, var(--wa3-fs-12)); font-weight: var(--wa3-fw-body); line-height: var(--wa3-lh-condensed); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .wa3-tile-name { color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-size: var(--wa3-tile-label-size, var(--wa3-fs-12)); font-weight: calc(var(--wa3-fw-medium) + var(--halcyon-weight-shift, 0)); line-height: var(--wa3-lh-condensed); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .wa3-tile-value { color: var(--halcyon-text, var(--primary-text-color, CanvasText)); font-family: var(--halcyon-num-font, var(--wa3-font-body)); font-size: var(--wa3-tile-value-size, var(--wa3-fs-16)); font-weight: var(--halcyon-num-weight, var(--wa3-fw-bold)); font-variant-numeric: tabular-nums; line-height: var(--wa3-lh-condensed); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
     .wa3-tile-helper { color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-size: var(--wa3-tile-helper-size, var(--wa3-fs-11)); line-height: var(--wa3-lh-condensed); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
     .wa3-tile-value.unavailable { color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); }
     .wa3-extra-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: var(--wa3-space-2) 10px; }
