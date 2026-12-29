@@ -2291,49 +2291,51 @@
     .wa3-error-item { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px; border-radius: var(--ha-border-radius-md, 10px); border: 1px solid var(--error-color, currentColor); background: color-mix(in srgb, var(--error-color, CanvasText) 10%, var(--card-background-color, Canvas)); color: var(--primary-text-color, CanvasText); text-align: left; cursor: pointer; }
     .wa3-error-item ha-state-icon, .wa3-error-item ha-icon, .wa3-error-item .wa3-fallback-icon { color: var(--state-icon-error-color, var(--error-color, CanvasText)); }
     .wa3-diagnostics-section { margin-top: 10px; min-width: 0; }
-    .wa3-diagnostics { min-width: 0; }
+    .wa3-diagnostics {
+      --wa3-diag-bg: var(--halcyon-surface-2, color-mix(in srgb, var(--primary-text-color, CanvasText) 6%, var(--ha-card-background, var(--card-background-color, Canvas))));
+      --wa3-diag-hover: var(--halcyon-surface-3, color-mix(in srgb, var(--primary-text-color, CanvasText) 12%, var(--ha-card-background, var(--card-background-color, Canvas))));
+      --wa3-diag-rule: var(--halcyon-line, var(--divider-color, color-mix(in srgb, var(--primary-text-color, CanvasText) 14%, transparent)));
+      --wa3-diag-muted: var(--halcyon-muted, var(--secondary-text-color, CanvasText));
+      --wa3-diag-value: var(--halcyon-text, var(--primary-text-color, CanvasText));
+      --wa3-diag-strong: var(--halcyon-strong, var(--halcyon-text, var(--primary-text-color, CanvasText)));
+      --wa3-diag-chevron-bg: var(--halcyon-surface-3, color-mix(in srgb, var(--primary-text-color, CanvasText) 12%, var(--ha-card-background, var(--card-background-color, Canvas))));
+      --wa3-diag-well-bg: var(--halcyon-surface, color-mix(in srgb, var(--halcyon-text, var(--primary-text-color, CanvasText)) 8%, transparent));
+      --wa3-diag-well-ink: var(--halcyon-text-2, var(--secondary-text-color, CanvasText));
+      --wa3-diag-radius: calc(18px * var(--halcyon-round, 1));
+      --wa3-diag-radius-sm: calc(var(--wa3-diag-radius) * 0.55);
+      --wa3-diag-shadow: var(--halcyon-tile-shadow, none);
+      --wa3-diag-well-shadow: var(--halcyon-well-shadow, var(--halcyon-tile-shadow, none));
+      --wa3-diag-focus: var(--halcyon-accent, var(--primary-color, CanvasText));
+      min-width: 0; border-radius: var(--wa3-diag-radius); background: var(--wa3-diag-bg); box-shadow: var(--wa3-diag-shadow);
+    }
     .wa3-diag-summary {
       display: flex; align-items: center; gap: calc(11px * var(--halcyon-gap, 1)); min-height: 64px;
       padding: calc(10px * var(--halcyon-pad, 1)) calc(12px * var(--halcyon-pad, 1));
-      border: 0; border-radius: calc(18px * var(--halcyon-round, 1));
-      background: var(--halcyon-surface-2, color-mix(in srgb, var(--primary-text-color, CanvasText) 6%, var(--ha-card-background, var(--card-background-color, Canvas))));
-      color: var(--halcyon-text, var(--primary-text-color, CanvasText));
+      border: 0; border-radius: var(--wa3-diag-radius);
+      background: var(--wa3-diag-bg); color: var(--wa3-diag-strong);
       font-family: var(--wa3-font-body); font-size: var(--wa3-fs-16); font-weight: calc(600 + var(--halcyon-weight-shift, 0)); line-height: var(--wa3-lh-condensed);
-      list-style: none; cursor: pointer; transition: background-color 0.25s ease;
+      list-style: none; cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease;
     }
-    .wa3-diag-summary:hover { background: var(--halcyon-surface-3, color-mix(in srgb, var(--primary-text-color, CanvasText) 12%, var(--ha-card-background, var(--card-background-color, Canvas)))); }
+    .wa3-diag-summary:hover { background: var(--wa3-diag-hover); }
     .wa3-diag-summary::-webkit-details-marker { display: none; }
-    .wa3-diag-summary:focus-visible { outline: 2px solid var(--halcyon-accent, var(--primary-color, CanvasText)); outline-offset: 2px; }
+    .wa3-diag-summary:focus-visible { outline: 2px solid var(--wa3-diag-focus); outline-offset: 2px; }
     .wa3-diag-summary-title { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-    .wa3-diag-chevron { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; margin-left: auto; border-radius: var(--halcyon-circle, 50%); background: var(--halcyon-surface, var(--ha-card-background, var(--card-background-color, Canvas))); color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); line-height: 0; transition: transform 0.2s ease; }
+    .wa3-diag-chevron { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; margin-left: auto; border-radius: var(--halcyon-circle, 50%); background: var(--wa3-diag-chevron-bg); color: var(--wa3-diag-strong); box-shadow: var(--wa3-diag-well-shadow); line-height: 0; transition: transform 0.2s ease; }
+    .wa3-diagnostics[open] > .wa3-diag-summary { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
     .wa3-diagnostics[open] > .wa3-diag-summary .wa3-diag-chevron { transform: rotate(180deg); }
-    .wa3-diag-body { padding-top: calc(10px * var(--halcyon-gap, 1)); min-width: 0; }
+    .wa3-diag-body { min-width: 0; }
     .wa3-diagnostics[open] > .wa3-diag-body { animation: wa3-diag-reveal 0.22s ease-out; }
-    .wa3-diag-grid { --wa3-diag-gap: calc(10px * var(--halcyon-gap, 1)); display: flex; flex-wrap: wrap; gap: var(--wa3-diag-gap); align-items: stretch; min-width: 0; }
-    .wa3-diag-group-title { flex: 0 0 100%; display: flex; align-items: center; gap: 8px; margin: 8px 0 0; padding: 0 2px; color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-family: var(--halcyon-label-font, var(--wa3-font-body)); font-size: var(--wa3-fs-12); font-weight: calc(600 + var(--halcyon-weight-shift, 0)); line-height: var(--wa3-lh-condensed); letter-spacing: var(--halcyon-label-spacing, 0.05em); }
-    .wa3-diag-group-title:first-child { margin-top: 0; }
-    .wa3-diag-tile { flex: 1 1 calc(50% - 12px); min-width: min(100%, 74px); display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 8px; min-height: 84px; padding: calc(10px * var(--halcyon-pad, 1)) calc(12px * var(--halcyon-pad, 1)); border: 0; border-radius: calc(18px * var(--halcyon-round, 1)); background: var(--halcyon-surface-2, color-mix(in srgb, var(--primary-text-color, CanvasText) 6%, var(--ha-card-background, var(--card-background-color, Canvas)))); color: var(--halcyon-text, var(--primary-text-color, CanvasText)); box-shadow: var(--halcyon-tile-shadow, none); text-align: left; }
-    .wa3-diag-tile-head { display: inline-flex; align-items: center; gap: 7px; min-width: 0; max-width: 100%; color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-family: var(--wa3-font-body); font-size: var(--wa3-fs-14); font-weight: calc(var(--wa3-fw-medium) + var(--halcyon-weight-shift, 0)); line-height: 1.25; }
-    .wa3-diag-tile-name { min-width: 0; overflow-wrap: anywhere; }
-    .wa3-diag-reading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px; min-width: 0; max-width: 100%; color: inherit; line-height: 1.05; font-variant-numeric: tabular-nums; }
-    .wa3-diag-value { min-width: 0; max-width: 100%; color: inherit; font-family: var(--halcyon-num-font, var(--halcyon-number-font, var(--wa3-font-body))); font-size: clamp(calc(var(--wa3-fs-20) * 0.95), 11cqw, calc(var(--wa3-fs-20) * 1.4)); font-weight: var(--halcyon-num-weight, var(--halcyon-number-weight, var(--wa3-fw-bold))); line-height: 1.05; letter-spacing: var(--halcyon-num-spacing, normal); overflow-wrap: anywhere; }
-    .wa3-diag-unit { flex: none; color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-family: var(--wa3-font-body); font-size: var(--wa3-fs-14); font-weight: calc(600 + var(--halcyon-weight-shift, 0)); line-height: 1.1; }
-    .wa3-diag-tile[data-empty="true"] .wa3-diag-value, .wa3-diag-tile[data-state="muted"] .wa3-diag-value { color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-weight: var(--wa3-fw-body); }
-    .wa3-diag-well { background: var(--halcyon-surface, color-mix(in srgb, var(--halcyon-text, var(--primary-text-color, CanvasText)) 8%, transparent)); color: var(--halcyon-text-2, var(--secondary-text-color, CanvasText)); }
-    .wa3-diag-alerts { display: flex; flex-direction: column; gap: calc(8px * var(--halcyon-gap, 1)); margin-top: calc(12px * var(--halcyon-gap, 1)); min-width: 0; }
-    .wa3-diag-alert { display: flex; align-items: flex-start; gap: 9px; min-width: 0; padding: calc(9px * var(--halcyon-pad, 1)) calc(11px * var(--halcyon-pad, 1)); border: 0; border-radius: calc(18px * var(--halcyon-round, 1)); background: var(--halcyon-surface-2, color-mix(in srgb, var(--primary-text-color, CanvasText) 6%, var(--ha-card-background, var(--card-background-color, Canvas)))); color: var(--halcyon-text, var(--primary-text-color, CanvasText)); box-shadow: var(--halcyon-tile-shadow, none); text-align: left; }
-    .wa3-diag-alert .wa3-ico { width: 19px; height: 19px; --mdc-icon-size: 19px; margin-top: 1px; color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); }
-    .wa3-diag-alert[data-severity="danger"] { order: 1; background: color-mix(in srgb, var(--halcyon-red, var(--error-color, CanvasText)) 10%, var(--halcyon-surface-2, color-mix(in srgb, var(--primary-text-color, CanvasText) 6%, var(--ha-card-background, var(--card-background-color, Canvas))))); }
-    .wa3-diag-alert[data-severity="danger"] .wa3-ico { color: var(--halcyon-red, var(--error-color, CanvasText)); }
-    .wa3-diag-alert[data-severity="warn"] { order: 2; background: color-mix(in srgb, var(--halcyon-warn-text, var(--halcyon-orange, var(--warning-color, CanvasText))) 10%, var(--halcyon-surface-2, color-mix(in srgb, var(--primary-text-color, CanvasText) 6%, var(--ha-card-background, var(--card-background-color, Canvas))))); }
-    .wa3-diag-alert[data-severity="warn"] .wa3-ico { color: var(--halcyon-warn-text, var(--halcyon-orange, var(--warning-color, CanvasText))); }
-    .wa3-diag-alert[data-severity="ok"] { order: 3; background: color-mix(in srgb, var(--halcyon-green, var(--success-color, CanvasText)) 10%, var(--halcyon-surface-2, color-mix(in srgb, var(--primary-text-color, CanvasText) 6%, var(--ha-card-background, var(--card-background-color, Canvas))))); }
-    .wa3-diag-alert[data-severity="ok"] .wa3-ico { color: var(--halcyon-green, var(--success-color, CanvasText)); }
-    .wa3-diag-alert[data-severity="info"] { order: 4; background: color-mix(in srgb, var(--halcyon-cyan, var(--info-color, CanvasText)) 10%, var(--halcyon-surface-2, color-mix(in srgb, var(--primary-text-color, CanvasText) 6%, var(--ha-card-background, var(--card-background-color, Canvas))))); }
-    .wa3-diag-alert[data-severity="info"] .wa3-ico { color: var(--halcyon-cyan, var(--info-color, CanvasText)); }
-    .wa3-diag-alert-copy { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 auto; }
-    .wa3-diag-alert-label { color: var(--halcyon-text, var(--primary-text-color, CanvasText)); font-family: var(--wa3-font-body); font-size: var(--wa3-fs-14); font-weight: calc(600 + var(--halcyon-weight-shift, 0)); line-height: 1.3; overflow-wrap: anywhere; }
-    .wa3-diag-alert-helper { color: var(--halcyon-text, var(--primary-text-color, CanvasText)); font-family: var(--wa3-font-body); font-size: var(--wa3-fs-12); font-weight: var(--wa3-fw-body); line-height: 1.35; overflow-wrap: anywhere; }
+    .wa3-diag-well { background: var(--wa3-diag-well-bg); color: var(--wa3-diag-well-ink); box-shadow: var(--wa3-diag-well-shadow); }
+    .wa3-diag-panel { min-width: 0; padding: calc(13px * var(--halcyon-pad, 1)) calc(10px * var(--halcyon-pad, 1)) calc(11px * var(--halcyon-pad, 1)); border: 0; border-radius: 0 0 var(--wa3-diag-radius) var(--wa3-diag-radius); background: var(--wa3-diag-bg); color: var(--wa3-diag-muted); font-family: var(--wa3-font-body); font-size: var(--wa3-fs-12); line-height: 1.45; overflow: hidden; }
+    .wa3-diag-group { min-width: 0; }
+    .wa3-diag-group + .wa3-diag-group { margin-top: calc(11px * var(--halcyon-gap, 1)); padding-top: calc(10px * var(--halcyon-gap, 1)); border-top: 1px solid var(--wa3-diag-rule); }
+    .wa3-diag-group-title { margin: 0 0 5px; padding: 0 calc(6px * var(--halcyon-pad, 1)); color: var(--wa3-diag-muted); font-family: var(--halcyon-label-font, var(--wa3-font-body)); font-size: var(--wa3-fs-10); font-weight: calc(600 + var(--halcyon-weight-shift, 0)); line-height: var(--wa3-lh-condensed); letter-spacing: var(--halcyon-label-spacing, normal); text-transform: var(--halcyon-label-case, none); overflow-wrap: anywhere; }
+    .wa3-diag-rows { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .wa3-diag-row { display: grid; grid-template-columns: minmax(0, 44fr) minmax(0, 56fr); align-items: baseline; gap: 10px; width: 100%; min-width: 0; margin: 0; padding: calc(4px * var(--halcyon-pad, 1)) calc(6px * var(--halcyon-pad, 1)); border: 0; border-radius: var(--wa3-diag-radius-sm); background: transparent; color: var(--wa3-diag-muted); font: inherit; line-height: inherit; text-align: left; }
+    .wa3-diag-key { min-width: 0; color: var(--wa3-diag-muted); font-family: var(--halcyon-label-font, var(--wa3-font-body)); font-size: var(--wa3-fs-10); font-weight: calc(var(--wa3-fw-medium) + var(--halcyon-weight-shift, 0)); line-height: 1.45; letter-spacing: var(--halcyon-label-spacing, normal); text-transform: var(--halcyon-label-case, none); overflow-wrap: anywhere; }
+    .wa3-diag-value { min-width: 0; color: var(--wa3-diag-value); font-family: var(--halcyon-num-font, var(--wa3-font-body)); font-size: var(--wa3-fs-12); font-weight: var(--halcyon-num-weight, var(--wa3-fw-bold)); font-variant-numeric: tabular-nums; line-height: 1.45; letter-spacing: var(--halcyon-num-spacing, normal); overflow-wrap: anywhere; white-space: normal; }
+    .wa3-diag-row[data-tone="danger"] .wa3-diag-value { color: var(--wa3-diag-strong); font-weight: calc(600 + var(--halcyon-weight-shift, 0)); }
+    .wa3-diag-row[data-empty="true"] .wa3-diag-value { color: var(--wa3-diag-muted); font-weight: var(--wa3-fw-body); }
     .wa3-empty { padding: 8px 0; color: var(--secondary-text-color, CanvasText); font-size: var(--wa3-fs-13); }
     .wa3-fatal { padding: 12px; border: 1px solid var(--error-color, currentColor); border-radius: var(--ha-card-border-radius, 12px); background: color-mix(in srgb, var(--error-color, CanvasText) 12%, var(--card-background-color, Canvas)); color: var(--primary-text-color, CanvasText); }
     .wa3-fatal ul { margin: 6px 0 0; padding-left: 18px; }
@@ -3693,18 +3695,44 @@
     _renderDiagnostics(model) {
       const diag = model.diagnostics;
       const open = !!this._ui.diagnosticsOpen;
-      const tileHtml = (tile) => {
+      const tileByKey = {};
+      for (const group of diag.groups || []) for (const tile of group.tiles || []) tileByKey[tile.key] = tile;
+      const rowFromTile = (key) => {
+        const tile = tileByKey[key];
+        if (!tile) return null;
         const raw = tile.value === null || tile.value === undefined ? "" : String(tile.value).trim();
-        const value = raw || "—";
-        const unit = tile.unit ? `<span class="wa3-diag-unit">${esc(tile.unit)}</span>` : "";
-        return `<div class="wa3-diag-tile" data-wa3-diag-tile="${esc(tile.key)}" data-state="${esc(tile.tone || "neutral")}"${raw ? "" : ' data-empty="true"'}><div class="wa3-diag-tile-head"><span class="wa3-icon-circle wa3-diag-well" aria-hidden="true">${icoWrap(tile.icon)}</span><span class="wa3-diag-tile-name">${esc(tile.label)}</span></div><div class="wa3-diag-reading"><span class="wa3-diag-value">${esc(value)}</span>${unit}</div></div>`;
+        const unit = tile.unit ? ` ${tile.unit}` : "";
+        return { key: tile.key, label: tile.label, value: raw ? `${raw}${unit}` : "—", tone: tile.tone || "neutral", empty: !raw };
       };
-      const groupHtml = (group) => `<h4 class="wa3-diag-group-title">${esc(group.title)}</h4>${group.tiles.map(tileHtml).join("")}`;
-      const notices = diag.notices || [];
-      const alertsHtml = notices.length
-        ? `<div class="wa3-diag-alerts" data-wa3-diag-alerts>${notices.map((notice) => `<div class="wa3-diag-alert" data-wa3-diag-alert="${esc(notice.key)}" data-severity="${esc(notice.severity)}">${icoWrap(notice.icon || "mdi:information-outline", "small")}<div class="wa3-diag-alert-copy"><div class="wa3-diag-alert-label">${esc(notice.label)}</div>${notice.helper ? `<div class="wa3-diag-alert-helper">${esc(notice.helper)}</div>` : ""}</div></div>`).join("")}</div>`
-        : "";
-      return `<section class="wa3-section wa3-diagnostics-section" data-wa3-diagnostics><details class="wa3-diagnostics" data-wa3-diagnostics-details${open ? " open" : ""}><summary class="wa3-diag-summary" data-focus="diagnostics-summary"><span class="wa3-icon-circle wa3-diag-well" aria-hidden="true">${icoWrap("mdi:stethoscope")}</span><span class="wa3-diag-summary-title">Diagnostyka</span><span class="wa3-diag-chevron" aria-hidden="true">${icoWrap("mdi:chevron-down", "tiny")}</span></summary><div class="wa3-diag-body" data-wa3-diag-body><div class="wa3-diag-grid">${diag.groups.map(groupHtml).join("")}</div>${alertsHtml}</div></details></section>`;
+      const tileRows = (keys) => keys.map(rowFromTile).filter(Boolean);
+      const detailRow = (key, label, value, tone = "warn") => {
+        const raw = value === null || value === undefined ? "" : String(value).trim();
+        return { key, label, value: raw || "—", tone, empty: !raw };
+      };
+      const groups = [
+        { key: "device", title: "Informacje o urządzeniu", rows: tileRows(["device-name", "manufacturer", "model", "firmware", "serial", "device-id"]) },
+        { key: "communication", title: "Komunikacja i odczyty", rows: tileRows(["connection", "integration", "readouts", "stale-threshold"]) },
+        { key: "entity-diagnostics", title: "Walidacja i diagnostyka encji", rows: tileRows(["validation", "missing", "unavailable", "unknown", "stale"]) },
+        { key: "warnings-limitations", title: "Ostrzeżenia i ograniczenia", rows: tileRows(["device-errors", "warnings", "config-errors", "unsupported", "fallback"]) },
+      ];
+      const entityRows = groups[2].rows;
+      for (const item of diag.missing || []) entityRows.push(detailRow(`missing-${item.key}`, `Brakująca encja: ${item.label}`, item.entityId || "—", "warn"));
+      for (const item of diag.unavailable || []) entityRows.push(detailRow(`unavailable-${item.key}`, `Niedostępna encja: ${item.label}`, item.entityId || "—", "warn"));
+      for (const item of diag.unknown || []) entityRows.push(detailRow(`unknown-${item.key}`, `Nieznana wartość: ${item.label}`, item.entityId || "—", "warn"));
+      for (const item of diag.stale || []) entityRows.push(detailRow(`stale-${item.key}`, `Nieaktualny odczyt: ${item.label}`, `${item.ageMinutes} min · ${item.entityId || "—"}`, "warn"));
+      const warningRows = groups[3].rows;
+      for (const err of model.errors || []) warningRows.push(detailRow(`device-error-${err.key}`, `Błąd urządzenia: ${err.label}`, err.entityId || "—", "danger"));
+      if (model.target && model.target.error) warningRows.push(detailRow("target-error", "Błąd wyboru urządzenia", model.target.error, "danger"));
+      (diag.warnings || []).forEach((message, index) => warningRows.push(detailRow(`config-warning-${index}`, `Ostrzeżenie konfiguracji ${index + 1}`, String(message), "warn")));
+      (diag.configErrors || []).forEach((message, index) => warningRows.push(detailRow(`config-error-${index}`, `Błąd konfiguracji ${index + 1}`, String(message), "danger")));
+      if (model.connectionState !== "on") warningRows.push(detailRow("connection-warning", "Brak połączenia z urządzeniem", `Status połączenia: ${model.connectionText}.`, "danger"));
+      if (diag.summary && diag.summary.fallback > 0) warningRows.push(detailRow("fallback-note", "Mapowanie zastępcze encji", `Liczba encji: ${diag.summary.fallback}. Brak wpisów w rejestrze encji — użyto identyfikatorów zapasowych.`, "info"));
+      (diag.unsupported || []).forEach((message, index) => warningRows.push(detailRow(`unsupported-${index + 1}`, `Ograniczenie integracji ${index + 1}`, String(message), "info")));
+      const noIssues = (diag.notices || []).find((notice) => notice.key === "no-issues");
+      if (noIssues) warningRows.push({ key: "no-issues", label: noIssues.label, value: noIssues.helper || noIssues.label, tone: "ok", empty: false });
+      const rowHtml = (row) => `<div class="wa3-diag-row" data-wa3-diag-row="${esc(row.key)}" data-tone="${esc(row.tone || "neutral")}"${row.empty ? ' data-empty="true"' : ""}><span class="wa3-diag-key" data-wa3-diag-key>${esc(row.label)}</span><span class="wa3-diag-value" data-wa3-diag-value>${esc(row.value)}</span></div>`;
+      const groupHtml = (group) => `<section class="wa3-diag-group" data-wa3-diag-group="${esc(group.key)}"><h4 class="wa3-diag-group-title">${esc(group.title)}</h4><div class="wa3-diag-rows" data-wa3-diag-rows>${group.rows.map(rowHtml).join("")}</div></section>`;
+      return `<section class="wa3-section wa3-diagnostics-section" data-wa3-diagnostics><details class="wa3-diagnostics" data-wa3-diagnostics-details${open ? " open" : ""}><summary class="wa3-diag-summary" data-focus="diagnostics-summary"><span class="wa3-icon-circle wa3-diag-well" aria-hidden="true">${icoWrap("mdi:stethoscope")}</span><span class="wa3-diag-summary-title">Diagnostyka</span><span class="wa3-diag-chevron" aria-hidden="true">${icoWrap("mdi:chevron-down", "small")}</span></summary><div class="wa3-diag-body" data-wa3-diag-body><div class="wa3-diag-panel" role="group" aria-label="Diagnostyka" data-wa3-diag-panel>${groups.map(groupHtml).join("")}</div></div></details></section>`;
     }
 
     _todayKey() { return new Date().getDay(); }

@@ -1057,8 +1057,8 @@
       includes(text(customTiles[1]), "53 d", "custom tile decimal1 value");
       includes(text(customTiles[1]), "Stan filtra", "custom tile helper");
       check(q(card, "[data-wa3-diagnostics]") !== null, "sekcja diagnostyki widoczna");
-      check(q(card, "details[data-wa3-diagnostics-details]") !== null && q(card, '[data-wa3-diag-tile="missing"]') !== null, "diagnostyka: zwinięty details z kafelkiem missing");
-      check(q(card, '[data-wa3-diag-tile="unsupported"]') !== null, "diagnostyka: kafelek ograniczeń integracji");
+      check(q(card, "details[data-wa3-diagnostics-details]") !== null && q(card, '[data-wa3-diag-row="missing"]') !== null, "diagnostyka: zwinięty details z wierszem missing");
+      check(q(card, '[data-wa3-diag-row="unsupported"]') !== null, "diagnostyka: wiersz ograniczeń integracji");
       check(q(card, "[data-wa3-errors]") !== null, "sekcja błędów widoczna gdy błąd on");
       const errorItems = qa(card, ".wa3-error-item");
       eq(errorItems.length, 1, "1 wykryty błąd");
@@ -4079,7 +4079,7 @@
       const root = card.shadowRoot;
       const titleEl = q(card, ".wa3-card-title"); const pillEl = q(card, ".wa3-top-pill");
       const styleOf = (selector) => { const el = selector === "title" ? titleEl : root.querySelector(selector); if (!el) return null; const cs = getComputedStyle(el); return { family: cs.fontFamily, first: cs.fontFamily.toLowerCase().replace(/["']/g, "").split(",")[0].trim(), size: cs.fontSize, weight: cs.fontWeight, line: cs.lineHeight, spacing: cs.letterSpacing }; };
-      const bodySelectors = [".wa3-top-pill", ".wa3-status-value", ".wa3-metric-head", ".wa3-metric-value", ".wa3-speed-badge", ".wa3-flow-badge .wa3-diagram-label", ".wa3-flow-badge strong", ".wa3-section-head", ".wa3-tile-name", ".wa3-tile-value", ".wa3-day", ".wa3-schedule-table thead th", ".wa3-schedule-cell", ".wa3-diag-summary-title", ".wa3-diag-group-title", ".wa3-diag-tile-name", ".wa3-diag-value", ".wa3-diag-unit", ".wa3-diag-alert-label", ".wa3-diag-alert-helper"];
+      const bodySelectors = [".wa3-top-pill", ".wa3-status-value", ".wa3-metric-head", ".wa3-metric-value", ".wa3-speed-badge", ".wa3-flow-badge .wa3-diagram-label", ".wa3-flow-badge strong", ".wa3-section-head", ".wa3-tile-name", ".wa3-tile-value", ".wa3-day", ".wa3-schedule-table thead th", ".wa3-schedule-cell", ".wa3-diag-summary-title", ".wa3-diag-group-title", ".wa3-diag-key", ".wa3-diag-value"];
       check(!!titleEl && bodySelectors.every((sel) => !!root.querySelector(sel)), "3.8: wszystkie reprezentatywne elementy typografii istnieją w DOM karty");
       const firstFamily = (expr) => String(expr || "").toLowerCase().replace(/["']/g, "").split(",")[0].trim();
       const themeMatrix = {};
@@ -4128,12 +4128,9 @@
         ".wa3-schedule-table thead th": { size: "15px", weight: "620", line: "18px" },
         ".wa3-schedule-cell": { size: "15px", weight: "620", line: "18px" },
         ".wa3-diag-summary-title": { size: "16px", weight: "600", line: "19.2px" },
-        ".wa3-diag-group-title": { size: "12px", weight: "600", line: "14.4px" },
-        ".wa3-diag-tile-name": { size: "14px", weight: "500", line: "17.5px" },
-        ".wa3-diag-value": { size: "28px", weight: "620", line: "29.4px" },
-        ".wa3-diag-unit": { size: "14px", weight: "600", line: "15.4px" },
-        ".wa3-diag-alert-label": { size: "14px", weight: "600", line: "18.2px" },
-        ".wa3-diag-alert-helper": { size: "12px", weight: "400", line: "16.2px" },
+        ".wa3-diag-group-title": { size: "10px", weight: "600", line: "12px" },
+        ".wa3-diag-key": { size: "10px", weight: "500", line: "14.5px" },
+        ".wa3-diag-value": { size: "12px", weight: "620", line: "17.4px" },
       };
       for (const [sel, want] of Object.entries(expectedDefaults)) {
         const got = styleOf(sel);
@@ -4155,12 +4152,12 @@
       check(overPill.first === "courier new" && overPill.size === "19.5px" && overPill.weight === "430" && overPill.line === "27.3px", "3.8: pastylki dziedziczą rodzinę, skalę 14→21 px, wagę i interlię motywu");
       check(overHead.first === "courier new" && overHead.size === "17.25px" && overHead.weight === "430" && overHead.line === "24.15px", "3.8: etykiety diagramu skalują się z tokenu xs i interlinii condensed");
       check(overValue.first === "courier new" && overValue.size === "24px" && overValue.weight === "730" && overValue.line === "33.6px", "3.8: wartości temperatur/przepływów używają skali l, wagi bold i interlinii condensed motywu");
-      const overDiagSummary = styleOf(".wa3-diag-summary-title"); const overDiagTileName = styleOf(".wa3-diag-tile-name"); const overDiagValue = styleOf(".wa3-diag-value"); const overDiagAlert = styleOf(".wa3-diag-alert-label");
-      check(overDiagSummary.first === "courier new" && overDiagSummary.size === "24px" && overDiagSummary.weight === "600" && overDiagSummary.line === "33.6px", "3.8.5: nagłówek diagnostyki skaluje skalę l i interlię motywu");
-      check(overDiagTileName.first === "courier new" && overDiagTileName.size === "21px" && overDiagTileName.weight === "530" && overDiagTileName.line === "26.25px", "3.8.5: etykieta kafelka diagnostyki skaluje skalę m i wagę medium motywu");
-      check(overDiagValue.first === "courier new" && overDiagValue.size === "42px" && overDiagValue.weight === "730" && overDiagValue.line === "44.1px", "3.8.5: wartość kafelka diagnostyki skaluje clamp i wagę bold motywu");
-      check(overDiagAlert.first === "courier new" && overDiagAlert.size === "21px" && overDiagAlert.weight === "600" && overDiagAlert.line === "27.3px", "3.8.5: komunikat diagnostyczny skaluje rodzinę i rozmiar motywu");
-      check(diagDetailsG20.open === true && card._ui.diagnosticsOpen === true && q(card, "details[data-wa3-diagnostics-details]") === diagDetailsG20, "3.8.5: zmiana tokenów typografii zachowuje otwartą diagnostykę bez wymiany elementu details");
+      const overDiagSummary = styleOf(".wa3-diag-summary-title"); const overDiagGroupTitle = styleOf(".wa3-diag-group-title"); const overDiagKey = styleOf(".wa3-diag-key"); const overDiagValue = styleOf(".wa3-diag-value");
+      check(overDiagSummary.first === "courier new" && overDiagSummary.size === "24px" && overDiagSummary.weight === "600" && overDiagSummary.line === "33.6px", "3.8.6: nagłówek diagnostyki skaluje skalę l i interlię motywu");
+      check(overDiagGroupTitle.first === "courier new" && overDiagGroupTitle.size === "15px" && overDiagGroupTitle.weight === "600" && overDiagGroupTitle.line === "21px", "3.8.6: nagłówek grupy diagnostyki skaluje token xs i interlię condensed");
+      check(overDiagKey.first === "courier new" && overDiagKey.size === "15px" && overDiagKey.weight === "530" && overDiagKey.line === "21.75px", "3.8.6: etykieta wiersza diagnostyki skaluje token xs i wagę medium motywu");
+      check(overDiagValue.first === "courier new" && overDiagValue.size === "18px" && overDiagValue.weight === "730" && overDiagValue.line === "26.1px", "3.8.6: wartość wiersza diagnostyki skaluje token s i wagę bold motywu");
+      check(diagDetailsG20.open === true && card._ui.diagnosticsOpen === true && q(card, "details[data-wa3-diagnostics-details]") === diagDetailsG20, "3.8.6: zmiana tokenów typografii zachowuje otwartą diagnostykę bez wymiany elementu details");
       check(overTile.first === "courier new" && overTile.size === "21px" && overTile.weight === "600" && overTile.line === "29.4px" && overTileValue.size === "18px" && overTileValue.weight === "430" && overTileValue.line === "25.2px", "3.8.4: nazwa i stan kafelka skalują domyślne 14/12 px przez --ha-font-size-m (→21/18 px), a wagi pochodzą z natywnego 600+weight-shift i body motywu");
       check(overDay.size === "19.5px" && overDay.weight === "730" && overDay.line === "27.3px" && overTh.size === "22.5px" && overTh.weight === "730" && overTh.line === "31.5px", "3.8: harmonogram (dni, nagłówki i komórki) skaluje clamp i wagi z tokenów motywu");
       await openSection(card, "settings");
@@ -5122,7 +5119,7 @@
       api.applyTheme("default-light"); api.resetStageWidth(); cleanup();
     });
 
-    await group("G31: 3.8.6 — Diagnostyka w wzorcu PowerWalker UPS Card", async () => {
+    await group("G31: 3.8.6 — Diagnostyka w modelu panelu UPS (wiersze label/value)", async () => {
       cleanup(); api.clearStorage(); api.applyTheme("default-light"); api.resetStageWidth();
       const diagCfg = baseConfig({ name: "Rekuperacja", sections: { diagnostics: true }, diagnostics: { stale_after_minutes: 7 } });
       const { card, hass } = await fresh(diagCfg, {
@@ -5138,11 +5135,12 @@
       check(!details.open && card._ui.diagnosticsOpen === false, "G31: sekcja jest domyślnie zwinięta");
       const summary = q(card, ".wa3-diag-summary");
       const body = q(card, "[data-wa3-diag-body]");
+      const panel = q(card, "[data-wa3-diag-panel]");
       check(!!summary && summary.localName === "summary" && summary.parentElement === details, "G31: nagłówek jest natywnym summary wewnątrz details");
       eq(text(q(card, ".wa3-diag-summary-title")), "Diagnostyka", "G31: etykieta nagłówka to Diagnostyka");
       const well = summary.querySelector(".wa3-diag-well");
       check(!!well && well.querySelector('ha-icon[icon="mdi:stethoscope"]') !== null, "G31: nagłówek ma ikonę mdi:stethoscope");
-      check(summary.querySelector('ha-icon[icon="mdi:information-outline"], ha-icon[icon="mdi:console"]') === null, "G31: nagłówek nie używa ikony informacji ani terminala");
+      check(summary.querySelector('ha-icon[icon="mdi:information-outline"], ha-icon[icon="mdi:console"]') === null && !summary.textContent.includes(">_"), "G31: nagłówek nie używa ikony informacji ani terminala");
       const chevron = q(card, ".wa3-diag-chevron");
       check(!!chevron && chevron.querySelector('ha-icon[icon="mdi:chevron-down"]') !== null, "G31: nagłówek ma chevron w prawo");
       const closedVisibility = typeof body.checkVisibility === "function" ? body.checkVisibility() : !details.open;
@@ -5150,21 +5148,24 @@
 
       const telemetryRect = q(card, ".wa3-telemetry").getBoundingClientRect();
       const closedSummaryRect = summary.getBoundingClientRect();
-      check(Math.abs(closedSummaryRect.width - telemetryRect.width) <= 0.8 && Math.abs(closedSummaryRect.left - telemetryRect.left) <= 0.8 && Math.abs(closedSummaryRect.right - telemetryRect.right) <= 0.8, "G31: nagłówek zajmuje całą szerokość karty zgodnie z siatką kafelków");
+      check(Math.abs(closedSummaryRect.width - telemetryRect.width) <= 0.8 && Math.abs(closedSummaryRect.left - telemetryRect.left) <= 0.8 && Math.abs(closedSummaryRect.right - telemetryRect.right) <= 0.8, "G31: nagłówek zajmuje całą szerokość karty");
       check(closedSummaryRect.height >= 63.5, `G31: nagłówek ma min-height 64 px (${closedSummaryRect.height.toFixed(1)})`);
       const wellRect = well.getBoundingClientRect();
       const chevronRect = chevron.getBoundingClientRect();
+      const headerTitleRect = q(card, ".wa3-diag-summary-title").getBoundingClientRect();
+      check(wellRect.right <= headerTitleRect.left + 1 && headerTitleRect.right <= chevronRect.left + 1, "G31: stetoskop jest po lewej stronie tytułu, a chevron po prawej");
       check(Math.abs(wellRect.width - 40) <= 0.6 && Math.abs(wellRect.height - 40) <= 0.6, `G31: ikona nagłówka siedzi w kole 40×40 px (${wellRect.width.toFixed(1)}×${wellRect.height.toFixed(1)})`);
       check(Math.abs(chevronRect.width - 28) <= 0.6 && Math.abs(chevronRect.height - 28) <= 0.6, `G31: chevron ma rozmiar 28×28 px (${chevronRect.width.toFixed(1)}×${chevronRect.height.toFixed(1)})`);
       const summaryStyle = getComputedStyle(summary);
-      const firstTile = q(card, "[data-wa3-diag-tile]");
-      const tileStyle = getComputedStyle(firstTile);
-      check(summaryStyle.cursor === "pointer" && summaryStyle.backgroundColor === tileStyle.backgroundColor, "G31: summary ma tło surface-2 i kursor pointer jak kafelki");
-      check(parseFloat(summaryStyle.borderTopLeftRadius) >= 10 && Math.abs(parseFloat(summaryStyle.borderTopLeftRadius) - parseFloat(tileStyle.borderTopLeftRadius)) <= 1, "G31: promień nagłówka jest zgodny z promieniem kafelków");
+      const detailsStyleClosed = getComputedStyle(details);
+      check(summaryStyle.cursor === "pointer" && summaryStyle.backgroundColor === detailsStyleClosed.backgroundColor && summaryStyle.backgroundColor !== "rgba(0, 0, 0, 0)", "G31: nagłówek i kontener diagnostyki mają wspólne tło surface-2");
+      check(parseFloat(detailsStyleClosed.borderTopLeftRadius) >= 10 && Math.abs(parseFloat(detailsStyleClosed.borderTopLeftRadius) - parseFloat(summaryStyle.borderTopLeftRadius)) <= 0.5, "G31: kontener nagłówka ma zaokrąglone rogi z tokenu Halcyon");
       check(summaryStyle.listStyleType === "none" || summaryStyle.listStyle === "none", "G31: ukryty natywny marker summary");
+      check(!!panel && qa(card, "[data-wa3-diag-panel]").length === 1 && panel.getAttribute("role") === "group" && panel.getAttribute("aria-label") === "Diagnostyka", "G31: istnieje dokładnie jeden wspólny panel diagnostyczny");
 
-      const tileValue = (key) => text(q(card, `[data-wa3-diag-tile="${key}"] .wa3-diag-value`));
-      const alertEl = (key) => q(card, `[data-wa3-diag-alert="${key}"]`);
+      const rowEl = (key) => q(card, `[data-wa3-diag-row="${key}"]`);
+      const rowValue = (key) => { const el = rowEl(key); return el ? text(el.querySelector(".wa3-diag-value")) : ""; };
+      const rowKey = (key) => { const el = rowEl(key); return el ? text(el.querySelector(".wa3-diag-key")) : ""; };
       summary.click();
       await api.waitFrames(3);
       check(details.open && card._ui.diagnosticsOpen === true, "G31: kliknięcie nagłówka otwiera sekcję i synchronizuje stan");
@@ -5173,38 +5174,88 @@
       const chevronTransform = getComputedStyle(chevron).transform;
       const chevronMatrix = /^matrix\(([^,]+),/.exec(chevronTransform);
       check(!!chevronMatrix && parseFloat(chevronMatrix[1]) < -0.9, `G31: chevron po otwarciu obraca się o 180° (${chevronTransform})`);
-      eq(JSON.stringify(qa(card, ".wa3-diag-group-title").map((el) => text(el))), JSON.stringify(["Informacje o urządzeniu", "Komunikacja i odczyty", "Konfiguracja i komunikaty"]), "G31: trzy grupy diagnostyczne jak w PowerWalker");
-      const tiles = qa(card, "[data-wa3-diag-tile]");
-      eq(tiles.length, 20, "G31: dwadzieścia kafelków diagnostycznych");
-      eq(new Set(tiles.map((el) => el.dataset.wa3DiagTile)).size, 20, "G31: klucze kafelków są unikalne");
-      eq(qa(card, "[data-wa3-diag-tile] button, button[data-wa3-diag-tile]").length, 0, "G31: kafelki diagnostyczne są tylko do odczytu (bez akcji)");
-      eq(tileValue("device-name"), "Wanas 355V XF (mock)", "G31: nazwa urządzenia pochodzi z rejestru HA");
-      eq(tileValue("manufacturer"), "Wanas", "G31: producent pochodzi z rejestru HA");
-      eq(tileValue("model"), "Display V2", "G31: model pochodzi z rejestru HA");
-      eq(tileValue("firmware"), "0.2.1", "G31: firmware pochodzi z sw_version rejestru HA");
-      eq(tileValue("serial"), "SN-MOCK-001", "G31: numer seryjny pochodzi z rejestru HA");
-      eq(tileValue("device-id"), "dev-mock-wanas", "G31: identyfikator urządzenia pochodzi z rejestru HA");
-      eq(tileValue("connection"), "Połączono", "G31: status połączenia pochodzi z encji connection_status");
-      eq(tileValue("integration"), "Wykryta", "G31: status integracji wynika z wykrytego urządzenia WANAS");
-      check(/^\d+\/69$/.test(tileValue("readouts")), `G31: odczyt danych pokazuje liczbę dostępnych encji (${tileValue("readouts")})`);
-      eq(tileValue("missing"), "0", "G31: licznik brakujących encji");
-      check(/^\d+$/.test(tileValue("unavailable")) && /^\d+$/.test(tileValue("unknown")) && /^\d+$/.test(tileValue("stale")), "G31: liczniki niedostępnych, nieznanych i nieaktualnych wartości");
-      eq(tileValue("stale-threshold"), "7", "G31: próg nieaktualności pochodzi z diagnostics.stale_after_minutes");
-      eq(text(q(card, '[data-wa3-diag-tile="stale-threshold"] .wa3-diag-unit')), "min", "G31: próg nieaktualności ma jednostkę min");
-      eq(tileValue("device-errors"), "1", "G31: licznik aktywnych błędów urządzenia");
-      eq(tileValue("warnings"), "0", "G31: licznik ostrzeżeń konfiguracji");
-      eq(tileValue("config-errors"), "0", "G31: licznik błędów konfiguracji");
-      eq(tileValue("validation"), "Poprawna", "G31: walidacja konfiguracji poprawna");
-      eq(tileValue("unsupported"), "3", "G31: licznik ograniczeń integracji");
-      eq(tileValue("fallback"), "0", "G31: licznik mapowania zastępczego");
-      check(!!alertEl("device-error-extract_air_pressure_sensor_error") && alertEl("device-error-extract_air_pressure_sensor_error").dataset.severity === "danger", "G31: aktywny błąd urządzenia ma alert danger");
-      includes(text(alertEl("device-error-extract_air_pressure_sensor_error")), api.id("extract_air_pressure_sensor_error"), "G31: alert błędu pokazuje identyfikator encji");
-      const unknownAlert = q(card, '[data-wa3-diag-alert^="unknown-"]');
-      check(!!unknownAlert && unknownAlert.dataset.severity === "warn" && text(unknownAlert).includes(api.id("extsen_th_humidity_livingroom")), "G31: każda nieznana wartość ma osobny alert warn z identyfikatorem encji");
-      check(!!alertEl("unsupported-1") && alertEl("unsupported-1").dataset.severity === "info", "G31: ograniczenia integracji mają alert info");
-      eq(alertEl("no-issues"), null, "G31: przy wykrytym błędzie nie pojawia się alert braku błędów");
-      check(qa(card, ".wa3-diag-alert .wa3-diag-alert-label").length >= 3 && qa(card, ".wa3-diag-alert .wa3-diag-alert-helper").length >= 3, "G31: alerty mają wzorzec label + helper");
-      check(q(card, ".wa3-diag-notice, .wa3-diag-card, .wa3-diag-list") === null, "G31: brak pozostałości starego układu diagnostyki");
+      const openSummaryStyle = getComputedStyle(summary);
+      const panelStyle = getComputedStyle(panel);
+      const detailsStyleOpen = getComputedStyle(details);
+      const telemetryStyle = getComputedStyle(q(card, ".wa3-telemetry-tile"));
+      check(openSummaryStyle.backgroundColor === panelStyle.backgroundColor && panelStyle.backgroundColor === detailsStyleOpen.backgroundColor && detailsStyleOpen.backgroundColor === telemetryStyle.backgroundColor, "G31: nagłówek i panel tworzą jeden wspólny kontener surface-2");
+      check(parseFloat(openSummaryStyle.borderBottomLeftRadius) === 0 && parseFloat(openSummaryStyle.borderBottomRightRadius) === 0, "G31: po otwarciu nagłówek łączy się bezpośrednio z panelem");
+      check(parseFloat(panelStyle.borderBottomLeftRadius) >= 10 && parseFloat(panelStyle.borderBottomRightRadius) >= 10, "G31: rozwinięty panel ma zaokrąglone dolne rogi");
+      const openSummaryRect = summary.getBoundingClientRect();
+      const panelRect = panel.getBoundingClientRect();
+      check(Math.abs(openSummaryRect.bottom - panelRect.top) <= 1, "G31: panel przylega do nagłówka bez szczeliny (jeden kontener)");
+      check(Math.abs(panelRect.width - telemetryRect.width) <= 1 && Math.abs(panelRect.left - telemetryRect.left) <= 1 && Math.abs(panelRect.right - telemetryRect.right) <= 1, "G31: rozwinięty panel zajmuje pełną szerokość karty");
+      eq(JSON.stringify(qa(card, ".wa3-diag-group-title").map((el) => text(el))), JSON.stringify(["Informacje o urządzeniu", "Komunikacja i odczyty", "Walidacja i diagnostyka encji", "Ostrzeżenia i ograniczenia"]), "G31: cztery logiczne grupy diagnostyczne");
+      const groupEls = qa(card, ".wa3-diag-group");
+      eq(groupEls.length, 4, "G31: panel zawiera cztery grupy");
+      for (let i = 1; i < groupEls.length; i += 1) {
+        const gs = getComputedStyle(groupEls[i]);
+        check(gs.borderTopStyle === "solid" && parseFloat(gs.borderTopWidth) >= 1 && gs.borderTopColor !== "rgba(0, 0, 0, 0)" && gs.borderTopColor !== "transparent", `G31: grupa ${i + 1} ma delikatny separator poziomy`);
+        check(parseFloat(gs.marginTop) > 0 && parseFloat(gs.paddingTop) > 0, `G31: grupa ${i + 1} ma odstęp przed i po nagłówku`);
+      }
+      check(getComputedStyle(groupEls[0]).borderTopStyle === "none" || parseFloat(getComputedStyle(groupEls[0]).borderTopWidth) === 0, "G31: pierwsza grupa nie ma zbędnego separatora");
+      const tileCount = qa(card, ".wa3-diag-tile, .wa3-diag-grid, .wa3-diag-alert, .wa3-diag-reading, .wa3-diag-unit, .wa3-diag-card, .wa3-diag-list, .wa3-diag-notice").length;
+      eq(tileCount, 0, "G31: brak starego układu kafelków, kart i alertów");
+      check(panel.querySelectorAll("button, a, input, select, textarea, .wa3-icon-circle, ha-icon, .wa3-ico, .wa3-fallback-icon").length === 0, "G31: wiersze parametrów nie mają ikon, przycisków ani kontrolek");
+      eq(diagSection.querySelectorAll(".wa3-icon-circle").length, 1, "G31: jedyna okrągła ikona w diagnostyce należy do nagłówka");
+      const rows = qa(card, ".wa3-diag-row");
+      eq(rows.length, 36, "G31: wszystkie parametry i komunikaty są wierszami");
+      eq(new Set(rows.map((el) => el.dataset.wa3DiagRow)).size, 36, "G31: klucze wierszy są unikalne");
+      check(rows.every((el) => el.children.length === 2 && el.children[0].classList.contains("wa3-diag-key") && el.children[1].classList.contains("wa3-diag-value") && text(el.children[0]).length > 0 && text(el.children[1]).length > 0), "G31: każdy wiersz ma dokładnie etykietę i wartość");
+      check(rows.every((el) => { const cs = getComputedStyle(el); return (cs.backgroundColor === "rgba(0, 0, 0, 0)" || cs.backgroundColor === "transparent") && parseFloat(cs.borderTopWidth) === 0 && cs.boxShadow === "none"; }), "G31: wiersze nie mają własnych teł, ramek ani cieni (brak kafelków)");
+      eq(rowKey("device-name"), "Nazwa urządzenia", "G31: etykieta wiersza nazwy urządzenia");
+      eq(rowValue("device-name"), "Wanas 355V XF (mock)", "G31: nazwa urządzenia pochodzi z rejestru HA");
+      eq(rowValue("manufacturer"), "Wanas", "G31: producent pochodzi z rejestru HA");
+      eq(rowValue("model"), "Display V2", "G31: model pochodzi z rejestru HA");
+      eq(rowValue("firmware"), "0.2.1", "G31: firmware pochodzi z sw_version rejestru HA");
+      eq(rowValue("serial"), "SN-MOCK-001", "G31: numer seryjny pochodzi z rejestru HA");
+      eq(rowValue("device-id"), "dev-mock-wanas", "G31: identyfikator urządzenia pochodzi z rejestru HA");
+      eq(rowKey("connection"), "Status połączenia", "G31: etykieta statusu połączenia");
+      eq(rowValue("connection"), "Połączono", "G31: status połączenia pochodzi z encji connection_status");
+      eq(rowValue("integration"), "Wykryta", "G31: status integracji wynika z wykrytego urządzenia WANAS");
+      check(/^\d+\/69$/.test(rowValue("readouts")), `G31: odczyt danych pokazuje liczbę dostępnych encji (${rowValue("readouts")})`);
+      eq(rowValue("missing"), "0", "G31: licznik brakujących encji");
+      check(/^\d+$/.test(rowValue("unavailable")) && /^\d+$/.test(rowValue("unknown")) && /^\d+$/.test(rowValue("stale")), "G31: liczniki niedostępnych, nieznanych i nieaktualnych wartości");
+      eq(rowValue("stale-threshold"), "7 min", "G31: próg nieaktualności pochodzi z diagnostics.stale_after_minutes i ma jednostkę");
+      eq(rowValue("device-errors"), "1", "G31: licznik aktywnych błędów urządzenia");
+      eq(rowValue("warnings"), "0", "G31: licznik ostrzeżeń konfiguracji");
+      eq(rowValue("config-errors"), "0", "G31: licznik błędów konfiguracji");
+      eq(rowValue("validation"), "Poprawna", "G31: walidacja konfiguracji poprawna");
+      eq(rowValue("unsupported"), "3", "G31: licznik ograniczeń integracji");
+      eq(rowValue("fallback"), "0", "G31: licznik mapowania zastępczego");
+      const deviceErrorRow = rowEl("device-error-extract_air_pressure_sensor_error");
+      check(!!deviceErrorRow && deviceErrorRow.dataset.tone === "danger" && text(deviceErrorRow.querySelector(".wa3-diag-key")).startsWith("Błąd urządzenia:") && text(deviceErrorRow.querySelector(".wa3-diag-value")) === api.id("extract_air_pressure_sensor_error"), "G31: aktywny błąd urządzenia jest wierszem z identyfikatorem encji");
+      const unknownRow = rowEl("unknown-extsen_th_humidity_livingroom");
+      check(!!unknownRow && unknownRow.dataset.tone === "warn" && text(unknownRow.querySelector(".wa3-diag-key")).startsWith("Nieznana wartość:") && text(unknownRow.querySelector(".wa3-diag-value")) === api.id("extsen_th_humidity_livingroom"), "G31: każda nieznana wartość jest osobnym wierszem label/value");
+      const unsupportedRow = rowEl("unsupported-1");
+      check(!!unsupportedRow && unsupportedRow.dataset.tone === "info" && rowKey("unsupported-1") === "Ograniczenie integracji 1" && rowValue("unsupported-1").includes("Tryb Auto"), "G31: ograniczenia integracji są pełnymi wierszami tekstowymi");
+      eq(rowEl("no-issues"), null, "G31: przy wykrytym błędzie nie pojawia się wiersz braku błędów");
+
+      const keyEl = rowEl("device-name").querySelector(".wa3-diag-key");
+      const valueEl = rowEl("device-name").querySelector(".wa3-diag-value");
+      const keyStyle = getComputedStyle(keyEl); const valueStyle = getComputedStyle(valueEl); const groupTitleStyle = getComputedStyle(q(card, ".wa3-diag-group-title"));
+      check(parseFloat(valueStyle.fontSize) > parseFloat(keyStyle.fontSize) && parseFloat(groupTitleStyle.fontSize) < parseFloat(valueStyle.fontSize), "G31: wartość ma większy rozmiar niż etykieta i nagłówek grupy");
+      check(parseFloat(valueStyle.fontWeight) > parseFloat(keyStyle.fontWeight), "G31: wartość ma większą wagę fontu niż etykieta");
+      check(valueStyle.color !== keyStyle.color && valueStyle.color !== "rgba(0, 0, 0, 0)" && keyStyle.color !== "rgba(0, 0, 0, 0)", "G31: wartość ma mocniejszy kontrast niż etykieta drugorzędna");
+      check(keyStyle.textAlign === "left" && valueStyle.textAlign === "left", "G31: etykieta i wartość są wyrównane do lewej");
+      check(parseFloat(keyStyle.letterSpacing) === 0 || keyStyle.letterSpacing === "normal", "G31: etykiety nie mają wymuszonego rozstrzelenia poza tokenem motywu");
+      const columnRows = ["device-name", "connection", "validation", "unsupported-1"].map(rowEl);
+      let baseKeyLeft = null; let baseValueLeft = null;
+      for (const row of columnRows) {
+        const kRect = row.querySelector(".wa3-diag-key").getBoundingClientRect();
+        const vRect = row.querySelector(".wa3-diag-value").getBoundingClientRect();
+        const ratioLeft = kRect.width / (kRect.width + vRect.width); const ratioRight = vRect.width / (kRect.width + vRect.width);
+        check(ratioLeft >= 0.43 && ratioLeft <= 0.45 && ratioRight >= 0.55 && ratioRight <= 0.57, `G31: kolumny wiersza mają proporcje 44/56 (${ratioLeft.toFixed(3)}/${ratioRight.toFixed(3)})`);
+        check(kRect.left < vRect.left && vRect.left >= kRect.right - 0.5, "G31: etykieta jest w lewej kolumnie, wartość w prawej");
+        if (baseKeyLeft === null) { baseKeyLeft = kRect.left; baseValueLeft = vRect.left; }
+        else check(Math.abs(kRect.left - baseKeyLeft) <= 0.8 && Math.abs(vRect.left - baseValueLeft) <= 0.8, "G31: kolumny są stabilnie wyrównane między wszystkimi wierszami");
+      }
+      const longValueEl = rowEl("unsupported-1").querySelector(".wa3-diag-value");
+      const longValueStyle = getComputedStyle(longValueEl);
+      const longValueRect = longValueEl.getBoundingClientRect();
+      check(longValueStyle.whiteSpace !== "nowrap" && longValueStyle.textOverflow !== "ellipsis" && longValueStyle.overflowWrap === "anywhere", "G31: długie wartości nie są ucinane wielokropkiem ani wymuszane w jednej linii");
+      check(longValueEl.scrollWidth <= Math.ceil(longValueEl.clientWidth) + 1 && longValueRect.height > parseFloat(longValueStyle.fontSize) * 1.45 + 2, "G31: długa wartość zawija się w całości w prawej kolumnie");
+      includes(rowValue("unsupported-3"), "rejestrów Modbus i parametrów serwisowych", "G31: pełny tekst długiej wartości jest obecny w DOM");
 
       const activeBefore = card._ui.activeSection;
       hass.states[api.id("connection_status")].state = "off";
@@ -5214,9 +5265,9 @@
       check(details.open && card._ui.diagnosticsOpen === true && q(card, "details[data-wa3-diagnostics-details]") === details, "G31: aktualizacja danych nie zwija i nie wymienia otwartego details");
       eq(card._ui.activeSection, activeBefore, "G31: diagnostyka nie otwiera innych sekcji karty");
       eq(q(card, "[data-wa3-settings-section], [data-wa3-schedule-section]"), null, "G31: przy zamkniętych pastylkach Ustawienia i Harmonogram pozostają ukryte");
-      eq(tileValue("connection"), "rozłączono", "G31: kafelek połączenia aktualizuje się wraz z danymi");
-      eq(q(card, '[data-wa3-diag-tile="connection"]').dataset.state, "danger", "G31: kafelek połączenia zmienia stan na danger");
-      check(!!alertEl("connection") && alertEl("connection").dataset.severity === "danger" && alertEl("connection").textContent.includes("rozłączono"), "G31: alert braku połączenia pojawia się dynamicznie");
+      eq(rowValue("connection"), "rozłączono", "G31: wiersz połączenia aktualizuje się wraz z danymi");
+      eq(rowEl("connection").dataset.tone, "danger", "G31: wiersz połączenia zmienia ton na danger");
+      check(!!rowEl("connection-warning") && rowEl("connection-warning").dataset.tone === "danger" && rowKey("connection-warning") === "Brak połączenia z urządzeniem" && rowValue("connection-warning").includes("rozłączono"), "G31: ostrzeżenie o braku połączenia pojawia się jako wiersz label/value");
       q(card, '[data-wa3-header-nav="settings"]').click();
       await api.waitFrames(2);
       eq(card._ui.activeSection, "settings", "G31: pastylka Ustawienia otwiera Ustawienia niezależnie od diagnostyki");
@@ -5246,54 +5297,68 @@
         const currentCard = q(card, ".wa3-card");
         const currentSummary = q(card, ".wa3-diag-summary");
         const currentTelemetry = q(card, ".wa3-telemetry");
-        const currentGrid = q(card, ".wa3-diag-grid");
+        const currentPanel = q(card, "[data-wa3-diag-panel]");
         check(currentCard.scrollWidth <= Math.ceil(currentCard.clientWidth) + 1, `G31 width ${width}: brak poziomego overflow karty`);
         check(currentSummary.scrollWidth <= Math.ceil(currentSummary.clientWidth) + 1, `G31 width ${width}: nagłówek nie przepełnia szerokości`);
         const cardRect = currentCard.getBoundingClientRect();
         const telemetryRect = currentTelemetry.getBoundingClientRect();
         const summaryRect = currentSummary.getBoundingClientRect();
-        const gridRect = currentGrid.getBoundingClientRect();
+        const currentPanelRect = currentPanel.getBoundingClientRect();
         check(Math.abs(summaryRect.width - telemetryRect.width) <= 1 && Math.abs(summaryRect.left - telemetryRect.left) <= 1 && Math.abs(summaryRect.right - telemetryRect.right) <= 1, `G31 width ${width}: nagłówek pełnej szerokości`);
-        check(gridRect.left >= cardRect.left - 1 && gridRect.right <= cardRect.right + 1, `G31 width ${width}: zawartość mieści się w karcie`);
-        const rowTiles = qa(card, "[data-wa3-diag-tile]");
-        const firstRect = rowTiles[0].getBoundingClientRect();
-        const secondRect = rowTiles[1].getBoundingClientRect();
-        if (width <= 220) {
-          check(secondRect.top > firstRect.top + 1 && Math.abs(firstRect.width - gridRect.width) <= 1, `G31 width ${width}: przy bardzo wąskiej karcie kafelki przechodzą w jedną kolumnę pełnej szerokości`);
-        } else {
-          check(Math.abs(firstRect.top - secondRect.top) <= 0.8 && secondRect.left > firstRect.left && Math.abs(firstRect.width - secondRect.width) <= 0.8, `G31 width ${width}: kafelki diagnostyki układają się w dwie równe kolumny (grid ${gridRect.width.toFixed(1)}, tiles ${firstRect.left.toFixed(1)}/${firstRect.width.toFixed(1)} vs ${secondRect.left.toFixed(1)}/${secondRect.width.toFixed(1)}, top ${firstRect.top.toFixed(1)}/${secondRect.top.toFixed(1)})`);
+        check(Math.abs(currentPanelRect.width - telemetryRect.width) <= 1 && Math.abs(currentPanelRect.left - telemetryRect.left) <= 1 && Math.abs(currentPanelRect.right - telemetryRect.right) <= 1, `G31 width ${width}: panel pełnej szerokości`);
+        check(currentPanel.scrollWidth <= Math.ceil(currentPanel.clientWidth) + 1, `G31 width ${width}: panel nie ma poziomego overflow`);
+        const currentRows = qa(card, ".wa3-diag-row");
+        for (const key of ["device-name", "connection", "validation", "unsupported-1"]) {
+          const row = rowEl(key);
+          const kRect = row.querySelector(".wa3-diag-key").getBoundingClientRect();
+          const vRect = row.querySelector(".wa3-diag-value").getBoundingClientRect();
+          const ratioLeft = kRect.width / (kRect.width + vRect.width);
+          check(kRect.left < vRect.left && ratioLeft >= 0.43 && ratioLeft <= 0.45, `G31 width ${width}: wiersz ${key} zachowuje dwukolumnowy układ 44/56`);
+          check(kRect.left >= currentPanelRect.left - 1 && vRect.right <= currentPanelRect.right + 1, `G31 width ${width}: wiersz ${key} mieści się w panelu`);
+          check(row.scrollWidth <= Math.ceil(row.clientWidth) + 1 && row.querySelector(".wa3-diag-key").scrollWidth <= Math.ceil(row.querySelector(".wa3-diag-key").clientWidth) + 1 && row.querySelector(".wa3-diag-value").scrollWidth <= Math.ceil(row.querySelector(".wa3-diag-value").clientWidth) + 1, `G31 width ${width}: wiersz ${key} zawija treść bez poziomego overflow`);
         }
-        check(rowTiles.every((el) => { const r = el.getBoundingClientRect(); return r.left >= cardRect.left - 1 && r.right <= cardRect.right + 1 && el.scrollWidth <= Math.ceil(el.clientWidth) + 1; }), `G31 width ${width}: wszystkie kafelki mieszczą się w karcie bez poziomego overflow`);
+        check(currentRows.every((row) => { const r = row.getBoundingClientRect(); return r.left >= currentPanelRect.left - 1 && r.right <= currentPanelRect.right + 1; }), `G31 width ${width}: wszystkie wiersze mieszczą się w panelu`);
+        const narrowLongValue = rowEl("unsupported-1").querySelector(".wa3-diag-value");
+        check(narrowLongValue.scrollWidth <= Math.ceil(narrowLongValue.clientWidth) + 1 && narrowLongValue.getBoundingClientRect().height > parseFloat(getComputedStyle(narrowLongValue).fontSize) * 1.45 + 2, `G31 width ${width}: długi tekst zawija się bez obcinania`);
         const groupRect = q(card, ".wa3-diag-group-title").getBoundingClientRect();
-        check(Math.abs(groupRect.left - gridRect.left) <= 1 && Math.abs(groupRect.right - gridRect.right) <= 1 && (width <= 220 || groupRect.width > firstRect.width), `G31 width ${width}: nagłówek grupy zajmuje pełną szerokość siatki (group ${groupRect.left.toFixed(1)}–${groupRect.right.toFixed(1)}, grid ${gridRect.left.toFixed(1)}–${gridRect.right.toFixed(1)})`);
+        check(groupRect.width > 0 && groupRect.left >= currentPanelRect.left && groupRect.right <= currentPanelRect.right + 1, `G31 width ${width}: nagłówek grupy pozostaje w panelu`);
       }
       api.resetStageWidth(); await api.waitFrames(2);
       summary.click(); await api.waitFrames(2);
       check(!details.open, "G31: po testach szerokości diagnostyka daje się zamknąć");
 
-      api.applyTheme("default-light"); await api.waitFrames(2);
-      const baselineSummaryBg = getComputedStyle(summary).backgroundColor;
+      api.applyTheme("default-light"); await api.waitMs(320);
+      const baselineDetailsBg = getComputedStyle(details).backgroundColor;
+      summary.click(); await api.waitFrames(2);
+      check(details.open && card._ui.diagnosticsOpen === true, "G31: diagnostyka otwarta do testu motywów");
       for (const themeName of ["default-light", "default-dark", "halcyon-modern-dark", "halcyon-modern-light", "halcyon-tactile-dark"]) {
         api.applyTheme(themeName);
         await api.waitFrames(2);
         await api.waitMs(320);
-        const currentTile = q(card, "[data-wa3-diag-tile]");
+        const detailsBg = getComputedStyle(details).backgroundColor;
         const summaryBg = getComputedStyle(summary).backgroundColor;
-        const tileBg = getComputedStyle(currentTile).backgroundColor;
+        const currentPanelBg = getComputedStyle(panel).backgroundColor;
+        const telemetryBg = getComputedStyle(q(card, ".wa3-telemetry-tile")).backgroundColor;
         const wellStyle = getComputedStyle(well);
-        const alertBg = getComputedStyle(q(card, ".wa3-diag-alert")).backgroundColor;
-        check(summaryBg === tileBg && summaryBg !== "rgba(0, 0, 0, 0)" && summaryBg !== "transparent", `${themeName}: tło nagłówka diagnostyki używa surface-2 (summary=${summaryBg}, tile=${tileBg})`);
-        check(wellStyle.backgroundColor !== "rgba(0, 0, 0, 0)" && wellStyle.backgroundColor !== "transparent" && chevronRect.width > 0, `${themeName}: ikona i chevron mają tło z tokenów motywu`);
-        check(alertBg !== "rgba(0, 0, 0, 0)" && alertBg !== "transparent", `${themeName}: alerty diagnostyczne mają tło z tokenów motywu`);
-        if (themeName === "halcyon-modern-dark") check(summaryBg !== baselineSummaryBg, "halcyon-modern-dark: tło surface-2 faktycznie pochodzi z aktywnego motywu Halcyon");
+        const chevronStyle = getComputedStyle(chevron);
+        const currentKeyStyle = getComputedStyle(rowEl("device-name").querySelector(".wa3-diag-key"));
+        const currentValueStyle = getComputedStyle(rowEl("device-name").querySelector(".wa3-diag-value"));
+        const separatorStyle = getComputedStyle(qa(card, ".wa3-diag-group")[1]);
+        check(detailsBg === summaryBg && detailsBg === currentPanelBg && detailsBg === telemetryBg && detailsBg !== "rgba(0, 0, 0, 0)", `${themeName}: nagłówek i panel używają wspólnego tła surface-2 motywu`);
+        check(wellStyle.backgroundColor !== "rgba(0, 0, 0, 0)" && wellStyle.backgroundColor !== "transparent" && chevronStyle.backgroundColor !== "rgba(0, 0, 0, 0)" && chevronStyle.backgroundColor !== "transparent", `${themeName}: ikona i chevron mają tła z tokenów motywu`);
+        check(currentKeyStyle.color !== "rgba(0, 0, 0, 0)" && currentValueStyle.color !== currentKeyStyle.color, `${themeName}: etykieta i wartość zachowują różny kontrast`);
+        check(separatorStyle.borderTopStyle === "solid" && separatorStyle.borderTopColor !== "rgba(0, 0, 0, 0)" && separatorStyle.borderTopColor !== "transparent", `${themeName}: separator grupy używa tokenu linii motywu`);
+        if (themeName === "halcyon-modern-dark") check(detailsBg !== baselineDetailsBg, "halcyon-modern-dark: tło panelu faktycznie pochodzi z aktywnego motywu Halcyon");
         if (themeName.startsWith("halcyon-")) {
           const tokenSurface2 = getComputedStyle(card).getPropertyValue("--halcyon-surface-2").trim();
           check(!!tokenSurface2 && tokenSurface2 !== "transparent", `halcyon ${themeName}: karta widzi token --halcyon-surface-2`);
         }
-        check(!details.open && card._ui.diagnosticsOpen === false, `${themeName}: Diagnostyka pozostaje domyślnie zwinięta po zmianie motywu`);
+        check(details.open && card._ui.diagnosticsOpen === true, `${themeName}: zmiana motywu nie zwija otwartej diagnostyki`);
       }
-      api.applyTheme("default-light"); await api.waitFrames(1);
+      api.applyTheme("default-light"); await api.waitFrames(2); await api.waitMs(320);
       check(q(card, "details[data-wa3-diagnostics-details]") === details, "G31: zmiana motywów nie wymienia elementu details");
+      summary.click(); await api.waitFrames(2);
+      check(!details.open && card._ui.diagnosticsOpen === false, "G31: diagnostyka zamyka się po testach motywów");
       summary.click();
       card._render(true);
       await api.waitFrames(2);
