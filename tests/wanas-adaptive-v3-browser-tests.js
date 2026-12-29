@@ -166,14 +166,14 @@
     await group("G1: ładowanie, rejestracja, render główny i wszystkie sekcje", async () => {
       api.clearStorage();
       const { card, hass } = await fresh(baseConfig({ name: "Rekuperacja" }), {});
-      eq(window.WanasAdaptiveV3Card.version, "3.8.11", "wersja globalna");
+      eq(window.WanasAdaptiveV3Card.version, "3.8.12", "wersja globalna");
       check(customElements.get("wanas-adaptive-v3-card"), "zarejestrowany custom element karty");
       check(customElements.get("wanas-adaptive-v3-card-editor"), "zarejestrowany custom element edytora");
       eq(window.WanasAdaptiveV3Card.internals.CARD_TYPE, "wanas-adaptive-v3-card", "identyfikator CARD_TYPE");
       const entries = (window.customCards || []).filter((c) => c.type === "wanas-adaptive-v3-card");
       eq(entries.length, 1, "jeden wpis customCards v3");
       eq(entries[0].name, "WANAS Adaptive 3.8", "nazwa wpisu customCards");
-      eq(card.dataset.wa3Version, "3.8.11", "dataset wersji");
+      eq(card.dataset.wa3Version, "3.8.12", "dataset wersji");
       eq(card.dataset.wa3CardType, undefined, "brak nadmiarowego atrybutu typu");
       eq(card.dataset.wa3Online, "true", "dataset online");
       eq(card.dataset.wa3Preview, undefined, "brak wewnętrznego datasetu podglądu");
@@ -1309,10 +1309,12 @@
         check(spacingOk, `width ${w}: kafelki mają natywny układ bańka po lewej → nazwa/wartość po prawej, 10 px odstępu i brak overflow`);
         const nativeLabelsOk = qa(card, ".wa3-status-tile").every((tile) => {
           const name = tile.querySelector(".wa3-tile-name"); const value = tile.querySelector(".wa3-tile-value"); if (!name || !value) return false;
-          const ns = getComputedStyle(name); const label = text(name); const val = text(value); const full = tile.getAttribute("aria-label") || ""; const tip = tile.getAttribute("title") || "";
-          return ns.whiteSpace === "nowrap" && ns.textOverflow === "ellipsis" && ns.overflow === "hidden" && Math.abs(name.getBoundingClientRect().height - parseFloat(ns.lineHeight)) <= 1.2 && full.includes(label) && full.includes(val) && tip === full && label.length > 0 && val.length > 0;
+          const number = value.querySelector(".wa3-tile-value-number"); if (!number) return false;
+          const ns = getComputedStyle(name); const vs = getComputedStyle(value); const label = text(name); const val = text(value); const full = tile.getAttribute("aria-label") || ""; const tip = tile.getAttribute("title") || "";
+          const nameHeight = name.getBoundingClientRect().height; const line = parseFloat(ns.lineHeight);
+          return ns.whiteSpace === "normal" && ns.overflowWrap === "anywhere" && ns.textOverflow === "clip" && nameHeight <= line * 2 + 1.1 && name.scrollHeight <= Math.ceil(name.clientHeight) + 1 && vs.display === "flex" && vs.flexWrap === "wrap" && number.scrollWidth <= Math.ceil(number.clientWidth) + 1 && full.includes(label) && full.includes(val) && tip === full && label.length > 0 && val.length > 0;
         });
-        check(nativeLabelsOk, `width ${w}: nazwy i wartości są jednoliniowe z natywnym ellipsis, a pełna treść pozostaje w title i aria-label`);
+        check(nativeLabelsOk, `width ${w}: nazwy zawijają się do maksymalnie dwóch pełnych linii, wartość i jednostka mieszczą się bez overflow, a pełna treść pozostaje w title i aria-label`);
         // Harmonogram: osobny wiersz okrągłych dni nad osobną ramką tabeli, aktywny dzień czytelny
         const board = q(card, "[data-wa3-schedule-board]");
         const nav = q(card, "[data-wa3-schedule-nav]");
@@ -1630,7 +1632,7 @@
       api.setStageWidth(800);
       let { card } = await fresh(customConfig, {});
       await api.waitFor(() => { const img = q(card, ".wa3-unit-image"); return img && img.complete && img.naturalWidth === 320; }, 2500);
-      eq(card.dataset.wa3Version, "3.8.11", "karta 3.8.11 z własną grafiką");
+      eq(card.dataset.wa3Version, "3.8.12", "karta 3.8.12 z własną grafiką");
       eq(q(card, "[data-wa3-diagram]").dataset.wa3ImageMode, "custom", "diagram w trybie własnej grafiki");
       const img = q(card, ".wa3-unit-image");
       check(!!img, "renderowany jest obraz własny <img>");
@@ -2090,7 +2092,7 @@
       // Konfiguracja z edytora renderuje się w karcie (end-to-end)
       const richOpts = { byKey: { xf_func_enabled: "on", supply_airflow: "120", extract_airflow: "118", ghe_func_enabled: "on", humidifier_func_enabled: "on", heater_func_enabled: "on", cooler_func_enabled: "on", zone_damper_func_enabled: "on" } };
       const { card: richCard } = await fresh(richConfig, richOpts);
-      eq(richCard.dataset.wa3Version, "3.8.11", "karta z konfiguracji edytora ma wersję 3.8.11");
+      eq(richCard.dataset.wa3Version, "3.8.12", "karta z konfiguracji edytora ma wersję 3.8.12");
       await api.waitFor(() => { const im = q(richCard, ".wa3-unit-image"); return im && im.complete && im.naturalWidth === 320; }, 2500);
       eq(q(richCard, "[data-wa3-diagram]").dataset.wa3ImageMode, "custom", "diagram z edytora w trybie custom");
       eq(q(richCard, ".wa3-unit-image").getAttribute("src"), richConfig.unit_diagram.image.url, "diagram z edytora używa osadzonego pliku data URI");
@@ -2218,7 +2220,7 @@
       includes(gridStyle, "--wa3-tile-radius:18px", "zmienna promienia narożników");
       includes(gridStyle, "--wa3-icon-circle:48px", "zmienna kontenera ikony");
       includes(gridStyle, "--wa3-tile-icon-size:26px", "zmienna wielkości ikony");
-      includes(gridStyle, "--wa3-tile-label-size:calc(var(--ha-font-size-m, 14px) * 1)", "zmienna wielkości nazwy");
+      includes(gridStyle, "--wa3-tile-label-size:var(--ha-font-size-m, 14px)", "zmienna wielkości nazwy używa dokładnego tokenu HA jak UPS");
       includes(gridStyle, "--wa3-tile-value-size:calc(var(--ha-font-size-m, 14px) * 1.071429)", "zmienna wielkości wartości");
       includes(gridStyle, "--wa3-tile-helper-size:calc(var(--ha-font-size-m, 14px) * 0.857143)", "zmienna wielkości helpera");
       includes(gridStyle, "--wa3-tile-copy-align:flex-start", "zmienna wyrównania kopii");
@@ -2254,7 +2256,7 @@
       check(Math.abs(iconCircle.getBoundingClientRect().width - 48) <= 1, "kontener ikony ma 48 px");
       check(Math.abs(sub(filterTile, ".wa3-icon-circle .wa3-ico").getBoundingClientRect().width - 26) <= 1, "ikona ma 26 px");
       eq(getComputedStyle(sub(filterTile, ".wa3-tile-name")).fontSize, "14px", "rozmiar nazwy 14 px");
-      eq(getComputedStyle(sub(filterTile, ".wa3-tile-value")).fontSize, "15px", "rozmiar wartości 15 px");
+      eq(getComputedStyle(sub(filterTile, ".wa3-tile-value-number")).fontSize, "15px", "rozmiar wartości 15 px (jawna wielkość z konfiguracji)");
       eq(getComputedStyle(sub(filterTile, ".wa3-tile-helper")).fontSize, "12px", "rozmiar helpera 12 px");
       eq(getComputedStyle(sub(filterTile, ".wa3-tile-copy")).alignItems, "flex-start", "kopia treści wyrównana do początku");
       eq(filterTile.dataset.wa3Variant, "accent", "wariant accent filtra");
@@ -4122,8 +4124,8 @@
         ".wa3-flow-badge .wa3-diagram-label": { size: "10px", weight: "400", line: "12px" },
         ".wa3-flow-badge strong": { size: "11.5px", weight: "620", line: "13.8px" },
         ".wa3-section-head": { size: "18px", weight: "500", line: "21.6px" },
-        ".wa3-tile-name": { size: "12px", weight: "500", line: "14.4px" },
-        ".wa3-tile-value": { size: "16px", weight: "620", line: "19.2px" },
+        ".wa3-tile-name": { size: "14px", weight: "500", line: "17.5px" },
+        ".wa3-tile-value-number": { size: "19px", weight: "700", line: "19.95px" },
         ".wa3-day": { size: "13px", weight: "620", line: "15.6px" },
         ".wa3-schedule-table thead th": { size: "15px", weight: "620", line: "18px" },
         ".wa3-schedule-cell": { size: "15px", weight: "620", line: "18px" },
@@ -4147,7 +4149,7 @@
       const dStyle = document.documentElement.style;
       for (const [name, value] of Object.entries(overrides)) dStyle.setProperty(name, value);
       await api.waitFrames(2);
-      const overTitle = styleOf("title"); const overPill = styleOf(".wa3-top-pill"); const overHead = styleOf(".wa3-metric-head"); const overValue = styleOf(".wa3-metric-value"); const overTile = styleOf(".wa3-tile-name"); const overTileValue = styleOf(".wa3-tile-value"); const overDay = styleOf(".wa3-day"); const overTh = styleOf(".wa3-schedule-table thead th");
+      const overTitle = styleOf("title"); const overPill = styleOf(".wa3-top-pill"); const overHead = styleOf(".wa3-metric-head"); const overValue = styleOf(".wa3-metric-value"); const overTile = styleOf(".wa3-tile-name"); const overTileValue = styleOf(".wa3-tile-value-number"); const overDay = styleOf(".wa3-day"); const overTh = styleOf(".wa3-schedule-table thead th");
       check(overTitle.first === "times new roman" && overTitle.size === "30px" && overTitle.weight === "530" && overTitle.line === "42px", "3.8: tytuł reaguje na rodzinę, rozmiar, wagę i interlię nowego motywu");
       check(overPill.first === "courier new" && overPill.size === "19.5px" && overPill.weight === "430" && overPill.line === "27.3px", "3.8: pastylki dziedziczą rodzinę, skalę 14→21 px, wagę i interlię motywu");
       check(overHead.first === "courier new" && overHead.size === "17.25px" && overHead.weight === "430" && overHead.line === "24.15px", "3.8: etykiety diagramu skalują się z tokenu xs i interlinii condensed");
@@ -4158,7 +4160,7 @@
       check(overDiagKey.first === "courier new" && overDiagKey.size === "15px" && overDiagKey.weight === "530" && overDiagKey.line === "21.75px", "3.8.7: etykieta wiersza diagnostyki skaluje token xs i wagę medium motywu");
       check(overDiagValue.first === "courier new" && overDiagValue.size === "18px" && overDiagValue.weight === "730" && overDiagValue.line === "26.1px", "3.8.7: wartość wiersza diagnostyki skaluje token s i wagę bold motywu");
       check(diagDetailsG20.open === true && card._ui.diagnosticsOpen === true && q(card, "details[data-wa3-diagnostics-details]") === diagDetailsG20, "3.8.7: zmiana tokenów typografii zachowuje otwartą diagnostykę bez wymiany elementu details");
-      check(overTile.first === "courier new" && overTile.size === "18px" && overTile.weight === "530" && overTile.line === "25.2px" && overTileValue.size === "24px" && overTileValue.weight === "730" && overTileValue.line === "33.6px", "3.8.11: nazwa i wartość kafelka skalują domyślne 12/16 px przez --ha-font-size-m (→18/24 px), a wagi pochodzą z medium+shift i bold/number motywu");
+      check(overTile.first === "courier new" && overTile.size === "21px" && overTile.weight === "530" && overTile.line === "26.25px" && overTileValue.first === "times new roman" && overTileValue.size === "28.5px" && overTileValue.weight === "730" && Math.abs(parseFloat(overTileValue.line) - 29.925) <= 0.02, `3.8.12: nazwa skaluje 14 px z --ha-font-size-m (→21 px), a wartość używa formuły UPS z --ha-font-size-xl (min 0,95×30=28,5 px), fontu numerycznego/heading i wag medium/bold motywu`);
       check(overDay.size === "19.5px" && overDay.weight === "730" && overDay.line === "27.3px" && overTh.size === "22.5px" && overTh.weight === "730" && overTh.line === "31.5px", "3.8: harmonogram (dni, nagłówki i komórki) skaluje clamp i wagi z tokenów motywu");
       await openSection(card, "settings");
       await api.waitFrames(2);
@@ -4189,7 +4191,7 @@
       api.applyTheme("default-light");
       await api.waitFrames(2);
       const backTitle = styleOf("title"); const backPill = styleOf(".wa3-top-pill"); const backTile = styleOf(".wa3-tile-name"); const backValue = styleOf(".wa3-metric-value");
-      check(backTitle.size === "20px" && backTitle.weight === "500" && backTitle.first === "arial" && backPill.size === "13px" && backPill.weight === "400" && backTile.size === "12px" && backTile.weight === "500" && backValue.weight === "620", "3.8.11: po usunięciu nadpisań i powrocie motywu karta wraca do nowych domyślnych tokenów bez zmian instancji");
+      check(backTitle.size === "20px" && backTitle.weight === "500" && backTitle.first === "arial" && backPill.size === "13px" && backPill.weight === "400" && backTile.size === "14px" && backTile.weight === "500" && backValue.weight === "620", "3.8.12: po usunięciu nadpisań i powrocie motywu karta wraca do domyślnych tokenów UPS bez zmian instancji");
       check(q(card, ".wa3-card-title") === titleEl && window.__WA3_THEME_ALIVE === 42, "3.8: testy motywów i tokenów nie przeładowały strony ani nie wymieniły karty");
       eq(test.serviceCalls.length, 0, "3.8: otwarcie i zamknięcie modali w testach typografii nie wywołuje usług");
       eq(test.wsCalls.length, 0, "3.8: testy typografii nie wywołują WebSocket");
@@ -4210,7 +4212,7 @@
         card.hass = hass; await api.waitFrames(2);
         return text(q(card, "[data-wa3-date]"));
       };
-      eq(card.dataset.wa3Version, "3.8.11", "3.8.11: testuje wersję 3.8.11");
+      eq(card.dataset.wa3Version, "3.8.12", "3.8.12: testuje wersję 3.8.12");
       eq(text(q(card, "[data-wa3-date]")), "20.12.2026", "3.8.3: domyślne locale pl-PL daje 20.12.2026");
       eq(await setLocale("en-US"), "12/20/2026", "3.8.3: en-US language → 12/20/2026");
       eq(await setLocale("de-DE"), "20.12.2026", "3.8.3: de-DE language → 20.12.2026");
@@ -4258,7 +4260,7 @@
       function rr(el) { return el.getBoundingClientRect(); }
       check(cycleOk, "3.8.3: 100 kolejnych aktualizacji daty i godziny przy 240 px nie zawija ani nie przesuwa pastylek");
       eq(text(q(ccard, "[data-wa3-date]")), "22.12.2026", "3.8.3: po cyklu widoczna jest ostatnia data liczbowa");
-      check(window.__WA383_NUMERIC_DATE_ALIVE === 73 && ccard.isConnected && ccard.dataset.wa3Version === "3.8.11", "3.8.11: zmiany locale i cykl danych nie przeładowały strony ani karty");
+      check(window.__WA383_NUMERIC_DATE_ALIVE === 73 && ccard.isConnected && ccard.dataset.wa3Version === "3.8.12", "3.8.12: zmiany locale i cykl danych nie przeładowały strony ani karty");
       eq(test.serviceCalls.length, 0, "G21: locale, daty i aktualizacje nie wywołują usług"); eq(test.wsCalls.length, 0, "G21: brak WebSocket"); eq(test.networkAttempts.length, 0, "G21: brak sieci"); noRuntimeErrors();
       api.applyTheme("default-light"); api.resetStageWidth(); cleanup();
     });
@@ -4551,6 +4553,7 @@
         eq(getComputedStyle(active.querySelector(".wa3-icon-circle")).color, onInkToken, `G25 ${key}: aktywna bańka dziedziczy on-ink (currentColor)`);
         eq(getComputedStyle(active.querySelector(".wa3-tile-name")).color, onInkToken, `G25 ${key}: nazwa używa on-ink`);
         eq(getComputedStyle(active.querySelector(".wa3-tile-value")).color, onInkToken, `G25 ${key}: stan używa on-ink`);
+        eq(getComputedStyle(active.querySelector(".wa3-tile-value-number")).color, onInkToken, `G25 ${key}: liczba/tekst wartości dziedziczy on-ink`);
         check(contrast(getComputedStyle(active.querySelector(".wa3-tile-name")).color, cs.backgroundColor) >= 4.5 && contrast(getComputedStyle(active.querySelector(".wa3-tile-value")).color, cs.backgroundColor) >= 4.5, `G25 ${key}: tekst i wartość mają kontrast ≥4.5 na natywnym tle on`);
         setState(card, hass, api.id(key), "off"); await api.waitMs(300); await api.waitFrames(2);
         const back = q(card, sel); eq(back.dataset.state, "off", `G25 ${key}: ON→OFF wraca do stanu nieaktywnego`); eq(getComputedStyle(back).backgroundColor, originalBg, `G25 ${key}: tło wraca dokładnie do neutralnego`); eq(back, original, `G25 ${key}: powrót zachowuje instancję`);
@@ -4788,13 +4791,13 @@
         check(Math.abs(parseFloat(offTile.borderTopLeftRadius) - expectedTileRadius) <= 0.06, `${name}: promień toga = 16×round = ${expectedTileRadius}px (${offTile.borderTopLeftRadius})`);
         eq(offTile.paddingTop, "8px", `${name}: padding pionowy toga 8 px`); eq(offTile.paddingLeft, "8px", `${name}: padding poziomy toga 8 px`);
         if (p["--halcyon-tile-shadow"]) check(offTile.boxShadow !== "none", `${name}: nieaktywny tog dziedziczy natywny --halcyon-tile-shadow`); else eq(offTile.boxShadow, "none", `${name}: Modern nie dodaje cienia nieaktywnemu togowi`);
-        const offBubble = getComputedStyle(inactive.querySelector(".wa3-icon-circle")), offName = getComputedStyle(inactive.querySelector(".wa3-tile-name")), offValue = getComputedStyle(inactive.querySelector(".wa3-tile-value"));
+        const offBubble = getComputedStyle(inactive.querySelector(".wa3-icon-circle")), offName = getComputedStyle(inactive.querySelector(".wa3-tile-name")), offValue = getComputedStyle(inactive.querySelector(".wa3-tile-value-number"));
         eq(offBubble.backgroundColor, colorOf(p["--halcyon-surface"]), `${name}: bańka nieaktywnego toga używa --halcyon-surface`);
         eq(offBubble.color, colorOf(p["--halcyon-text-2"]), `${name}: ikona nieaktywnego toga używa --halcyon-text-2`);
         eq(offBubble.width, "40px", `${name}: bańka ma 40 px`); eq(offBubble.height, "40px", `${name}: bańka ma 40 px wysokości`);
         check(offName.color === colorOf(p["--halcyon-muted"]) && offValue.color === colorOf(p["--halcyon-text"]), `${name}: nazwa i wartość nieaktywnego kafelka używają muted/text jak kafelki UPS`);
-        check(offName.fontSize === "12px" && offName.fontWeight === "500" && offName.whiteSpace === "nowrap" && offName.textOverflow === "ellipsis", `${name}: nazwa kafelka ma 12 px/500 i natywny ellipsis`);
-        check(offValue.fontSize === "16px" && offValue.fontWeight === String(p["--halcyon-num-weight"] || 620), `${name}: wartość kafelka ma 16 px i wagę liczbową motywu`);
+        check(offName.fontSize === "14px" && offName.fontWeight === "500" && offName.lineHeight === "17.5px" && offName.whiteSpace === "normal" && offName.overflowWrap === "anywhere" && offName.textOverflow === "clip", `${name}: nazwa kafelka ma dokładnie 14 px/500/17,5 px i zawijanie UPS zamiast ellipsis`);
+        check(offValue.fontSize === "19px" && offValue.fontWeight === String(p["--halcyon-number-weight"] || p["--halcyon-num-weight"] || 700) && offValue.lineHeight === "19.95px", `${name}: wartość kafelka ma 19 px (min formuły UPS), wagę 700 i line-height 1,05`);
 
         eq(tile.backgroundColor, colorOf(expectedOn), `${name}: aktywny tog ma tło --halcyon-on (Modern: fallback accent)`);
         if (isModern) includes(tile.backgroundImage, "linear-gradient", `${name}: Modern nakłada natywny --hx-g na aktywny kolor`); else check(!tile.backgroundImage.includes("linear-gradient") && tile.backgroundImage === "none, none", `${name}: Tactile bez --hx-g używa płaskiego --halcyon-on (dwie warstwy none + kolor)`);
@@ -4883,16 +4886,19 @@
         const tickBox = R(gaugeTicks[0]); check(tickBox.width >= 0 && tickBox.left >= gauge.left - 2 && tickBox.right <= gauge.right + 2 && Array.from(gaugeTicks).every((tick) => { const b = R(tick); return b.left >= gauge.left - 2 && b.right <= gauge.right + 2 && b.top >= gauge.top - 2 && b.bottom <= gauge.bottom + 2; }), `G28 ${width}: wszystkie znaczniki mieszczą się w kwadracie gauge`);
 
         const ftiles = qac("[data-wa3-function]"); eq(ftiles.length, 10, `G28 ${width}: wszystkie 10 kafelków funkcji jest obecnych`);
-        const nativeRows = ftiles.every((tile) => {
-          const ts = getComputedStyle(tile), tr = R(tile), bubble = tile.querySelector(".wa3-icon-circle"), name = tile.querySelector(".wa3-tile-name"), val = tile.querySelector(".wa3-tile-value"), br = R(bubble), nr = R(name), vr = R(val), ns = getComputedStyle(name), vs = getComputedStyle(val);
+        const nativeProblems = [];
+        for (const tile of ftiles) {
+          const ts = getComputedStyle(tile), tr = R(tile), bubble = tile.querySelector(".wa3-icon-circle"), name = tile.querySelector(".wa3-tile-name"), val = tile.querySelector(".wa3-tile-value"), num = val.querySelector(".wa3-tile-value-number"), br = R(bubble), nr = R(name), vr = R(val), nrNum = R(num), ns = getComputedStyle(name), vs = getComputedStyle(val), vns = getComputedStyle(num);
           const bubbleInside = br.left >= tr.left && br.right <= tr.right && br.top >= tr.top - 0.5 && br.bottom <= tr.bottom + 0.5;
-          const textInside = nr.left >= br.right + 9 && nr.right <= tr.right && vr.left >= br.right + 9 && vr.right <= tr.right && vr.top >= nr.bottom + 0.8;
-          const singleLines = Math.abs(nr.height - parseFloat(ns.lineHeight)) <= 1.1 && Math.abs(vr.height - parseFloat(vs.lineHeight)) <= 1.1 && ns.whiteSpace === "nowrap" && ns.textOverflow === "ellipsis" && vs.whiteSpace === "nowrap";
+          const textInside = nr.left >= br.right + 9 && nr.right <= tr.right && vr.left >= br.right + 9 && vr.right <= tr.right && nrNum.left >= tr.left && nrNum.right <= tr.right && vr.top >= nr.bottom + 0.8 && nrNum.bottom <= tr.bottom + 0.5 && vr.bottom <= tr.bottom + 0.5;
+          const nameWraps = ns.whiteSpace === "normal" && ns.overflowWrap === "anywhere" && ns.textOverflow === "clip" && nr.height <= parseFloat(ns.lineHeight) * 2 + 1.1 && name.scrollHeight <= Math.ceil(name.clientHeight) + 1 && name.scrollWidth <= Math.ceil(name.clientWidth) + 1;
+          const valueWraps = vs.display === "flex" && vs.flexWrap === "wrap" && vs.alignItems === "baseline" && vs.columnGap === "3px" && Math.abs(parseFloat(vs.lineHeight) - parseFloat(vs.fontSize) * 1.05) <= 0.08 && Math.abs(parseFloat(vns.lineHeight) - parseFloat(vns.fontSize) * 1.05) <= 0.08 && Math.abs(parseFloat(vns.letterSpacing) + parseFloat(vns.fontSize) * 0.02) <= 0.03 && val.scrollWidth <= Math.ceil(val.clientWidth) + 1 && num.scrollWidth <= Math.ceil(num.clientWidth) + 1 && nrNum.height <= parseFloat(vns.lineHeight) * 2 + 1.5;
           const centered = Math.abs((br.top + br.height / 2) - (tr.top + tr.height / 2)) <= 1.1;
-          return ts.flexDirection === "row" && ts.columnGap === "10px" && Math.abs(br.width - 40) <= 0.8 && Math.abs(br.height - 40) <= 0.8 && bubbleInside && textInside && singleLines && centered && tile.scrollWidth <= Math.ceil(tile.clientWidth) + 1 && nr.width > 0 && vr.width > 0 && tile.getAttribute("title") === tile.getAttribute("aria-label") && tile.getAttribute("title").includes(text(name)) && tile.getAttribute("title").includes(text(val));
-        });
-        check(nativeRows, `G28 ${width}: wszystkie kafelki funkcji zachowują natywny układ bańka 40 px + dwie jednoliniowe etykiety z pełnym title/aria, bez overflow`);
-        const heights = ftiles.map((t) => R(t).height); check(Math.max(...heights) - Math.min(...heights) <= 1.1 && heights.every((h) => Math.abs(h - 58) <= 1.1), `G28 ${width}: wiersze kafelków funkcji mają jednolitą natywną wysokość (${Math.min(...heights).toFixed(1)}–${Math.max(...heights).toFixed(1)})`);
+          const ok = ts.flexDirection === "row" && ts.columnGap === "10px" && Math.abs(br.width - 40) <= 0.8 && Math.abs(br.height - 40) <= 0.8 && bubbleInside && textInside && nameWraps && valueWraps && centered && tile.scrollWidth <= Math.ceil(tile.clientWidth) + 1 && tile.scrollHeight <= Math.ceil(tile.clientHeight) + 1 && nr.width > 0 && vr.width > 0 && num.textContent.length > 0 && tile.getAttribute("title") === tile.getAttribute("aria-label") && tile.getAttribute("title").includes(text(name)) && tile.getAttribute("title").includes(text(val));
+          if (!ok) nativeProblems.push(`${tile.dataset.wa3Function}:bubble=${bubbleInside},text=${textInside},name=${nameWraps},value=${valueWraps}[disp=${vs.display},wrap=${vs.flexWrap},align=${vs.alignItems},gap=${vs.columnGap},lh=${vs.lineHeight}/${parseFloat(vs.fontSize) * 1.05},nlh=${vns.lineHeight}/${parseFloat(vns.fontSize) * 1.05},ls=${vns.letterSpacing}/${-parseFloat(vns.fontSize) * 0.02},vrW=${val.scrollWidth}/${val.clientWidth},numW=${num.scrollWidth}/${num.clientWidth},numH=${nrNum.height}/${parseFloat(vns.lineHeight) * 2 + 1.5}],center=${centered},tileSW=${tile.scrollWidth}/${tile.clientWidth},tileSH=${tile.scrollHeight}/${tile.clientHeight},nameH=${nr.height}/${ns.lineHeight}`);
+        }
+        check(nativeProblems.length === 0, `G28 ${width}: wszystkie kafelki funkcji zachowują układ poziomy z pełnymi nazwami do dwóch linii, wartością UPS i jednostką bez overflow oraz z pełnym title/aria ${nativeProblems.slice(0, 3).join(" | ")}`);
+        const heights = ftiles.map((t) => R(t).height); check(heights.every((h) => h >= 56 - 1 && h <= 100), `G28 ${width}: kafelki funkcji mają wysokość wynikającą z realnej treści bez sztucznego powiększania (${Math.min(...heights).toFixed(1)}–${Math.max(...heights).toFixed(1)})`);
         const activeCount = qac('[data-wa3-function][data-state="on"]').length; eq(activeCount, 2, `G28 ${width}: dwa aktywne kafelki z mocka pozostają wyróżnione przy każdej szerokości`);
         eq(card.isConnected && window.__WA384_RESPONSIVE_ALIVE === 271, true, `G28 ${width}: karta pozostaje zamontowana i żywa`);
         measured.push({ width, tileWidth: +eff.width.toFixed(2), tileHeight: +eff.height.toFixed(2), sideBySide, gauge: +gauge.width.toFixed(2), valueFont: getComputedStyle(valueEl).fontSize, valueGaugeClearance: +(gauge.left - unit.right).toFixed(2), statusColumns: getComputedStyle(qc(".wa3-status-grid")).gridTemplateColumns.split(" ").length, functionalTileHeight: +heights[0].toFixed(2) });
@@ -5213,7 +5219,7 @@
       eq(rowKey("connection"), "Status połączenia", "G31: etykieta statusu połączenia");
       eq(rowValue("connection"), "Połączono", "G31: status połączenia pochodzi z encji connection_status");
       eq(rowKey("card-version"), "Wersja karty", "G31: wersja karty ma osobną etykietę");
-      eq(rowValue("card-version"), "3.8.11", "G31: wersja karty pochodzi z VERSION");
+      eq(rowValue("card-version"), "3.8.12", "G31: wersja karty pochodzi z VERSION");
       eq(rowKey("integration-version"), "Wersja integracji WANAS", "G31: wersja integracji ma osobną etykietę");
       eq(rowValue("integration-version"), "Niedostępna", "G31: wersja integracji jest Niedostępna, gdy HA nie udostępnia wiarygodnych metadanych");
       eq(rowValue("communication-status"), "OK", "G31: klasyfikacja komunikacji jest OK przy connection_status=on");
@@ -5763,7 +5769,7 @@
 
       // Wersje oprogramowania.
       eq(rowLab(card, "card-version"), "Wersja karty", "G34: wersja karty ma osobną etykietę");
-      eq(rowVal(card, "card-version"), "3.8.11", "G34: wersja karty pochodzi z VERSION");
+      eq(rowVal(card, "card-version"), "3.8.12", "G34: wersja karty pochodzi z VERSION");
       eq(rowLab(card, "integration-version"), "Wersja integracji WANAS", "G34: wersja integracji ma osobną etykietę");
       eq(rowVal(card, "integration-version"), "Niedostępna", "G34: brak wiarygodnych metadanych wersji integracji daje Niedostępna");
       check(card._model.diagnostics.software.integrationVersionSource === "unavailable" && card._model.diagnostics.software.integrationVersion !== card._model.diagnostics.software.cardVersion, "G34: wersja integracji nie jest zgadywana ani brana z wersji karty");
@@ -5898,14 +5904,32 @@
       cleanup(); api.clearStorage(); api.applyTheme("default-light"); api.resetStageWidth();
     });
 
-    await group("G35: 3.8.11 — hierarchia kafelków UPS, bezramkowe kafelki główne, tokeny i responsywność", async () => {
+    await group("G35: 3.8.11–3.8.12 — bezramkowe kafelki główne, typografia UPS, pełne nazwy i responsywność", async () => {
       cleanup(); api.clearStorage(); api.applyTheme("default-light"); api.resetStageWidth();
       const base = baseConfig({ name: "Rekuperacja" });
       const probe = document.createElement("span"); probe.style.cssText = "position:fixed;left:-9999px;top:0"; document.body.appendChild(probe);
       const cssColor = (expr) => { probe.style.color = ""; probe.style.color = expr; return getComputedStyle(probe).color; };
       const cssBg = (expr) => { probe.style.backgroundColor = ""; probe.style.backgroundColor = expr; return getComputedStyle(probe).backgroundColor; };
+      const firstFamily = (expr) => String(expr || "").toLowerCase().replace(/["']/g, "").split(",")[0].trim();
       const statusGrid = (card) => q(card, ".wa3-status-grid");
       const smallTiles = (card) => qa(card, "[data-wa3-function]");
+      const tokenNumber = (name, fallback) => { const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); const n = parseFloat(raw); return Number.isFinite(n) ? n : fallback; };
+      const expectedValuePx = (tile) => {
+        const cs = getComputedStyle(tile);
+        const contentWidth = tile.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        const xl = tokenNumber("--ha-font-size-xl", 20);
+        return Math.min(Math.max(xl * 0.95, contentWidth * 0.11), xl * 1.4);
+      };
+      const expectedNumericWeight = () => {
+        const root = getComputedStyle(document.documentElement);
+        const numberWeight = root.getPropertyValue("--halcyon-number-weight").trim() || root.getPropertyValue("--halcyon-num-weight").trim();
+        if (numberWeight) return parseFloat(numberWeight);
+        return tokenNumber("--ha-font-weight-bold", 700);
+      };
+      const expectedNumericFamily = () => {
+        const root = getComputedStyle(document.documentElement);
+        return firstFamily(root.getPropertyValue("--halcyon-num-font").trim() || root.getPropertyValue("--ha-font-family-heading").trim() || root.getPropertyValue("--ha-font-family-body").trim() || "sans-serif");
+      };
 
       let loaded = await fresh(base, {}, { openSection: null });
       let card = loaded.card;
@@ -5938,47 +5962,69 @@
         if (!tile) continue;
         const nameEl = tile.querySelector(".wa3-tile-name");
         const valueEl = tile.querySelector(".wa3-tile-value");
-        check(!!nameEl && !!valueEl && text(nameEl) === mt.label && text(valueEl) === mt.valueText, `G35 ${mt.key}: etykieta i wartość pozostały identyczne z modelem (${mt.label} / ${mt.valueText})`);
-        check(tile.getAttribute("title") === `${mt.label}: ${mt.valueText}` || tile.getAttribute("title").includes(`${mt.label}: ${mt.valueText}`), `G35 ${mt.key}: pełna treść pozostaje dostępna w title`);
-        check(tile.getAttribute("aria-label") === `${mt.label}: ${mt.valueText}`, `G35 ${mt.key}: pełna treść pozostaje dostępna w aria-label`);
-        const ns = getComputedStyle(nameEl); const vs = getComputedStyle(valueEl);
-        eq(ns.fontSize, "12px", `G35 ${mt.key}: nazwa ma mniejszy rozmiar 12 px`);
-        eq(vs.fontSize, "16px", `G35 ${mt.key}: wartość ma wyraźnie większy rozmiar 16 px`);
-        check(parseFloat(vs.fontSize) / parseFloat(ns.fontSize) >= 1.3, `G35 ${mt.key}: proporcja wartości do nazwy wynosi co najmniej 1,3×`);
-        check(parseFloat(vs.fontWeight) > parseFloat(ns.fontWeight), `G35 ${mt.key}: wartość ma większą wagę niż przygaszona nazwa (${vs.fontWeight} > ${ns.fontWeight})`);
-        check(vs.fontVariantNumeric === "tabular-nums", `G35 ${mt.key}: wartość używa tabular-nums`);
+        const numberEl = valueEl.querySelector(".wa3-tile-value-number");
+        const unitEl = valueEl.querySelector(".wa3-tile-unit");
+        check(!!nameEl && !!valueEl && !!numberEl && text(nameEl) === mt.label && text(valueEl) === mt.valueText, `G35 ${mt.key}: etykieta i pełna wartość pozostały identyczne z modelem (${mt.label} / ${mt.valueText})`);
+        check(tile.getAttribute("title") === `${mt.label}: ${mt.valueText}` && tile.getAttribute("aria-label") === `${mt.label}: ${mt.valueText}`, `G35 ${mt.key}: pełna treść pozostaje dostępna w title i aria-label`);
+        const ns = getComputedStyle(nameEl); const vs = getComputedStyle(valueEl); const vns = getComputedStyle(numberEl);
+        const expectedPx = expectedValuePx(tile);
+        eq(ns.fontSize, "14px", `G35 ${mt.key}: nazwa ma dokładnie 14 px UPS`);
+        eq(ns.fontWeight, "500", `G35 ${mt.key}: nazwa ma wagę medium 500 UPS`);
+        eq(ns.lineHeight, "17.5px", `G35 ${mt.key}: nazwa ma line-height 1,25 (17,5 px)`);
+        eq(ns.letterSpacing, "normal", `G35 ${mt.key}: nazwa zachowuje normal letter-spacing`);
+        eq(ns.whiteSpace, "normal", `G35 ${mt.key}: nazwa może zawijać się bez nowrap`);
+        eq(ns.overflowWrap, "anywhere", `G35 ${mt.key}: nazwa używa overflow-wrap:anywhere jak UPS`);
+        eq(ns.textOverflow, "clip", `G35 ${mt.key}: nazwa nie używa wielokropka`);
+        const nameLineHeight = parseFloat(ns.lineHeight); const nameLines = Math.round(nameEl.getBoundingClientRect().height / nameLineHeight);
+        check(nameLines >= 1 && nameLines <= 2 && nameEl.getBoundingClientRect().height <= nameLineHeight * 2 + 1.1, `G35 ${mt.key}: nazwa zajmuje od 1 do maksymalnie 2 linii (${nameLines})`);
+        check(nameEl.scrollHeight <= Math.ceil(nameEl.clientHeight) + 1 && nameEl.scrollWidth <= Math.ceil(nameEl.clientWidth) + 1 && !text(nameEl).includes("…"), `G35 ${mt.key}: pełna nazwa jest widoczna bez przycięcia i bez wielokropka`);
+        check(Math.abs(parseFloat(vns.fontSize) - expectedPx) <= 0.12, `G35 ${mt.key}: wartość ma rozmiar z formuły UPS clamp(0,95×xl,11cqw,1,4×xl) = ${expectedPx.toFixed(2)} px (otrzymano ${vns.fontSize})`);
+        eq(vns.fontWeight, String(expectedNumericWeight()), `G35 ${mt.key}: wartość ma wagę liczbową UPS/theme (${expectedNumericWeight()})`);
+        check(Math.abs(parseFloat(vns.lineHeight) - parseFloat(vns.fontSize) * 1.05) <= 0.08, `G35 ${mt.key}: wartość ma line-height 1,05`);
+        check(Math.abs(parseFloat(vns.letterSpacing) + parseFloat(vns.fontSize) * 0.02) <= 0.03, `G35 ${mt.key}: wartość ma letter-spacing -0,02em`);
+        eq(firstFamily(vns.fontFamily), expectedNumericFamily(), `G35 ${mt.key}: wartość używa semantycznego fontu numerycznego UPS`);
+        eq(vs.display, "flex", `G35 ${mt.key}: kontener wartości jest flex jak .pw-metric-reading`);
+        eq(vs.flexWrap, "wrap", `G35 ${mt.key}: kontener wartości pozwala zawijać wartość i jednostkę`);
+        eq(vs.alignItems, "baseline", `G35 ${mt.key}: wartość i jednostka są wyrównane do baseline`);
+        eq(vs.columnGap, "3px", `G35 ${mt.key}: odstęp wartość–jednostka wynosi 3 px`);
+        check(Math.abs(parseFloat(vs.lineHeight) - parseFloat(vs.fontSize) * 1.05) <= 0.08, `G35 ${mt.key}: kontener wartości ma line-height 1,05`);
+        eq(vs.fontVariantNumeric, "tabular-nums", `G35 ${mt.key}: wartość używa tabular-nums`);
+        if (mt.key === "filter_wear_status") {
+          check(!!unitEl && text(numberEl) === "53" && text(unitEl) === "d." && text(valueEl) === "53 d.", "G35: filtr zachowuje wartość i jednostkę „53 d.” w osobnych elementach wartość/jednostka");
+          const uns = getComputedStyle(unitEl);
+          eq(uns.fontSize, "14px", "G35: jednostka ma 14 px jak .pw-metric-unit");
+          eq(uns.fontWeight, "600", "G35: jednostka ma wagę 600 jak .pw-metric-unit");
+          eq(uns.lineHeight, "15.4px", "G35: jednostka ma line-height 1,1 (15,4 px)");
+          eq(uns.letterSpacing, "normal", "G35: jednostka używa label-spacing normal");
+        } else {
+          check(!unitEl && text(numberEl) === mt.valueText, `G35 ${mt.key}: wartości bez jednostki pozostają w całości w elemencie wartości`);
+        }
         const icon = tile.querySelector(".wa3-icon-circle");
         const iconInner = icon ? icon.querySelector("ha-icon, .wa3-fallback-icon") : null;
-        check(!!icon && !!iconInner && Math.abs(icon.getBoundingClientRect().width - 40) <= 0.8 && Math.abs(icon.getBoundingClientRect().height - 40) <= 0.8 && Math.abs(iconInner.getBoundingClientRect().width - 18) <= 0.8, `G35 ${mt.key}: ikona i kontener ikony zachowują dotychczasowe 18/40 px`);
+        check(!!icon && !!iconInner && Math.abs(icon.getBoundingClientRect().width - 40) <= 0.8 && Math.abs(icon.getBoundingClientRect().height - 40) <= 0.8 && Math.abs(iconInner.getBoundingClientRect().width - 18) <= 0.8, `G35 ${mt.key}: ikona i kontener ikony zachowują 18/40 px`);
         if (normalTiles.includes(tile)) {
-          eq(ns.color, cssColor("var(--halcyon-muted, var(--secondary-text-color, CanvasText))"), `G35 ${mt.key}: nazwa bazowego kafelka używa tokenu tekstu drugorzędnego (fallback bez Halcyon)`);
-          eq(vs.color, cssColor("var(--halcyon-text, var(--primary-text-color, CanvasText))"), `G35 ${mt.key}: wartość bazowego kafelka używa tokenu tekstu głównego (fallback bez Halcyon)`);
+          eq(ns.color, cssColor("var(--halcyon-muted, var(--secondary-text-color, CanvasText))"), `G35 ${mt.key}: nazwa bazowego kafelka używa tokenu tekstu drugorzędnego`);
+          eq(vs.color, cssColor("var(--halcyon-text, var(--primary-text-color, CanvasText))"), `G35 ${mt.key}: kontener wartości używa tokenu tekstu głównego`);
+          eq(vns.color, cssColor("var(--halcyon-text, var(--primary-text-color, CanvasText))"), `G35 ${mt.key}: wartość dziedziczy główny kolor tekstu`);
+          if (unitEl) eq(getComputedStyle(unitEl).color, cssColor("var(--halcyon-muted, var(--secondary-text-color, CanvasText))"), `G35 ${mt.key}: jednostka używa tokenu tekstu drugorzędnego`);
           eq(getComputedStyle(icon).backgroundColor, cssBg("var(--halcyon-surface, color-mix(in srgb, var(--halcyon-text, var(--primary-text-color, CanvasText)) 8%, transparent))"), `G35 ${mt.key}: tło ikony nadal pochodzi z dotychczasowego tokenu`);
           eq(getComputedStyle(icon).color, cssColor("var(--halcyon-text-2, var(--secondary-text-color, CanvasText))"), `G35 ${mt.key}: kolor ikony pozostał bez zmian`);
         }
       }
-      const filterValue = text(q(card, '[data-wa3-function="filter_wear_status"] .wa3-tile-value'));
-      eq(filterValue, "53 d.", "G35: wartość filtra zachowuje jednostkę i formatowanie „53 d.”");
       const defaultFilterTile = q(card, '[data-wa3-function="filter_wear_status"]');
       check(getComputedStyle(defaultFilterTile).flexDirection === "row", "G35: ikona nadal znajduje się po lewej stronie treści kafelka");
       const filterBubbleRect = defaultFilterTile.querySelector(".wa3-icon-circle").getBoundingClientRect();
       const filterNameRect = defaultFilterTile.querySelector(".wa3-tile-name").getBoundingClientRect();
       const filterValueRect = defaultFilterTile.querySelector(".wa3-tile-value").getBoundingClientRect();
-      check(filterNameRect.left >= filterBubbleRect.right + 9 && filterValueRect.left >= filterBubbleRect.right + 9 && filterValueRect.top >= filterNameRect.bottom + 0.8, "G35: nazwa i większa wartość nie nachodzą na ikonę ani na siebie");
+      check(filterNameRect.left >= filterBubbleRect.right + 9 && filterValueRect.left >= filterBubbleRect.right + 9 && filterValueRect.top >= filterNameRect.bottom + 0.8, "G35: nazwa i wartość nie nachodzą na ikonę ani na siebie");
 
-      // Motywy: bez Halcyon (fallback HA) oraz z Halcyon — kolory nadal wynikają z tokenów, bez nowej zależności.
-      const themeNames = api.themes.concat(api.halcyonThemes);
-      for (const themeName of themeNames) {
-        api.applyTheme(themeName);
-        await api.waitFrames(2);
-        await api.waitMs(320);
+      // Motywy: bez Halcyon (fallback HA) oraz z Halcyon — wartości i mapa tokenów pozostają bez nowej zależności.
+      for (const themeName of api.themes.concat(api.halcyonThemes)) {
+        api.applyTheme(themeName); await api.waitFrames(2); await api.waitMs(320);
         const isHalcyon = themeName.startsWith("halcyon-");
         const rootStyle = getComputedStyle(document.documentElement);
-        if (isHalcyon) {
-          check(rootStyle.getPropertyValue("--halcyon-muted").trim().length > 0 && rootStyle.getPropertyValue("--halcyon-text").trim().length > 0, `${themeName}: profil Halcyon dostarcza tokeny muted/text`);
-        } else {
-          check(rootStyle.getPropertyValue("--halcyon-muted").trim() === "" && rootStyle.getPropertyValue("--halcyon-text").trim() === "", `${themeName}: karta działa bez zainstalowanego Halcyon — brak tokenów Halcyon w motywie HA`);
-        }
+        if (isHalcyon) check(rootStyle.getPropertyValue("--halcyon-muted").trim().length > 0 && rootStyle.getPropertyValue("--halcyon-text").trim().length > 0, `${themeName}: profil Halcyon dostarcza tokeny muted/text`);
+        else check(rootStyle.getPropertyValue("--halcyon-muted").trim() === "" && rootStyle.getPropertyValue("--halcyon-text").trim() === "", `${themeName}: karta działa bez Halcyon — brak tokenów Halcyon w motywie HA`);
         const expectedMuted = cssColor("var(--halcyon-muted, var(--secondary-text-color, CanvasText))");
         const expectedText = cssColor("var(--halcyon-text, var(--primary-text-color, CanvasText))");
         const expectedOnInk = cssColor("var(--halcyon-on-ink, var(--halcyon-ink, var(--text-primary-color, CanvasText)))");
@@ -5986,8 +6032,7 @@
           eq(expectedMuted, cssColor("var(--secondary-text-color)"), `${themeName}: fallback nazwy prowadzi do --secondary-text-color`);
           eq(expectedText, cssColor("var(--primary-text-color)"), `${themeName}: fallback wartości prowadzi do --primary-text-color`);
         }
-        const surfaceExpr = isHalcyon ? "var(--halcyon-surface-2)" : "color-mix(in srgb, var(--primary-text-color, CanvasText) 6%, var(--ha-card-background, var(--card-background-color, Canvas)))";
-        const expectedSurface = cssBg(surfaceExpr);
+        const expectedSurface = cssBg(isHalcyon ? "var(--halcyon-surface-2)" : "color-mix(in srgb, var(--primary-text-color, CanvasText) 6%, var(--ha-card-background, var(--card-background-color, Canvas)))");
         for (const [label, tile] of [["Sprawność odzysku", efficiency], ["ΔT", delta]]) {
           const cs = getComputedStyle(tile);
           check(cs.borderTopWidth === "0px" && cs.borderRightWidth === "0px" && cs.borderBottomWidth === "0px" && cs.borderLeftWidth === "0px" && cs.boxShadow === "none", `${themeName} ${label}: nadal brak obramowania i cienia`);
@@ -5995,37 +6040,48 @@
           check(parseFloat(cs.borderTopLeftRadius) >= 17.9, `${themeName} ${label}: promień pozostał zachowany`);
         }
         for (const tile of smallTiles(card)) {
-          const nameEl = tile.querySelector(".wa3-tile-name"); const valueEl = tile.querySelector(".wa3-tile-value");
-          const ns = getComputedStyle(nameEl); const vs = getComputedStyle(valueEl);
-          eq(ns.fontSize, "12px", `${themeName} ${tile.dataset.wa3Function}: nazwa nadal 12 px`);
-          eq(vs.fontSize, "16px", `${themeName} ${tile.dataset.wa3Function}: wartość nadal 16 px`);
+          const nameEl = tile.querySelector(".wa3-tile-name"); const valueEl = tile.querySelector(".wa3-tile-value"); const numberEl = valueEl.querySelector(".wa3-tile-value-number"); const unitEl = valueEl.querySelector(".wa3-tile-unit");
+          const ns = getComputedStyle(nameEl); const vs = getComputedStyle(valueEl); const vns = getComputedStyle(numberEl);
+          eq(ns.fontSize, "14px", `${themeName} ${tile.dataset.wa3Function}: nazwa ma 14 px`);
+          eq(ns.fontWeight, "500", `${themeName} ${tile.dataset.wa3Function}: nazwa ma wagę 500`);
+          eq(ns.lineHeight, "17.5px", `${themeName} ${tile.dataset.wa3Function}: nazwa ma line-height 17,5 px`);
+          const expectedPx = expectedValuePx(tile);
+          check(Math.abs(parseFloat(vns.fontSize) - expectedPx) <= 0.12, `${themeName} ${tile.dataset.wa3Function}: wartość ma formułę UPS ${expectedPx.toFixed(2)} px`);
+          eq(vns.fontWeight, String(expectedNumericWeight()), `${themeName} ${tile.dataset.wa3Function}: wartość ma wagę numeryczną motywu`);
+          eq(firstFamily(vns.fontFamily), expectedNumericFamily(), `${themeName} ${tile.dataset.wa3Function}: wartość ma semantyczny font numeryczny motywu`);
           if (tile.dataset.state === "on") {
-            eq(ns.color, expectedOnInk, `${themeName} ${tile.dataset.wa3Function}: aktywny status zachowuje kolor on-ink nazwy`);
-            eq(vs.color, expectedOnInk, `${themeName} ${tile.dataset.wa3Function}: aktywny status zachowuje kolor on-ink wartości`);
+            eq(ns.color, expectedOnInk, `${themeName} ${tile.dataset.wa3Function}: aktywny status zachowuje on-ink nazwy`);
+            eq(vs.color, expectedOnInk, `${themeName} ${tile.dataset.wa3Function}: aktywny status zachowuje on-ink wartości`);
+            eq(vns.color, expectedOnInk, `${themeName} ${tile.dataset.wa3Function}: aktywny status zachowuje on-ink elementu wartości`);
           } else {
-            eq(ns.color, expectedMuted, `${themeName} ${tile.dataset.wa3Function}: nazwa używa semantycznego tokenu muted`);
-            if (valueEl.classList.contains("unavailable")) eq(vs.color, expectedMuted, `${themeName} ${tile.dataset.wa3Function}: wartość unavailable pozostaje przyciszona`);
-            else eq(vs.color, expectedText, `${themeName} ${tile.dataset.wa3Function}: wartość używa semantycznego tokenu głównego tekstu`);
+            eq(ns.color, expectedMuted, `${themeName} ${tile.dataset.wa3Function}: nazwa używa muted`);
+            if (valueEl.classList.contains("unavailable")) {
+              eq(vs.color, expectedMuted, `${themeName} ${tile.dataset.wa3Function}: unavailable ma przyciszony kontener wartości`);
+              eq(vns.color, expectedMuted, `${themeName} ${tile.dataset.wa3Function}: unavailable ma przyciszoną wartość`);
+            } else {
+              eq(vs.color, expectedText, `${themeName} ${tile.dataset.wa3Function}: wartość używa głównego tekstu`);
+              eq(vns.color, expectedText, `${themeName} ${tile.dataset.wa3Function}: element wartości używa głównego tekstu`);
+            }
           }
-          check(parseFloat(vs.fontWeight) > parseFloat(ns.fontWeight), `${themeName} ${tile.dataset.wa3Function}: hierarchia wag nazwa < wartość pozostaje zachowana`);
+          if (unitEl) eq(getComputedStyle(unitEl).color, tile.dataset.state === "on" ? expectedOnInk : expectedMuted, `${themeName} ${tile.dataset.wa3Function}: jednostka zachowuje semantyczny kolor`);
         }
       }
       api.applyTheme("default-light"); await api.waitFrames(2); await api.waitMs(320);
 
-      // Migracja dokładnego domyślnego appearance z 3.8.10: raw bez zmian, effective w nowej hierarchii.
+      // Migracja dokładnego domyślnego appearance z 3.8.10 do reguł UPS.
       const previousAppearance = { height: "auto", min_height: 56, padding_x: 8, padding_y: 8, border_radius: null, icon_size: 18, icon_container_size: 40, icon_position: "start", label_size: 14, value_size: 12, helper_size: 11, content_align: "start" };
       loaded = await fresh(baseConfig({ name: "Migracja", function_tiles: { appearance: { ...previousAppearance } } }), {}, { openSection: null });
       card = loaded.card; await api.waitFrames(3);
       const rawApp = card.getConfig().function_tiles.appearance;
       check(rawApp.label_size === 14 && rawApp.value_size === 12 && rawApp.icon_position === "start", "G35: surowa konfiguracja z 3.8.10 pozostaje nietknięta");
       const migratedStyle = statusGrid(card).getAttribute("style") || "";
-      includes(migratedStyle, "--wa3-tile-label-size:calc(var(--ha-font-size-m, 14px) * 0.857143)", "G35: zmigrowana nazwa skaluje się jako 12/14 tokenu HA");
-      includes(migratedStyle, "--wa3-tile-value-size:calc(var(--ha-font-size-m, 14px) * 1.142857)", "G35: zmigrowana wartość skaluje się jako 16/14 tokenu HA");
+      includes(migratedStyle, "--wa3-tile-label-size:var(--ha-font-size-m, 14px)", "G35: zmigrowana nazwa używa dokładnego tokenu HA 14 px");
+      includes(migratedStyle, "--wa3-tile-value-size:clamp(calc(var(--wa3-fs-xl) * 0.95), 11cqw, calc(var(--wa3-fs-xl) * 1.4))", "G35: zmigrowana wartość używa dokładnej formuły UPS");
       const migratedTile = q(card, "[data-wa3-function]");
-      eq(getComputedStyle(migratedTile.querySelector(".wa3-tile-name")).fontSize, "12px", "G35: zapisany domyślny blok z 3.8.10 dostaje nazwę 12 px");
-      eq(getComputedStyle(migratedTile.querySelector(".wa3-tile-value")).fontSize, "16px", "G35: zapisany domyślny blok z 3.8.10 dostaje wartość 16 px");
+      eq(getComputedStyle(migratedTile.querySelector(".wa3-tile-name")).fontSize, "14px", "G35: zapisany domyślny blok z 3.8.10 dostaje nazwę 14 px");
+      check(Math.abs(parseFloat(getComputedStyle(migratedTile.querySelector(".wa3-tile-value-number")).fontSize) - expectedValuePx(migratedTile)) <= 0.12, "G35: zapisany domyślny blok z 3.8.10 dostaje płynną wartość UPS");
 
-      // Responsywność: 2×3 na szerokości pulpitu, brak overflow i zachowana wysokość także na telefonie.
+      // Responsywność: pełne nazwy do dwóch linii, wartości bez overflow, 2×3 na 610 px.
       loaded = await fresh(base, {}, { openSection: null });
       card = loaded.card; await api.waitFrames(3);
       for (const width of [240, 320, 390, 480, 610, 750, 900]) {
@@ -6036,19 +6092,25 @@
         check(currentCard.scrollWidth <= Math.ceil(currentCard.clientWidth) + 1 && grid.scrollWidth <= Math.ceil(grid.clientWidth) + 1, `G35 width ${width}: brak poziomego overflow karty i siatki`);
         const currentTiles = smallTiles(card);
         const heights = currentTiles.map((tile) => tile.getBoundingClientRect().height);
-        check(heights.every((h) => h >= 56 - 1 && h <= 60 + 1) && Math.max(...heights) - Math.min(...heights) <= 1.1, `G35 width ${width}: małe kafelki zachowują dotychczasową wysokość ~58 px (${Math.min(...heights).toFixed(1)}–${Math.max(...heights).toFixed(1)})`);
+        check(heights.every((h) => h >= 56 - 1 && h <= 100), `G35 width ${width}: wysokość kafelków wynika wyłącznie z realnej potrzeby (${Math.min(...heights).toFixed(1)}–${Math.max(...heights).toFixed(1)})`);
         for (const tile of currentTiles) {
           const key = tile.dataset.wa3Function;
           const tr = tile.getBoundingClientRect();
           const bubble = tile.querySelector(".wa3-icon-circle").getBoundingClientRect();
-          const nameEl = tile.querySelector(".wa3-tile-name"); const valueEl = tile.querySelector(".wa3-tile-value");
-          const nr = nameEl.getBoundingClientRect(); const vr = valueEl.getBoundingClientRect();
+          const nameEl = tile.querySelector(".wa3-tile-name"); const valueEl = tile.querySelector(".wa3-tile-value"); const numberEl = valueEl.querySelector(".wa3-tile-value-number"); const unitEl = valueEl.querySelector(".wa3-tile-unit");
+          const nr = nameEl.getBoundingClientRect(); const vr = valueEl.getBoundingClientRect(); const vnr = numberEl.getBoundingClientRect();
+          const ns = getComputedStyle(nameEl); const vs = getComputedStyle(valueEl); const vns = getComputedStyle(numberEl);
           check(tr.left >= gridRect.left - 1 && tr.right <= gridRect.right + 1 && tr.top >= gridRect.top - 1, `G35 width ${width} ${key}: kafelek mieści się w siatce`);
           check(bubble.left >= tr.left - 0.5 && bubble.right <= tr.right + 0.5 && bubble.top >= tr.top - 0.5 && bubble.bottom <= tr.bottom + 0.5, `G35 width ${width} ${key}: ikona mieści się w kafelku`);
-          check(nr.left >= bubble.right + 9 && vr.left >= bubble.right + 9 && nr.right <= tr.right && vr.right <= tr.right && vr.top >= nr.bottom + 0.8, `G35 width ${width} ${key}: nazwa i wartość nie nachodzą na ikonę ani siebie`);
-          check(valueEl.scrollWidth <= Math.ceil(valueEl.clientWidth) + 1 && vr.height <= parseFloat(getComputedStyle(valueEl).lineHeight) + 1.2, `G35 width ${width} ${key}: wartość i jednostka mieszczą się bez overflow i ucięcia (${JSON.stringify(text(valueEl))} scroll=${valueEl.scrollWidth} client=${valueEl.clientWidth} copy=${tr.width.toFixed(1)} font=${getComputedStyle(valueEl).fontSize})`);
-          const ns = getComputedStyle(nameEl);
-          check(nameEl.scrollWidth <= nameEl.clientWidth + 1 || (ns.whiteSpace === "nowrap" && ns.overflow === "hidden" && ns.textOverflow === "ellipsis" && tile.getAttribute("title").includes(text(nameEl)) && tile.getAttribute("aria-label").includes(text(nameEl))), `G35 width ${width} ${key}: pełna nazwa jest widoczna lub świadomie skrócona z pełną treścią w title/aria`);
+          check(nr.left >= bubble.right + 9 && vr.left >= bubble.right + 9 && nr.right <= tr.right + 0.5 && vr.right <= tr.right + 0.5 && vr.top >= nr.bottom + 0.8 && vnr.left >= tr.left && vnr.right <= tr.right + 0.5 && vnr.bottom <= tr.bottom + 0.5 && vr.bottom <= tr.bottom + 0.5, `G35 width ${width} ${key}: nazwa, wartość i jednostka nie nachodzą na ikonę ani siebie`);
+          check(vs.flexWrap === "wrap" && valueEl.scrollWidth <= Math.ceil(valueEl.clientWidth) + 1 && numberEl.scrollWidth <= Math.ceil(numberEl.clientWidth) + 1 && vnr.height <= parseFloat(vns.lineHeight) * 2 + 1.5, `G35 width ${width} ${key}: wartość i ewentualna jednostka mieszczą się w maksymalnie dwóch liniach bez overflow`);
+          const nameLineHeight = parseFloat(ns.lineHeight); const lines = Math.round(nr.height / nameLineHeight);
+          check(ns.whiteSpace === "normal" && ns.overflowWrap === "anywhere" && ns.textOverflow === "clip" && lines >= 1 && lines <= 2 && nr.height <= nameLineHeight * 2 + 1.1 && nameEl.scrollHeight <= Math.ceil(nameEl.clientHeight) + 1 && nameEl.scrollWidth <= Math.ceil(nameEl.clientWidth) + 1 && !text(nameEl).includes("…"), `G35 width ${width} ${key}: pełna nazwa mieści się w 1–2 liniach bez ellipsis (${lines} linii: ${text(nameEl)})`);
+          if (width === 390 && key === "primary_heater") {
+            eq(text(nameEl), "Nagrzewnica pierwotna", "G35 390: pełna nazwa Nagrzewnica pierwotna pozostaje w DOM");
+            eq(lines, 2, "G35 390: Nagrzewnica pierwotna zawija się na dwie pełne linie zamiast być obcinana");
+          }
+          if (unitEl) check(Math.abs(unitEl.getBoundingClientRect().top - vnr.top) < vnr.height && unitEl.getBoundingClientRect().right <= tr.right + 0.5, `G35 width ${width} ${key}: jednostka pozostaje widoczna obok wartości w kafelku`);
         }
         if (width === 610) {
           const cols = getComputedStyle(grid).gridTemplateColumns.split(/\s+/).filter(Boolean).length;
@@ -6062,13 +6124,144 @@
       }
       api.setStageWidth(390); await api.waitFrames(2);
       const activeAtMobile = qa(card, '[data-wa3-function][data-state="on"]');
-      check(activeAtMobile.every((tile) => getComputedStyle(tile.querySelector(".wa3-tile-name")).color === getComputedStyle(tile.querySelector(".wa3-tile-value")).color), "G35 mobile: aktywne kafelki nadal dziedziczą wspólny kolor statusu");
+      check(activeAtMobile.every((tile) => getComputedStyle(tile.querySelector(".wa3-tile-name")).color === getComputedStyle(tile.querySelector(".wa3-tile-value-number")).color), "G35 mobile: aktywne kafelki nadal dziedziczą wspólny kolor statusu");
       api.applyTheme("default-light"); api.resetStageWidth(); await api.waitFrames(2);
       probe.remove();
       noRuntimeErrors();
       eq(test.serviceCalls.length, 0, "G35: testy wizualne kafelków nie wywołują usług");
       eq(test.wsCalls.length, 0, "G35: testy wizualne kafelków nie wywołują WebSocket");
       eq(test.networkAttempts.length, 0, "G35: testy wizualne kafelków nie wykonują prób sieciowych");
+      cleanup(); api.clearStorage(); api.applyTheme("default-light"); api.resetStageWidth();
+    });
+
+    await group("G36: 3.8.12 — literalne wartości typografii UPS, jednostka, pełne nazwy i niezależność od Halcyon", async () => {
+      cleanup(); api.clearStorage(); api.applyTheme("default-light"); api.resetStageWidth();
+      const UPS_REFERENCE = Object.freeze({
+        name: { fontSize: "14px", fontWeight: "500", lineHeight: "17.5px", lineHeightFactor: 1.25, letterSpacing: "normal", color: "muted", font: "label", wrap: "anywhere" },
+        value: { formula: "clamp(calc(var(--ha-font-size-xl, 20px) * 0.95), 11cqw, calc(var(--ha-font-size-xl, 20px) * 1.4))", minFactor: 0.95, preferredCqw: 11, maxFactor: 1.4, fontWeight: "700", lineHeightFactor: 1.05, letterSpacingFactor: -0.02, color: "text", font: "number" },
+        unit: { fontSize: "14px", fontWeight: "600", lineHeight: "15.4px", lineHeightFactor: 1.1, letterSpacing: "normal", color: "muted", font: "label" },
+      });
+      const probe = document.createElement("span"); probe.style.cssText = "position:fixed;left:-9999px;top:0"; document.body.appendChild(probe);
+      const cssColor = (expr) => { probe.style.color = ""; probe.style.color = expr; return getComputedStyle(probe).color; };
+      const firstFamily = (expr) => String(expr || "").toLowerCase().replace(/["']/g, "").split(",")[0].trim();
+      const tileValueFontAtWidth = (tile, xl) => {
+        const cs = getComputedStyle(tile);
+        const contentWidth = tile.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        return Math.min(Math.max(xl * UPS_REFERENCE.value.minFactor, contentWidth * UPS_REFERENCE.value.preferredCqw / 100), xl * UPS_REFERENCE.value.maxFactor);
+      };
+
+      api.setStageWidth(610); await api.waitFrames(2);
+      const loaded = await fresh(baseConfig({ name: "Rekuperacja" }), {}, { openSection: null });
+      const card = loaded.card; await api.waitFrames(4);
+      const tiles = qa(card, "[data-wa3-function]");
+      eq(tiles.length, 6, "G36: sześć małych kafelków jest renderowanych na wspólnym viewportcie 610 px");
+      const mutedColor = cssColor("var(--halcyon-muted, var(--secondary-text-color, CanvasText))");
+      const textColor = cssColor("var(--halcyon-text, var(--primary-text-color, CanvasText))");
+      const filterTile = q(card, '[data-wa3-function="filter_wear_status"]');
+      for (const tile of tiles) {
+        const key = tile.dataset.wa3Function;
+        const name = tile.querySelector(".wa3-tile-name"); const reading = tile.querySelector(".wa3-tile-value"); const number = reading.querySelector(".wa3-tile-value-number"); const unit = reading.querySelector(".wa3-tile-unit");
+        const ns = getComputedStyle(name); const rs = getComputedStyle(reading); const vs = getComputedStyle(number);
+        eq(ns.fontSize, UPS_REFERENCE.name.fontSize, `G36 ${key}: font-size nazwy identyczny z UPS (${UPS_REFERENCE.name.fontSize})`);
+        eq(ns.fontWeight, UPS_REFERENCE.name.fontWeight, `G36 ${key}: font-weight nazwy identyczny z UPS (${UPS_REFERENCE.name.fontWeight})`);
+        eq(ns.lineHeight, UPS_REFERENCE.name.lineHeight, `G36 ${key}: line-height nazwy identyczny z UPS (${UPS_REFERENCE.name.lineHeight})`);
+        eq(ns.letterSpacing, UPS_REFERENCE.name.letterSpacing, `G36 ${key}: letter-spacing nazwy jak UPS (${UPS_REFERENCE.name.letterSpacing})`);
+        eq(ns.overflowWrap, UPS_REFERENCE.name.wrap, `G36 ${key}: overflow-wrap nazwy jak UPS (${UPS_REFERENCE.name.wrap})`);
+        eq(ns.textOverflow, "clip", `G36 ${key}: nazwa nie używa ellipsis`);
+        eq(ns.whiteSpace, "normal", `G36 ${key}: nazwa może zawijać się w liniach`);
+        eq(ns.color, mutedColor, `G36 ${key}: kolor nazwy odpowiednio muted/secondary`);
+        eq(firstFamily(ns.fontFamily), firstFamily(getComputedStyle(document.documentElement).getPropertyValue("--ha-font-family-body")), `G36 ${key}: nazwa używa semantycznego fontu label/body`);
+        const expectedPx = tileValueFontAtWidth(tile, 20);
+        eq(expectedPx.toFixed(2), "19.00", `G36 ${key}: przy szerokości kafelka WANAS formuła UPS daje minimum 19 px`);
+        check(Math.abs(parseFloat(vs.fontSize) - expectedPx) <= 0.1, `G36 ${key}: font-size wartości dokładnie z formuły UPS (${vs.fontSize} ≈ ${expectedPx.toFixed(2)} px)`);
+        eq(vs.fontWeight, UPS_REFERENCE.value.fontWeight, `G36 ${key}: font-weight wartości identyczny z UPS (${UPS_REFERENCE.value.fontWeight})`);
+        check(Math.abs(parseFloat(vs.lineHeight) / parseFloat(vs.fontSize) - UPS_REFERENCE.value.lineHeightFactor) <= 0.002, `G36 ${key}: line-height wartości 1,05 jak UPS`);
+        check(Math.abs(parseFloat(vs.letterSpacing) / parseFloat(vs.fontSize) - UPS_REFERENCE.value.letterSpacingFactor) <= 0.002, `G36 ${key}: letter-spacing wartości -0,02em jak UPS`);
+        eq(vs.color, textColor, `G36 ${key}: kolor wartości odpowiednio primary/text`);
+        eq(firstFamily(vs.fontFamily), "arial", `G36 ${key}: font wartości używa numeric→heading→body fallbacku UPS (Arial w motywie HA)`);
+        eq(rs.display, "flex", `G36 ${key}: kontener wartości flex`);
+        eq(rs.alignItems, "baseline", `G36 ${key}: wartość i jednostka wyrównane baseline`);
+        eq(rs.flexWrap, "wrap", `G36 ${key}: wartość i jednostka mogą zawijać`);
+        eq(rs.columnGap, "3px", `G36 ${key}: gap wartość–jednostka 3 px`);
+        check(Math.abs(parseFloat(rs.lineHeight) - parseFloat(rs.fontSize) * 1.05) <= 0.08, `G36 ${key}: kontener wartości line-height 1,05`);
+        eq(rs.fontVariantNumeric, "tabular-nums", `G36 ${key}: tabular-nums`);
+      }
+      const filterNumber = filterTile.querySelector(".wa3-tile-value-number");
+      const filterUnit = filterTile.querySelector(".wa3-tile-unit");
+      eq(text(filterNumber), "53", "G36: liczba filtra jest osobnym elementem wartości");
+      eq(text(filterUnit), "d.", "G36: jednostka filtra jest osobnym elementem jak .pw-metric-unit");
+      eq(text(filterTile.querySelector(".wa3-tile-value")), "53 d.", "G36: tekst całej wartości filtra pozostaje „53 d.”");
+      const us = getComputedStyle(filterUnit);
+      eq(us.fontSize, UPS_REFERENCE.unit.fontSize, "G36: font-size jednostki identyczny z UPS");
+      eq(us.fontWeight, UPS_REFERENCE.unit.fontWeight, "G36: font-weight jednostki identyczny z UPS");
+      eq(us.lineHeight, UPS_REFERENCE.unit.lineHeight, "G36: line-height jednostki identyczny z UPS");
+      eq(us.letterSpacing, UPS_REFERENCE.unit.letterSpacing, "G36: letter-spacing jednostki jak UPS");
+      eq(us.color, mutedColor, "G36: jednostka używa koloru muted");
+      check(tiles.filter((tile) => tile !== filterTile).every((tile) => !tile.querySelector(".wa3-tile-unit")), "G36: wartości bez jednostki nie otrzymują pustego elementu jednostki");
+
+      // Pełne nazwy przy najwęższej dwukolumnowej szerokości 390 px.
+      api.setStageWidth(390); await api.waitFrames(3);
+      const narrowTiles = qa(card, "[data-wa3-function]");
+      for (const tile of narrowTiles) {
+        const key = tile.dataset.wa3Function; const name = tile.querySelector(".wa3-tile-name"); const ns = getComputedStyle(name); const rect = name.getBoundingClientRect();
+        const lines = Math.round(rect.height / parseFloat(ns.lineHeight));
+        check(lines >= 1 && lines <= 2 && name.scrollHeight <= Math.ceil(name.clientHeight) + 1 && name.scrollWidth <= Math.ceil(name.clientWidth) + 1 && ns.whiteSpace === "normal" && ns.overflowWrap === "anywhere" && ns.textOverflow === "clip" && !text(name).includes("…"), `G36 ${key}: pełna nazwa mieści się w maksymalnie dwóch liniach bez ellipsis (${lines})`);
+      }
+      const heaterName = q(card, '[data-wa3-function="primary_heater"] .wa3-tile-name');
+      eq(text(heaterName), "Nagrzewnica pierwotna", "G36 390: pełna nazwa Nagrzewnica pierwotna jest prezentowana");
+      eq(Math.round(heaterName.getBoundingClientRect().height / parseFloat(getComputedStyle(heaterName).lineHeight)), 2, "G36 390: Nagrzewnica pierwotna zawija się na dwie linie bez utraty tekstu");
+
+      // Symulacja samych tokenów HA (bez Halcyon): wszystkie role nadal wynikają z tej samej semantyki co UPS.
+      api.setStageWidth(610); await api.waitFrames(2);
+      const dStyle = document.documentElement.style;
+      const overrideTokens = {
+        "--ha-font-size-m": "16px", "--ha-font-size-xl": "24px", "--ha-font-weight-medium": "520", "--ha-font-weight-semibold": "620", "--ha-font-weight-bold": "730",
+        "--ha-font-family-body": "\"Courier New\", monospace", "--ha-font-family-heading": "\"Times New Roman\", serif",
+      };
+      for (const [name, value] of Object.entries(overrideTokens)) dStyle.setProperty(name, value);
+      await api.waitFrames(2);
+      const rootAfter = getComputedStyle(document.documentElement);
+      check(rootAfter.getPropertyValue("--halcyon-muted").trim() === "" && rootAfter.getPropertyValue("--halcyon-text").trim() === "" && rootAfter.getPropertyValue("--halcyon-num-font").trim() === "" && rootAfter.getPropertyValue("--halcyon-num-weight").trim() === "", "G36: test niestandardowych tokenów HA działa bez żadnych tokenów Halcyon");
+      const testTile = q(card, '[data-wa3-function="filter_wear_status"]');
+      const testName = getComputedStyle(testTile.querySelector(".wa3-tile-name"));
+      const testNumber = getComputedStyle(testTile.querySelector(".wa3-tile-value-number"));
+      const testUnit = getComputedStyle(testTile.querySelector(".wa3-tile-unit"));
+      eq(testName.fontSize, "16px", "G36 bez Halcyon: nazwa skaluje się z --ha-font-size-m (16 px)");
+      eq(testName.fontWeight, "520", "G36 bez Halcyon: nazwa używa --ha-font-weight-medium (520)");
+      eq(testName.lineHeight, "20px", "G36 bez Halcyon: nazwa zachowuje stałe line-height 1,25 (20 px)");
+      eq(testName.fontFamily, "Courier New, monospace", "G36 bez Halcyon: nazwa używa fallbacku label→HA body");
+      const expectedOverrideValue = tileValueFontAtWidth(testTile, 24);
+      eq(expectedOverrideValue.toFixed(2), "22.80", "G36 bez Halcyon: formuła UPS z --ha-font-size-xl=24 daje minimum 22,8 px");
+      check(Math.abs(parseFloat(testNumber.fontSize) - expectedOverrideValue) <= 0.12, `G36 bez Halcyon: wartość skaluje się formułą UPS (${testNumber.fontSize})`);
+      eq(testNumber.fontWeight, "730", "G36 bez Halcyon: wartość używa --ha-font-weight-bold (730)");
+      check(Math.abs(parseFloat(testNumber.lineHeight) - expectedOverrideValue * 1.05) <= 0.08, "G36 bez Halcyon: wartość zachowuje line-height 1,05");
+      check(Math.abs(parseFloat(testNumber.letterSpacing) + expectedOverrideValue * 0.02) <= 0.03, "G36 bez Halcyon: wartość zachowuje letter-spacing -0,02em");
+      eq(testNumber.fontFamily, "Times New Roman, serif", "G36 bez Halcyon: wartość używa fallbacku number→HA heading");
+      eq(testUnit.fontSize, "16px", "G36 bez Halcyon: jednostka skaluje się z --ha-font-size-m");
+      eq(testUnit.fontWeight, "620", "G36 bez Halcyon: jednostka używa --ha-font-weight-semibold (620)");
+      eq(testUnit.lineHeight, "17.6px", "G36 bez Halcyon: jednostka zachowuje line-height 1,1");
+      eq(testUnit.fontFamily, "Courier New, monospace", "G36 bez Halcyon: jednostka używa fallbacku label→HA body");
+      for (const name of Object.keys(overrideTokens)) dStyle.removeProperty(name);
+      api.applyTheme("default-light"); await api.waitFrames(2);
+
+      // Migracja dokładnego domyślnego bloku 3.8.11 (12/16) do reguł UPS.
+      const previous3811 = { height: "auto", min_height: 56, padding_x: 8, padding_y: 8, border_radius: null, icon_size: 18, icon_container_size: 40, icon_position: "start", label_size: 12, value_size: 16, helper_size: 11, content_align: "start" };
+      cleanup(); api.clearStorage(); api.applyTheme("default-light"); api.resetStageWidth();
+      const migrated = await fresh(baseConfig({ name: "Migracja 3.8.11", function_tiles: { appearance: { ...previous3811 } } }), {}, { openSection: null });
+      const migratedCard = migrated.card; await api.waitFrames(3);
+      const raw3811 = migratedCard.getConfig().function_tiles.appearance;
+      check(raw3811.label_size === 12 && raw3811.value_size === 16, "G36: surowa konfiguracja appearance z 3.8.11 pozostaje bez zmian");
+      const migratedGridStyle = q(migratedCard, ".wa3-status-grid").getAttribute("style") || "";
+      includes(migratedGridStyle, "--wa3-tile-label-size:var(--ha-font-size-m, 14px)", "G36: migracja 3.8.11 przełącza nazwę na dokładny token 14 px");
+      includes(migratedGridStyle, "--wa3-tile-value-size:clamp(calc(var(--wa3-fs-xl) * 0.95), 11cqw, calc(var(--wa3-fs-xl) * 1.4))", "G36: migracja 3.8.11 przełącza wartość na formułę UPS");
+      const migratedTile = q(migratedCard, "[data-wa3-function]");
+      eq(getComputedStyle(migratedTile.querySelector(".wa3-tile-name")).fontSize, "14px", "G36: zmigrowany kafelek ma nazwę 14 px");
+      eq(getComputedStyle(migratedTile.querySelector(".wa3-tile-value-number")).fontSize, "19px", "G36: zmigrowany kafelek ma wartość z formuły UPS (19 px minimum)");
+      probe.remove();
+      noRuntimeErrors();
+      eq(test.serviceCalls.length, 0, "G36: testy typografii nie wywołują usług");
+      eq(test.wsCalls.length, 0, "G36: testy typografii nie wywołują WebSocket");
+      eq(test.networkAttempts.length, 0, "G36: testy typografii nie wykonują prób sieciowych");
       cleanup(); api.clearStorage(); api.applyTheme("default-light"); api.resetStageWidth();
     });
 

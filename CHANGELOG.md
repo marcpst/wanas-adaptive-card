@@ -2,6 +2,30 @@
 
 All notable changes to WANAS Adaptive Card are documented here.
 
+## [3.8.12] — 2026-12-29
+
+**Match UPS tile typography precisely**
+
+### Changed
+
+- Matched the six compact function tiles to the actual PowerWalker UPS card implementation rather than a scaled approximation. Labels use the existing `--ha-font-size-m` / `14 px` token, medium weight plus the theme weight shift, `1.25` line-height, normal label letter-spacing, the label font and the muted text token.
+- Applied the UPS value mechanism to numeric readings: `clamp(calc(var(--wa3-fs-xl) * 0.95), 11cqw, calc(var(--wa3-fs-xl) * 1.4))` inside the tile's inline-size container, numeric/heading font, bold weight plus the theme weight shift, `1.05` line-height, `-0.02em` numeric letter-spacing, tabular numerals and the primary text token. Numeric values and their units are rendered as separate number/unit spans; units keep the muted label font, `14 px`, semibold weight plus the theme weight shift and `1.1` line-height. The rendered text, units, model values and formatting remain unchanged.
+- Removed ellipsis truncation from tile names. Names now wrap with `overflow-wrap: anywhere` to at most two full lines (`1.25` line-height), so **Nagrzewnica pierwotna** and every other function name remain fully readable without overlapping the icon or value.
+- Updated the built-in default `function_tiles.appearance` to `14 px` labels and `19 px` values. Exact built-in 3.8.11, 3.8.10 and older default blocks are migrated in memory to the 3.8.12 defaults without rewriting saved YAML; custom appearance overrides remain respected.
+- Kept the two main telemetry tiles borderless and shadowless, and preserved icon sizes (`18 px`), icon discs (`40 px`), icon colors, backgrounds, horizontal tile layout, spacing, radii, the 2 × 3 grid, values, states and interactions.
+
+### Compatibility
+
+- Card version: `3.8.12`.
+- Configuration schema version: `4` (unchanged).
+- Custom element name and card YAML contract: unchanged.
+- The card remains independent of Halcyon: the existing theme-aware token layer is reused without new theme detection, token-resolution logic, fallbacks or dependencies. With Halcyon installed its typography/color tokens participate; with standard Home Assistant themes or no Halcyon tokens the card uses its existing fallbacks and remains fully functional.
+- No changes to the micpub WANAS integration, backend, entities, services, Modbus communication, schedules, controls or device state. No production HAOS deployment.
+
+### Tests
+
+- Added and updated Node and Firefox coverage for the literal UPS typography mechanism and tokens, number/unit structure, full two-line names without truncation or collisions, overflow-free desktop/mobile layouts, themes with and without Halcyon, built-in appearance migration, unchanged main tiles/icons/values and regression checks across the rest of the card.
+
 ## [3.8.11] — 2026-12-29
 
 **Align ventilation tiles with the UPS visual hierarchy**

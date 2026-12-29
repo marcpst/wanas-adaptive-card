@@ -1,4 +1,4 @@
-/* WANAS Adaptive Card 3.8.11
+/* WANAS Adaptive Card 3.8.12
  * Independent Lovelace card for WANAS 355V XF, built from scratch for Home Assistant 2026.12.2.
  * Theme tokens only, native HA components with HTML fallbacks, mock-only tests.
  * No imports, no network, no direct Modbus, no automatic device writes.
@@ -7,7 +7,7 @@
 (function () {
   "use strict";
 
-  const VERSION = "3.8.11";
+  const VERSION = "3.8.12";
   const SCHEMA_VERSION = 4;
   const CARD_TYPE = "wanas-adaptive-v3-card";
   const EDITOR_TYPE = "wanas-adaptive-v3-card-editor";
@@ -311,6 +311,11 @@
     icon_size: 18, icon_container_size: 40, icon_position: "start", label_size: 14,
     value_size: 12, helper_size: 11, content_align: "start",
   });
+  const PREVIOUS_FUNCTION_TILE_APPEARANCE_3811 = Object.freeze({
+    height: "auto", min_height: 56, padding_x: 8, padding_y: 8, border_radius: null,
+    icon_size: 18, icon_container_size: 40, icon_position: "start", label_size: 12,
+    value_size: 16, helper_size: 11, content_align: "start",
+  });
 
   function defaultDiagramAnimations() {
     return {
@@ -367,8 +372,8 @@
         icon_size: 18,
         icon_container_size: 40,
         icon_position: "start",
-        label_size: 12,
-        value_size: 16,
+        label_size: 14,
+        value_size: 19,
         helper_size: 11,
         content_align: "start",
       },
@@ -892,7 +897,7 @@
 
   function isLegacyFunctionTileAppearance(value) {
     if (!isObject(value)) return false;
-    return matchesFunctionTileAppearance(value, LEGACY_FUNCTION_TILE_APPEARANCE) || matchesFunctionTileAppearance(value, PREVIOUS_FUNCTION_TILE_APPEARANCE);
+    return matchesFunctionTileAppearance(value, LEGACY_FUNCTION_TILE_APPEARANCE) || matchesFunctionTileAppearance(value, PREVIOUS_FUNCTION_TILE_APPEARANCE) || matchesFunctionTileAppearance(value, PREVIOUS_FUNCTION_TILE_APPEARANCE_3811);
   }
 
   function normalizeFunctionTilesConfig(raw, warnings) {
@@ -2193,7 +2198,7 @@
     .wa3-fallback-switch:disabled { opacity: 0.5; cursor: not-allowed; }
     .wa3-status-grid { display: grid; grid-template-columns: var(--wa3-tile-cols-template, repeat(auto-fit, minmax(min(100%, 146px), 1fr))); gap: var(--wa3-tile-gap-y, 8px) var(--wa3-tile-gap-x, 8px); align-items: var(--wa3-tile-grid-align, stretch); min-width: 0; }
     .wa3-status-tile {
-      display: flex; align-items: center; justify-content: flex-start; gap: var(--wa3-tile-gap, 10px); min-width: 0; width: 100%; height: var(--wa3-tile-height, auto); min-height: var(--wa3-tile-min-height, 56px); padding: var(--wa3-tile-pad-y, 8px) var(--wa3-tile-pad-x, 8px);
+      display: flex; align-items: center; justify-content: flex-start; gap: var(--wa3-tile-gap, 10px); min-width: 0; width: 100%; height: var(--wa3-tile-height, auto); min-height: var(--wa3-tile-min-height, 56px); padding: var(--wa3-tile-pad-y, 8px) var(--wa3-tile-pad-x, 8px); container-type: inline-size;
       background: var(--halcyon-surface-2, color-mix(in srgb, var(--primary-text-color, CanvasText) 6%, var(--ha-card-background, var(--card-background-color, Canvas))));
       border: var(--halcyon-line-width, 1px) solid transparent; border-radius: var(--wa3-tile-radius, calc(16px * var(--halcyon-round, 1)));
       color: var(--halcyon-text, var(--primary-text-color, CanvasText)); text-align: var(--wa3-tile-text-align, start); cursor: pointer; overflow: hidden; box-shadow: var(--halcyon-tile-shadow, none); transition: background-color 0.25s, color 0.25s, box-shadow 0.25s;
@@ -2215,12 +2220,15 @@
     .wa3-status-tile[data-wa3-variant="accent"]:hover { background: color-mix(in srgb, var(--halcyon-accent, var(--primary-color, CanvasText)) 18%, var(--halcyon-surface-2, var(--ha-card-background, var(--card-background-color, Canvas)))); }
     .wa3-status-tile[data-state="on"] { background: var(--hx-g, none), var(--halcyon-on, var(--state-active-color, var(--primary-color, CanvasText))); color: var(--halcyon-on-ink, var(--halcyon-ink, var(--text-primary-color, CanvasText))); border-color: transparent; box-shadow: var(--halcyon-on-shadow, none); }
     .wa3-status-tile[data-state="on"] .wa3-icon-circle { background: color-mix(in srgb, currentColor 12%, transparent); color: inherit; }
-    .wa3-status-tile[data-state="on"] .wa3-tile-name, .wa3-status-tile[data-state="on"] .wa3-tile-value, .wa3-status-tile[data-state="on"] .wa3-tile-helper { color: inherit; }
+    .wa3-status-tile[data-state="on"] .wa3-tile-name, .wa3-status-tile[data-state="on"] .wa3-tile-value, .wa3-status-tile[data-state="on"] .wa3-tile-helper, .wa3-status-tile[data-state="on"] .wa3-tile-unit { color: inherit; }
     .wa3-tile-copy { display: flex; flex-direction: column; align-items: var(--wa3-tile-copy-align, flex-start); justify-content: center; gap: var(--wa3-tile-copy-gap, 2px); min-width: 0; max-width: 100%; width: auto; flex: 1 1 auto; text-align: var(--wa3-tile-text-align, start); }
-    .wa3-tile-name { color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-size: var(--wa3-tile-label-size, var(--wa3-fs-12)); font-weight: calc(var(--wa3-fw-medium) + var(--halcyon-weight-shift, 0)); line-height: var(--wa3-lh-condensed); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-    .wa3-tile-value { color: var(--halcyon-text, var(--primary-text-color, CanvasText)); font-family: var(--halcyon-num-font, var(--wa3-font-body)); font-size: var(--wa3-tile-value-size, var(--wa3-fs-16)); font-weight: var(--halcyon-num-weight, var(--wa3-fw-bold)); font-variant-numeric: tabular-nums; line-height: var(--wa3-lh-condensed); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .wa3-tile-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; width: 100%; min-width: 0; max-width: 100%; max-height: calc(2 * 1.25em); overflow: hidden; color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-family: var(--halcyon-label-font, var(--wa3-font-body)); font-size: var(--wa3-tile-label-size, var(--ha-font-size-m, 14px)); font-weight: calc(var(--wa3-fw-medium) + var(--halcyon-weight-shift, 0)); line-height: 1.25; white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }
+    .wa3-tile-value { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: var(--wa3-tile-copy-align, flex-start); gap: 3px; width: 100%; min-width: 0; max-width: 100%; color: var(--halcyon-text, var(--primary-text-color, CanvasText)); line-height: 1.05; font-variant-numeric: tabular-nums; }
+    .wa3-tile-value-number { min-width: 0; max-width: 100%; color: inherit; font-family: var(--halcyon-num-font, var(--wa3-font-heading)); font-size: var(--wa3-tile-value-size, clamp(calc(var(--wa3-fs-xl) * 0.95), 11cqw, calc(var(--wa3-fs-xl) * 1.4))); font-weight: calc(var(--halcyon-number-weight, var(--halcyon-num-weight, var(--ha-font-weight-bold, 700))) + var(--halcyon-weight-shift, 0)); line-height: 1.05; letter-spacing: var(--halcyon-num-spacing, -0.02em); overflow-wrap: anywhere; }
+    .wa3-tile-unit { flex: none; color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-family: var(--halcyon-label-font, var(--wa3-font-body)); font-size: var(--ha-font-size-m, 14px); font-weight: calc(var(--ha-font-weight-semibold, 600) + var(--halcyon-weight-shift, 0)); line-height: 1.1; letter-spacing: var(--halcyon-label-spacing, normal); }
     .wa3-tile-helper { color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-size: var(--wa3-tile-helper-size, var(--wa3-fs-11)); line-height: var(--wa3-lh-condensed); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
     .wa3-tile-value.unavailable { color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); }
+    .wa3-tile-value.unavailable .wa3-tile-value-number { color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-weight: var(--wa3-fw-body); }
     .wa3-extra-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: var(--wa3-space-2) 10px; }
     .wa3-extra-group { min-width: 0; }
     .wa3-extra-group-title { display: flex; align-items: center; gap: 4px; color: var(--secondary-text-color, CanvasText); font-size: var(--wa3-fs-11); line-height: var(--wa3-lh-condensed); margin-bottom: 4px; }
@@ -3807,6 +3815,10 @@
       const app = ft.appearance;
       const copyAlign = app.content_align === "start" ? "flex-start" : (app.content_align === "end" ? "flex-end" : "center");
       const themedFontSize = (value) => `calc(var(--ha-font-size-m, 14px) * ${Number((value / 14).toFixed(6))})`;
+      const labelSizeCss = app.label_size === defaultFunctionTilesConfig().appearance.label_size ? "var(--ha-font-size-m, 14px)" : themedFontSize(app.label_size);
+      const valueSizeCss = app.value_size === defaultFunctionTilesConfig().appearance.value_size
+        ? "clamp(calc(var(--wa3-fs-xl) * 0.95), 11cqw, calc(var(--wa3-fs-xl) * 1.4))"
+        : themedFontSize(app.value_size);
       const styleParts = [
         `--wa3-tile-cols-template:${this._tileGridTemplate(layout.columns, layout.auto_fit, layout.min_width)};`,
         `--wa3-tile-gap-x:${layout.gap_x}px;`, `--wa3-tile-gap-y:${layout.gap_y}px;`,
@@ -3814,7 +3826,7 @@
         `--wa3-tile-height:${app.height === "auto" ? "auto" : `${app.height}px`};`,
         `--wa3-tile-min-height:${app.min_height}px;`, `--wa3-tile-pad-x:${app.padding_x}px;`, `--wa3-tile-pad-y:${app.padding_y}px;`,
         `--wa3-icon-circle:${app.icon_container_size}px;`, `--wa3-tile-icon-size:${app.icon_size}px;`,
-        `--wa3-tile-label-size:${themedFontSize(app.label_size)};`, `--wa3-tile-value-size:${themedFontSize(app.value_size)};`, `--wa3-tile-helper-size:${themedFontSize(app.helper_size)};`,
+        `--wa3-tile-label-size:${labelSizeCss};`, `--wa3-tile-value-size:${valueSizeCss};`, `--wa3-tile-helper-size:${themedFontSize(app.helper_size)};`,
         `--wa3-tile-copy-align:${copyAlign};`, `--wa3-tile-text-align:${app.content_align};`,
       ];
       if (app.border_radius !== null && app.border_radius !== undefined) styleParts.push(`--wa3-tile-radius:${app.border_radius}px;`);
@@ -3823,7 +3835,13 @@
         if (tile.showIcon !== false) contentParts.push(`<span class="wa3-icon-circle" data-wa3-icon-circle>${icoWrap(tile.icon)}</span>`);
         const copyParts = [];
         if (tile.showLabel !== false) copyParts.push(`<span class="wa3-tile-name">${esc(tile.label)}</span>`);
-        if (tile.showValue !== false) copyParts.push(`<span class="wa3-tile-value${tile.unavailable ? " unavailable" : ""}" data-wa3-function-value="${esc(tile.key)}">${esc(tile.valueText)}</span>`);
+        if (tile.showValue !== false) {
+          const numericUnit = /^([+-]?\d+(?:[.,]\d+)?)\s+(\S+)$/.exec(tile.valueText);
+          const valueHtml = numericUnit
+            ? `<span class="wa3-tile-value-number">${esc(numericUnit[1])}</span> <span class="wa3-tile-unit">${esc(numericUnit[2])}</span>`
+            : `<span class="wa3-tile-value-number">${esc(tile.valueText)}</span>`;
+          copyParts.push(`<span class="wa3-tile-value${tile.unavailable ? " unavailable" : ""}" data-wa3-function-value="${esc(tile.key)}">${valueHtml}</span>`);
+        }
         if (tile.showHelper && tile.helperText) copyParts.push(`<span class="wa3-tile-helper" data-wa3-function-helper="${esc(tile.key)}">${esc(tile.helperText)}</span>`);
         if (copyParts.length) contentParts.push(`<span class="wa3-tile-copy">${copyParts.join("")}</span>`);
         const content = contentParts.join("");
