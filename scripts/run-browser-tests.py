@@ -102,6 +102,7 @@ def main():
         if not sock:
             print("FAIL: Marionette port 2828 is not reachable", file=sys.stderr)
             return 2
+        sock.settimeout(120)
         sock_file = sock.makefile("rwb", buffering=0)
         read_marionette(sock_file)
         message_id = [0]
