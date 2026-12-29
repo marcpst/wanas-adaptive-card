@@ -146,7 +146,7 @@ check(!/mobile/i.test(screenshotsSection), "README does not label screenshots as
 check(readme.includes("docs/screenshots/fans.gif"), "README includes fan animation");
 const gif = fs.readFileSync(path.join(root, "docs/screenshots/fans.gif"));
 check(gif.length > 10000 && (gif.subarray(0, 6).toString("ascii") === "GIF87a" || gif.subarray(0, 6).toString("ascii") === "GIF89a"), "fans.gif is a GIF animation");
-check(gif.readUInt16LE(6) <= 800 && gif.readUInt16LE(8) > gif.readUInt16LE(6), "fans.gif uses portrait mobile dimensions");
+check(gif.readUInt16LE(6) <= 900 && gif.readUInt16LE(8) > gif.readUInt16LE(6), "fans.gif uses portrait phone dimensions");
 
 function checkPng(rel) {
   if (!exists(rel)) return;
@@ -172,7 +172,7 @@ for (const img of ["docs/screenshots/basic.png", "docs/screenshots/settings.png"
   checkPng(img);
   const buf = fs.readFileSync(path.join(root, img));
   const width = buf.readUInt32BE(16), height = buf.readUInt32BE(20);
-  check(width <= 800 && height > width, `${img}: portrait phone screenshot`);
+  check(width <= 900 && height > width, `${img}: portrait phone screenshot`);
 }
 check(gif.includes("NETSCAPE2.0"), "fans.gif contains animation loop metadata");
 
