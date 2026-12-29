@@ -23,7 +23,7 @@ const notices = read("THIRD_PARTY_NOTICES.md");
 const version = pkg.version;
 
 check(pkg.name === "wanas-adaptive-card", "package.json name");
-check(version === "3.8.8", "package version is 3.8.8");
+check(version === "3.8.9", "package version is 3.8.9");
 check(pkg.license === "MIT", "package license is MIT");
 check(!pkg.dependencies && !pkg.devDependencies && !pkg.optionalDependencies, "no npm dependencies");
 check(lock.lockfileVersion >= 3, "package-lock.json present with modern lockfile");
@@ -64,6 +64,8 @@ check(!/\bfetch\s*\(/.test(source), "no fetch() in card source");
 check(!/XMLHttpRequest|EventSource/.test(source), "no XHR/EventSource in card source");
 check((source.match(/new WebSocket/g) || []).length === 0, "no raw WebSocket in card source");
 check(!/\bimport\s+|\bimportScripts\s*\(/.test(source), "no external imports or importScripts");
+check(!/unique_id|DEVICE_PREFIX|fallbackId|fallbackUsed|fallbackCount|Mapowanie zastępcze/.test(source), "no legacy unique_id/fallback entity mapping in card source");
+check(source.includes("entry.platform !== DOMAIN || entry.device_id !== effectiveDeviceId") && source.includes("const key = entry.translation_key"), "entities resolve from display registry platform, device_id and translation_key");
 check(!/\.map$/.test(distFiles.join(",")) && !fs.readdirSync(path.join(root, "dist")).some((name) => name.endsWith(".map")), "no source maps in dist");
 
 const allowedUrls = new Set([
@@ -177,7 +179,7 @@ for (const img of ["docs/screenshots/basic.png", "docs/screenshots/settings.png"
 check(gif.includes("NETSCAPE2.0"), "fans.gif contains animation loop metadata");
 
 check(license.includes("MIT License") && license.includes("Copyright (c) 2026 Marcin Pasiut"), "LICENSE is MIT for Marcin Pasiut");
-check(/^## \[3\.8\.8\]/m.test(changelog), "CHANGELOG contains [3.8.8] entry");
+check(/^## \[3\.8\.9\]/m.test(changelog), "CHANGELOG contains [3.8.9] entry");
 check(changelog.includes(`## [${version}]`), "CHANGELOG version matches package");
 check(notices.includes("https://github.com/micpub/homeassistant-wanas") && notices.includes("https://github.com/M1ck0/halcyon") && notices.includes("MIT License") && notices.includes("Copyright (c) 2026 M1ck0"), "third-party notices contain upstream links and Halcyon MIT notice");
 for (const needle of ["WANAS Home Assistant Integration", "Halcyon Theme", "https://github.com/micpub/homeassistant-wanas", "https://github.com/M1ck0/halcyon", "Credits & Acknowledgements", "fallbacks", "independent"]) {

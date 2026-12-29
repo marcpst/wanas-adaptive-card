@@ -1,4 +1,4 @@
-/* WANAS Adaptive Card 3.8.8
+/* WANAS Adaptive Card 3.8.9
  * Independent Lovelace card for WANAS 355V XF, built from scratch for Home Assistant 2026.12.2.
  * Theme tokens only, native HA components with HTML fallbacks, mock-only tests.
  * No imports, no network, no direct Modbus, no automatic device writes.
@@ -7,12 +7,11 @@
 (function () {
   "use strict";
 
-  const VERSION = "3.8.8";
+  const VERSION = "3.8.9";
   const SCHEMA_VERSION = 4;
   const CARD_TYPE = "wanas-adaptive-v3-card";
   const EDITOR_TYPE = "wanas-adaptive-v3-card-editor";
   const DOMAIN = "wanas";
-  const DEVICE_PREFIX = "homelab_wanas_355v_xf_";
   const DAY_END = 1440;
   const SCHEDULE_STEP = 15;
   const ZONE_IDS = Object.freeze([1, 2, 3, 4, 5]);
@@ -110,77 +109,77 @@
     Object.freeze({ section: "settings", label: "Ustawienia", icon: "mdi:cog-outline" }),
   ]);
   const ENTITY_META = Object.freeze({
-    supply_airflow: { label: "Przepływ nawiewu", group: "monitoring", fallbackId: `sensor.${DEVICE_PREFIX}przeplyw_nawiewu` },
-    extract_airflow: { label: "Przepływ wywiewu", group: "monitoring", fallbackId: `sensor.${DEVICE_PREFIX}przeplyw_wywiewu` },
-    supply_fan_speed: { label: "Bieg nawiewu", group: "monitoring", fallbackId: `sensor.${DEVICE_PREFIX}bieg_nawiewu` },
-    extract_fan_speed: { label: "Bieg wywiewu", group: "monitoring", fallbackId: `sensor.${DEVICE_PREFIX}bieg_wywiewu` },
-    outdoor_temp: { label: "Temperatura zewnętrzna", group: "monitoring", fallbackId: `sensor.${DEVICE_PREFIX}temperatura_zewnetrzna` },
-    exhaust_temp: { label: "Temperatura wyrzutu", group: "monitoring", fallbackId: `sensor.${DEVICE_PREFIX}temperatura_wyrzutu` },
-    supply_temp: { label: "Temperatura nawiewu", group: "monitoring", fallbackId: `sensor.${DEVICE_PREFIX}temperatura_nawiewu` },
-    extract_temp: { label: "Temperatura wywiewu", group: "monitoring", fallbackId: `sensor.${DEVICE_PREFIX}temperatura_wywiewu` },
-    extra_temp: { label: "Dodatkowa temperatura", group: "monitoring", fallbackId: `sensor.${DEVICE_PREFIX}dodatkowa_temperatura` },
-    filter_wear_status: { label: "Zużycie filtra", group: "monitoring", fallbackId: `sensor.${DEVICE_PREFIX}zuzycie_filtra` },
+    supply_airflow: { label: "Przepływ nawiewu", group: "monitoring" },
+    extract_airflow: { label: "Przepływ wywiewu", group: "monitoring" },
+    supply_fan_speed: { label: "Bieg nawiewu", group: "monitoring" },
+    extract_fan_speed: { label: "Bieg wywiewu", group: "monitoring" },
+    outdoor_temp: { label: "Temperatura zewnętrzna", group: "monitoring" },
+    exhaust_temp: { label: "Temperatura wyrzutu", group: "monitoring" },
+    supply_temp: { label: "Temperatura nawiewu", group: "monitoring" },
+    extract_temp: { label: "Temperatura wywiewu", group: "monitoring" },
+    extra_temp: { label: "Dodatkowa temperatura", group: "monitoring" },
+    filter_wear_status: { label: "Zużycie filtra", group: "monitoring" },
     // Opcjonalne czujniki dodatkowe: sekcja extraGroups ukrywa je bez wartości,
     // a brak sprzętu nie może być raportowany jako awaria wymaganej encji.
-    extsen_th_humidity_livingroom: { label: "Wilgotność salonu", group: "extra", optional: true, legacyKey: "ext_humidity_livingroom", fallbackId: `sensor.${DEVICE_PREFIX}wilgotnosc_salonu` },
-    extsen_th_humidity_bathroom1: { label: "Wilgotność łazienki 1", group: "extra", optional: true, legacyKey: "ext_humidity_bathroom1", fallbackId: `sensor.${DEVICE_PREFIX}wilgotnosc_lazienki_1` },
-    extsen_th_humidity_bathroom2: { label: "Wilgotność łazienki 2", group: "extra", optional: true, legacyKey: "ext_humidity_bathroom2", fallbackId: `sensor.${DEVICE_PREFIX}wilgotnosc_lazienki_2` },
-    extsen_co2th_co2_dayzone: { label: "CO₂ strefa dzienna", group: "extra", optional: true, legacyKey: "ext_co2_dayzone", fallbackId: `sensor.${DEVICE_PREFIX}co2_strefa_dzienna` },
-    extsen_co2th_co2_nightzone: { label: "CO₂ strefa nocna", group: "extra", optional: true, legacyKey: "ext_co2_nightzone", fallbackId: `sensor.${DEVICE_PREFIX}co2_strefa_nocna` },
-    extsen_co2th_humidity_dayzone: { label: "Wilgotność strefy dziennej", group: "extra", optional: true, legacyKey: "ext_humidity_dayzone", fallbackId: `sensor.${DEVICE_PREFIX}wilgotnosc_strefy_dziennej` },
-    extsen_co2th_humidity_nightzone: { label: "Wilgotność strefy nocnej", group: "extra", optional: true, legacyKey: "ext_humidity_nightzone", fallbackId: `sensor.${DEVICE_PREFIX}wilgotnosc_strefy_nocnej` },
-    extsen_th_temp_livingroom: { label: "Temperatura salonu", group: "extra", optional: true, legacyKey: "ext_temp_livingroom", fallbackId: `sensor.${DEVICE_PREFIX}temperatura_salonu` },
-    extsen_th_temp_bathroom1: { label: "Temperatura łazienki 1", group: "extra", optional: true, legacyKey: "ext_temp_bathroom1", fallbackId: `sensor.${DEVICE_PREFIX}temperatura_lazienki_1` },
-    extsen_th_temp_bathroom2: { label: "Temperatura łazienki 2", group: "extra", optional: true, legacyKey: "ext_temp_bathroom2", fallbackId: `sensor.${DEVICE_PREFIX}temperatura_lazienki_2` },
-    extsen_co2th_temp_dayzone: { label: "Temperatura strefy dziennej", group: "extra", optional: true, legacyKey: "ext_temp_dayzone", fallbackId: `sensor.${DEVICE_PREFIX}temperatura_strefy_dziennej` },
-    extsen_co2th_temp_nightzone: { label: "Temperatura strefy nocnej", group: "extra", optional: true, legacyKey: "ext_temp_nightzone", fallbackId: `sensor.${DEVICE_PREFIX}temperatura_strefy_nocnej` },
-    weekly_schedule: { label: "Harmonogram tygodniowy", group: "schedule", fallbackId: `sensor.${DEVICE_PREFIX}harmonogram_tygodniowy` },
-    weekly_schedule_day: { label: "Dzień tygodnia", group: "schedule", fallbackId: `sensor.${DEVICE_PREFIX}dzien_tygodnia` },
-    ghe_mode: { label: "Funkcja GWC", group: "switches", fallbackId: `switch.${DEVICE_PREFIX}funkcja_gwc` },
-    summer_bypass_mode: { label: "Funkcja bypassu letniego", group: "switches", fallbackId: `switch.${DEVICE_PREFIX}funkcja_bypassu_letniego` },
-    humidifier_mode: { label: "Funkcja nawilżacza", group: "switches", fallbackId: `switch.${DEVICE_PREFIX}funkcja_nawilzacza` },
-    zone_damper_mode: { label: "Funkcja przepustnicy strefowej", group: "switches", fallbackId: `switch.${DEVICE_PREFIX}funkcja_przepustnicy_strefowej` },
-    heater_mode: { label: "Funkcja nagrzewnicy", group: "numbers", fallbackId: `number.${DEVICE_PREFIX}funkcja_nagrzewnicy` },
-    cooler_mode: { label: "Funkcja chłodzenia", group: "numbers", fallbackId: `number.${DEVICE_PREFIX}funkcja_chlodzenia` },
-    vacation_mode: { label: "Funkcja urlop", group: "numbers", fallbackId: `number.${DEVICE_PREFIX}funkcja_urlop` },
-    fireplace_mode: { label: "Funkcja kominek", group: "numbers", fallbackId: `number.${DEVICE_PREFIX}funkcja_kominek` },
-    party_mode: { label: "Funkcja impreza", group: "numbers", fallbackId: `number.${DEVICE_PREFIX}funkcja_impreza` },
-    speed1_airflow: { label: "Przepływ biegu 1", group: "numbers", fallbackId: `number.${DEVICE_PREFIX}przeplyw_biegu_1` },
-    speed2_airflow: { label: "Przepływ biegu 2", group: "numbers", fallbackId: `number.${DEVICE_PREFIX}przeplyw_biegu_2` },
-    speed3_airflow: { label: "Przepływ biegu 3", group: "numbers", fallbackId: `number.${DEVICE_PREFIX}przeplyw_biegu_3` },
-    manual_fan_speed: { label: "Ręczny bieg wentylatora", group: "numbers", fallbackId: `number.${DEVICE_PREFIX}reczny_bieg_wentylatora` },
-    manual_comfort_temp: { label: "Ręczna temperatura komfortu", group: "numbers", fallbackId: `number.${DEVICE_PREFIX}reczna_temperatura_komfortu` },
-    ghe: { label: "GWC", group: "status", fallbackId: `binary_sensor.${DEVICE_PREFIX}gwc` },
-    summer_bypass: { label: "Bypass letni", group: "status", fallbackId: `binary_sensor.${DEVICE_PREFIX}bypass_letni` },
-    humidifier: { label: "Nawilżacz", group: "status", fallbackId: `binary_sensor.${DEVICE_PREFIX}nawilzacz` },
-    heater: { label: "Nagrzewnica", group: "status", fallbackId: `binary_sensor.${DEVICE_PREFIX}nagrzewnica` },
-    cooler: { label: "Chłodzenie", group: "status", fallbackId: `binary_sensor.${DEVICE_PREFIX}chlodzenie` },
-    vacation: { label: "Urlop", group: "status", fallbackId: `binary_sensor.${DEVICE_PREFIX}urlop` },
-    frost_protection: { label: "Antyzamarzanie", group: "status", fallbackId: `binary_sensor.${DEVICE_PREFIX}antyzamarzanie` },
-    primary_heater: { label: "Nagrzewnica pierwotna", group: "status", fallbackId: `binary_sensor.${DEVICE_PREFIX}nagrzewnica_pierwotna` },
-    zone_damper: { label: "Przepustnica strefowa", group: "status", fallbackId: `binary_sensor.${DEVICE_PREFIX}przepustnica_strefowa` },
-    connection_status: { label: "Status połączenia", group: "status", fallbackId: `binary_sensor.${DEVICE_PREFIX}status_polaczenia` },
-    extract_fan_error: { label: "Błąd wentylatora wywiewu", group: "status", fallbackId: `binary_sensor.${DEVICE_PREFIX}blad_wentylatora_wywiewu` },
-    supply_fan_error: { label: "Błąd wentylatora nawiewu", group: "status", fallbackId: `binary_sensor.${DEVICE_PREFIX}blad_wentylatora_nawiewu` },
-    outdoor_temp_sensor_error: { label: "Błąd czujnika temperatury zewnętrznej", group: "status", fallbackId: `binary_sensor.${DEVICE_PREFIX}blad_czujnika_temperatury_zewnetrznej` },
-    extract_temp_sensor_error: { label: "Błąd czujnika temperatury wywiewu", group: "status", fallbackId: `binary_sensor.${DEVICE_PREFIX}blad_czujnika_temperatury_wywiewu` },
-    supply_temp_sensor_error: { label: "Błąd czujnika temperatury nawiewu", group: "status", fallbackId: `binary_sensor.${DEVICE_PREFIX}blad_czujnika_temperatury_nawiewu` },
-    exhaust_temp_sensor_error: { label: "Błąd czujnika temperatury wyrzutu", group: "status", fallbackId: `binary_sensor.${DEVICE_PREFIX}blad_czujnika_temperatury_wyrzutu` },
-    humidifier_temp_sensor_error: { label: "Błąd czujnika temperatury nawilżacza", group: "status", fallbackId: `binary_sensor.${DEVICE_PREFIX}blad_czujnika_temperatury_nawilzacza` },
-    extra_outdoor_temp_sensor_error: { label: "Błąd dodatkowego czujnika temperatury zewnętrznej", group: "status", fallbackId: `binary_sensor.${DEVICE_PREFIX}blad_dodatkowego_czujnika_temperatury_zewnetrznej` },
-    extra_supply_temp_sensor_error: { label: "Błąd dodatkowego czujnika temperatury nawiewu", group: "status", fallbackId: `binary_sensor.${DEVICE_PREFIX}blad_dodatkowego_czujnika_temperatury_nawiewu` },
-    extract_air_pressure_sensor_error: { label: "Błąd czujnika ciśnienia powietrza wywiewu", group: "status", fallbackId: `binary_sensor.${DEVICE_PREFIX}blad_czujnika_cisnienia_powietrza_wywiewu` },
-    supply_air_pressure_sensor_error: { label: "Błąd czujnika ciśnienia powietrza nawiewu", group: "status", fallbackId: `binary_sensor.${DEVICE_PREFIX}blad_czujnika_cisnienia_powietrza_nawiewu` },
-    humidifier_func_enabled: { label: "Funkcja nawilżacza aktywna", group: "status", fallbackId: `binary_sensor.${DEVICE_PREFIX}funkcja_nawilzacza_aktywna` },
-    xf_func_enabled: { label: "Funkcja XF aktywna", group: "status", fallbackId: `binary_sensor.${DEVICE_PREFIX}funkcja_xf_aktywna` },
-    ghe_func_enabled: { label: "Funkcja GWC aktywna", group: "status", fallbackId: `binary_sensor.${DEVICE_PREFIX}funkcja_gwc_aktywna` },
-    cooler_func_enabled: { label: "Funkcja chłodzenia aktywna", group: "status", fallbackId: `binary_sensor.${DEVICE_PREFIX}funkcja_chlodzenia_aktywna` },
-    heater_func_enabled: { label: "Funkcja nagrzewnicy aktywna", group: "status", fallbackId: `binary_sensor.${DEVICE_PREFIX}funkcja_nagrzewnicy_aktywna` },
-    zone_damper_func_enabled: { label: "Funkcja przepustnicy strefowej aktywna", group: "status", fallbackId: `binary_sensor.${DEVICE_PREFIX}funkcja_przepustnicy_strefowej_aktywna` },
-    extra_supply_temp_enabled: { label: "Dodatkowa temperatura nawiewu aktywna", group: "status", fallbackId: `binary_sensor.${DEVICE_PREFIX}dodatkowa_temp_nawiewu_aktywna` },
-    extra_outdoor_temp_enabled: { label: "Dodatkowa temperatura zewnętrzna aktywna", group: "status", fallbackId: `binary_sensor.${DEVICE_PREFIX}dodatkowa_temp_zewnetrzna_aktywna` },
-    device_date: { label: "Data urządzenia", group: "schedule", fallbackId: `date.${DEVICE_PREFIX}data_urzadzenia` },
-    device_time: { label: "Czas urządzenia", group: "schedule", fallbackId: `time.${DEVICE_PREFIX}czas_urzadzenia` },
+    extsen_th_humidity_livingroom: { label: "Wilgotność salonu", group: "extra", optional: true, legacyKey: "ext_humidity_livingroom" },
+    extsen_th_humidity_bathroom1: { label: "Wilgotność łazienki 1", group: "extra", optional: true, legacyKey: "ext_humidity_bathroom1" },
+    extsen_th_humidity_bathroom2: { label: "Wilgotność łazienki 2", group: "extra", optional: true, legacyKey: "ext_humidity_bathroom2" },
+    extsen_co2th_co2_dayzone: { label: "CO₂ strefa dzienna", group: "extra", optional: true, legacyKey: "ext_co2_dayzone" },
+    extsen_co2th_co2_nightzone: { label: "CO₂ strefa nocna", group: "extra", optional: true, legacyKey: "ext_co2_nightzone" },
+    extsen_co2th_humidity_dayzone: { label: "Wilgotność strefy dziennej", group: "extra", optional: true, legacyKey: "ext_humidity_dayzone" },
+    extsen_co2th_humidity_nightzone: { label: "Wilgotność strefy nocnej", group: "extra", optional: true, legacyKey: "ext_humidity_nightzone" },
+    extsen_th_temp_livingroom: { label: "Temperatura salonu", group: "extra", optional: true, legacyKey: "ext_temp_livingroom" },
+    extsen_th_temp_bathroom1: { label: "Temperatura łazienki 1", group: "extra", optional: true, legacyKey: "ext_temp_bathroom1" },
+    extsen_th_temp_bathroom2: { label: "Temperatura łazienki 2", group: "extra", optional: true, legacyKey: "ext_temp_bathroom2" },
+    extsen_co2th_temp_dayzone: { label: "Temperatura strefy dziennej", group: "extra", optional: true, legacyKey: "ext_temp_dayzone" },
+    extsen_co2th_temp_nightzone: { label: "Temperatura strefy nocnej", group: "extra", optional: true, legacyKey: "ext_temp_nightzone" },
+    weekly_schedule: { label: "Harmonogram tygodniowy", group: "schedule" },
+    weekly_schedule_day: { label: "Dzień tygodnia", group: "schedule" },
+    ghe_mode: { label: "Funkcja GWC", group: "switches" },
+    summer_bypass_mode: { label: "Funkcja bypassu letniego", group: "switches" },
+    humidifier_mode: { label: "Funkcja nawilżacza", group: "switches" },
+    zone_damper_mode: { label: "Funkcja przepustnicy strefowej", group: "switches" },
+    heater_mode: { label: "Funkcja nagrzewnicy", group: "numbers" },
+    cooler_mode: { label: "Funkcja chłodzenia", group: "numbers" },
+    vacation_mode: { label: "Funkcja urlop", group: "numbers" },
+    fireplace_mode: { label: "Funkcja kominek", group: "numbers" },
+    party_mode: { label: "Funkcja impreza", group: "numbers" },
+    speed1_airflow: { label: "Przepływ biegu 1", group: "numbers" },
+    speed2_airflow: { label: "Przepływ biegu 2", group: "numbers" },
+    speed3_airflow: { label: "Przepływ biegu 3", group: "numbers" },
+    manual_fan_speed: { label: "Ręczny bieg wentylatora", group: "numbers" },
+    manual_comfort_temp: { label: "Ręczna temperatura komfortu", group: "numbers" },
+    ghe: { label: "GWC", group: "status" },
+    summer_bypass: { label: "Bypass letni", group: "status" },
+    humidifier: { label: "Nawilżacz", group: "status" },
+    heater: { label: "Nagrzewnica", group: "status" },
+    cooler: { label: "Chłodzenie", group: "status" },
+    vacation: { label: "Urlop", group: "status" },
+    frost_protection: { label: "Antyzamarzanie", group: "status" },
+    primary_heater: { label: "Nagrzewnica pierwotna", group: "status" },
+    zone_damper: { label: "Przepustnica strefowa", group: "status" },
+    connection_status: { label: "Status połączenia", group: "status" },
+    extract_fan_error: { label: "Błąd wentylatora wywiewu", group: "status" },
+    supply_fan_error: { label: "Błąd wentylatora nawiewu", group: "status" },
+    outdoor_temp_sensor_error: { label: "Błąd czujnika temperatury zewnętrznej", group: "status" },
+    extract_temp_sensor_error: { label: "Błąd czujnika temperatury wywiewu", group: "status" },
+    supply_temp_sensor_error: { label: "Błąd czujnika temperatury nawiewu", group: "status" },
+    exhaust_temp_sensor_error: { label: "Błąd czujnika temperatury wyrzutu", group: "status" },
+    humidifier_temp_sensor_error: { label: "Błąd czujnika temperatury nawilżacza", group: "status" },
+    extra_outdoor_temp_sensor_error: { label: "Błąd dodatkowego czujnika temperatury zewnętrznej", group: "status" },
+    extra_supply_temp_sensor_error: { label: "Błąd dodatkowego czujnika temperatury nawiewu", group: "status" },
+    extract_air_pressure_sensor_error: { label: "Błąd czujnika ciśnienia powietrza wywiewu", group: "status" },
+    supply_air_pressure_sensor_error: { label: "Błąd czujnika ciśnienia powietrza nawiewu", group: "status" },
+    humidifier_func_enabled: { label: "Funkcja nawilżacza aktywna", group: "status" },
+    xf_func_enabled: { label: "Funkcja XF aktywna", group: "status" },
+    ghe_func_enabled: { label: "Funkcja GWC aktywna", group: "status" },
+    cooler_func_enabled: { label: "Funkcja chłodzenia aktywna", group: "status" },
+    heater_func_enabled: { label: "Funkcja nagrzewnicy aktywna", group: "status" },
+    zone_damper_func_enabled: { label: "Funkcja przepustnicy strefowej aktywna", group: "status" },
+    extra_supply_temp_enabled: { label: "Dodatkowa temperatura nawiewu aktywna", group: "status" },
+    extra_outdoor_temp_enabled: { label: "Dodatkowa temperatura zewnętrzna aktywna", group: "status" },
+    device_date: { label: "Data urządzenia", group: "schedule" },
+    device_time: { label: "Czas urządzenia", group: "schedule" },
   });
 
   const LEGACY_TO_KEY = Object.freeze({
@@ -1172,7 +1171,7 @@
   // ---------------------------------------------------------------------------
   // WANAS target and entity registry resolution
   // ---------------------------------------------------------------------------
-  function deviceIdentifyingSerial(device) {
+  function wanasDeviceIdentifier(device) {
     if (!isObject(device) || !Array.isArray(device.identifiers)) return null;
     for (const pair of device.identifiers) {
       if (Array.isArray(pair) && pair[0] === DOMAIN && pair[1]) return String(pair[1]);
@@ -1183,55 +1182,46 @@
   function resolveTarget(hass, config) {
     const devices = hass && isObject(hass.devices) ? hass.devices : {};
     const entities = hass && isObject(hass.entities) ? hass.entities : {};
-    const states = hass && isObject(hass.states) ? hass.states : {};
     const explicit = typeof config?.device === "string" ? config.device.trim() : (typeof config?.device_id === "string" ? config.device_id.trim() : "");
-    const wanasDevices = Object.entries(devices).filter(([, dev]) => deviceIdentifyingSerial(dev) !== null);
+    const wanasDevices = Object.entries(devices).filter(([, dev]) => wanasDeviceIdentifier(dev) !== null);
     let deviceEntry = null;
     if (explicit) {
       if (devices[explicit]) deviceEntry = [explicit, devices[explicit]];
       else {
-        const found = wanasDevices.find(([id, dev]) => id === explicit || deviceIdentifyingSerial(dev) === explicit);
+        const found = wanasDevices.find(([id, dev]) => id === explicit || wanasDeviceIdentifier(dev) === explicit);
         if (found) deviceEntry = found;
       }
     } else if (wanasDevices.length === 1) deviceEntry = wanasDevices[0];
     const device = deviceEntry ? deviceEntry[1] : null;
     let deviceRegistryId = deviceEntry ? deviceEntry[0] : (explicit || "");
-    const serial = device ? deviceIdentifyingSerial(device) : null;
+    const integrationDeviceId = device ? wanasDeviceIdentifier(device) : null;
     let effectiveDeviceId = deviceRegistryId;
-    if (!effectiveDeviceId && Object.keys(entities).length) {
-      const entityDeviceIds = new Set();
-      for (const entry of Object.values(entities)) {
-        if (isObject(entry) && typeof entry.device_id === "string" && entry.device_id) entityDeviceIds.add(entry.device_id);
+
+    const entityRegistryEntries = Object.values(entities).filter((entry) => isObject(entry) && typeof entry.entity_id === "string" && entry.entity_id);
+    const registeredWanasDeviceIds = new Set();
+    for (const entry of entityRegistryEntries) {
+      if (entry.platform === DOMAIN && typeof entry.device_id === "string" && entry.device_id && typeof entry.translation_key === "string" && Object.prototype.hasOwnProperty.call(ENTITY_META, entry.translation_key)) {
+        registeredWanasDeviceIds.add(entry.device_id);
       }
-      if (entityDeviceIds.size === 1) effectiveDeviceId = Array.from(entityDeviceIds)[0];
     }
+    if (!effectiveDeviceId && !explicit && wanasDevices.length === 0 && registeredWanasDeviceIds.size === 1) {
+      effectiveDeviceId = Array.from(registeredWanasDeviceIds)[0];
+    }
+    if (!deviceRegistryId && effectiveDeviceId) deviceRegistryId = effectiveDeviceId;
+
+    // HA's presentation entity registry exposes the role key as translation_key.
+    // Resolve only entries belonging to the selected WANAS device; never guess IDs from states.
     const collected = {};
-    const registryEntries = Object.values(entities).filter((entry) => isObject(entry) && entry.entity_id && (!effectiveDeviceId || entry.device_id === effectiveDeviceId));
-    for (const entry of registryEntries) {
-      const unique = typeof entry.unique_id === "string" ? entry.unique_id : "";
-      if (!unique.startsWith(`${DOMAIN}_`)) continue;
-      let key = null;
-      if (serial && unique.startsWith(`${DOMAIN}_${serial}_`)) key = unique.slice(`${DOMAIN}_${serial}_`.length);
-      else {
-        const m = /^wanas_[^_]+_(.+)$/.exec(unique);
-        if (m) key = m[1];
-      }
-      if (key && !collected[key]) collected[key] = entry.entity_id;
-    }
-    // Fallback for previews/tests without a populated entity registry, or for a single
-    // missing registry key whose canonical state still exists. Never overrides a registry hit.
-    const fallbackUsed = {};
-    const takenEntityIds = new Set(Object.values(collected));
-    for (const [key, meta] of Object.entries(ENTITY_META)) {
-      if (collected[key]) continue;
-      if (registryEntries.length === 0 || states[meta.fallbackId]) {
-        if (takenEntityIds.has(meta.fallbackId)) continue;
-        collected[key] = meta.fallbackId;
-        fallbackUsed[key] = true;
-        takenEntityIds.add(meta.fallbackId);
+    if (effectiveDeviceId) {
+      for (const entry of entityRegistryEntries) {
+        if (entry.platform !== DOMAIN || entry.device_id !== effectiveDeviceId) continue;
+        const key = entry.translation_key;
+        if (typeof key !== "string" || !Object.prototype.hasOwnProperty.call(ENTITY_META, key)) continue;
+        if (!collected[key]) collected[key] = entry.entity_id;
       }
     }
-    // Legacy config.entities overrides (2.0 and 3.0), including null/empty disable.
+
+    // Explicit config.entities mappings always take precedence, including null/empty disable and legacy keys.
     const overridden = {};
     if (isObject(config?.entities)) {
       for (const [legacyKey, value] of Object.entries(config.entities)) {
@@ -1241,9 +1231,18 @@
       }
     }
     const entityMap = Object.assign({}, collected, overridden);
-    // If no device registry entry exists, still resolve entities from explicit overrides/fallback.
+    const mappingSources = {};
+    const mapping = { registry: 0, overrides: 0, disabled: 0, missing: 0, total: 0 };
+    for (const key of Object.keys(ENTITY_META)) {
+      if (Object.prototype.hasOwnProperty.call(overridden, key)) {
+        if (overridden[key]) { mappingSources[key] = "override"; mapping.overrides += 1; }
+        else { mappingSources[key] = "disabled"; mapping.disabled += 1; }
+      } else if (collected[key]) { mappingSources[key] = "registry"; mapping.registry += 1; }
+      else { mappingSources[key] = "unmapped"; mapping.missing += 1; }
+      mapping.total += 1;
+    }
+
     const scheduleEntity = entityMap.weekly_schedule || null;
-    if (!deviceRegistryId && effectiveDeviceId) deviceRegistryId = effectiveDeviceId;
     let serviceDeviceId = deviceRegistryId;
     if (!serviceDeviceId && scheduleEntity && entities[scheduleEntity] && typeof entities[scheduleEntity].device_id === "string") serviceDeviceId = entities[scheduleEntity].device_id;
     if (!serviceDeviceId) {
@@ -1256,14 +1255,14 @@
       const matchesEntityDevice = Object.values(entities).some((e) => isObject(e) && e.device_id === explicit);
       if (!matchesEntityDevice) error = `Nie znaleziono urządzenia WANAS o identyfikatorze ${explicit}.`;
     }
-    if (!deviceEntry && !explicit && wanasDevices.length > 1) error = "Wykryto wiele urządzeń WANAS — wskaż urządzenie w konfiguracji karty.";
+    if (!deviceEntry && !explicit && (wanasDevices.length > 1 || (wanasDevices.length === 0 && registeredWanasDeviceIds.size > 1))) error = "Wykryto wiele urządzeń WANAS — wskaż urządzenie w konfiguracji karty.";
     const deviceMeta = (value) => (typeof value === "string" ? value.trim() : "");
     return {
       device: device ? {
-        id: deviceRegistryId, serial, name: device.name_by_user || device.name || "WANAS", identifiers: device.identifiers,
+        id: deviceRegistryId, name: device.name_by_user || device.name || "WANAS", identifiers: device.identifiers,
         manufacturer: deviceMeta(device.manufacturer), model: deviceMeta(device.model), sw_version: deviceMeta(device.sw_version), serial_number: deviceMeta(device.serial_number),
       } : null,
-      deviceRegistryId, serial, serviceDeviceId: serviceDeviceId || "", entityMap, fallbackUsed, error,
+      deviceRegistryId, integrationDeviceId, serviceDeviceId: serviceDeviceId || "", entityMap, mappingSources, mapping, error,
       scheduleEntity,
     };
   }
@@ -2872,30 +2871,36 @@
       const r = records[key];
       const label = friendlyName(hass, key, r, meta.label || snakeToTitle(key));
       const isOptional = !!meta.optional;
-      const stateStatus = !r.entityId || !r.exists ? "missing" : r.status;
-      const entityId = r.entityId || target.entityMap[key] || null;
+      const mappingSource = target.mappingSources?.[key] || "unmapped";
+      const unmapped = mappingSource === "unmapped";
+      const disabled = mappingSource === "disabled";
+      const stateStatus = (unmapped || disabled || !r.entityId || !r.exists) ? "missing" : r.status;
+      const entityId = unmapped || disabled ? null : (r.entityId || target.entityMap[key] || null);
       let status = "OK";
       let reason = "";
-      if (isOptional) {
+      if (unmapped) {
+        status = "MISSING"; reason = "brak mapowania roli w rejestrze HA";
+        missing.push({ key, label, entityId, status, reason, mappingSource });
+      } else if (isOptional) {
         if (stateStatus !== "ok") {
           status = "OPTIONAL";
-          reason = stateStatus === "missing" ? "opcjonalna encja nie istnieje" : stateStatus === "unavailable" ? "opcjonalna encja niedostępna" : "opcjonalna encja bez wartości";
-          optional.push({ key, label, entityId, stateStatus, reason, status: "OPTIONAL" });
+          reason = disabled ? "opcjonalna rola wyłączona w konfiguracji" : stateStatus === "missing" ? "opcjonalna encja nie istnieje" : stateStatus === "unavailable" ? "opcjonalna encja niedostępna" : "opcjonalna encja bez wartości";
+          optional.push({ key, label, entityId, stateStatus, reason, status: "OPTIONAL", mappingSource });
         }
       } else if (stateStatus === "missing") {
-        status = "MISSING"; reason = "brak wymaganej encji";
-        missing.push({ key, label, entityId, status });
+        status = "MISSING"; reason = disabled ? "rola wyłączona w konfiguracji YAML" : "brak wymaganej encji";
+        missing.push({ key, label, entityId, status, reason, mappingSource });
       } else if (stateStatus === "unavailable") {
         status = "UNAVAILABLE"; reason = "encja niedostępna";
-        unavailable.push({ key, label, entityId, status });
+        unavailable.push({ key, label, entityId, status, mappingSource });
       } else if (stateStatus === "unknown") {
         status = "UNKNOWN"; reason = "stan encji nieznany";
-        unknown.push({ key, label, entityId, status });
+        unknown.push({ key, label, entityId, status, mappingSource });
       } else if (key === "device_time" && heartbeat.reliable && heartbeat.status === "STALE") {
         status = "STALE"; reason = heartbeat.reason;
-        stale.push({ key, label, entityId, ageMinutes: heartbeat.ageMinutes, status });
+        stale.push({ key, label, entityId, ageMinutes: heartbeat.ageMinutes, status, mappingSource });
       }
-      entities.push({ key, label, entityId, optional: isOptional, required: !isOptional, stateStatus, status, reason });
+      entities.push({ key, label, entityId, optional: isOptional, required: !isOptional, stateStatus, status, reason, mappingSource });
     }
     const statusCounts = { OK: 0, UNKNOWN: 0, UNAVAILABLE: 0, MISSING: 0, OPTIONAL: 0, STALE: 0 };
     for (const item of entities) statusCounts[item.status] += 1;
@@ -2907,13 +2912,13 @@
     const optionalReadable = optionalEntities.filter((item) => item.status === "OK").length;
     const readableEntities = requiredReadable + optionalReadable;
     const totalEntities = entities.length;
-    const fallbackCount = Object.keys(target.fallbackUsed || {}).length;
+    const mapping = Object.assign({ registry: 0, overrides: 0, disabled: 0, missing: 0, total: totalEntities }, target.mapping || {});
     const communicationError = communication.status === "COMMUNICATION ERROR" ? 1 : 0;
     const classifications = {
       OK: statusCounts.OK, UNKNOWN: statusCounts.UNKNOWN, UNAVAILABLE: statusCounts.UNAVAILABLE, MISSING: statusCounts.MISSING,
       OPTIONAL: statusCounts.OPTIONAL, STALE: statusCounts.STALE, "COMMUNICATION ERROR": communicationError, UNSUPPORTED: unsupported.length,
     };
-    const integrationState = (configErrors.length || target.error) ? "error" : ((device || readableEntities > 0) ? "detected" : "missing");
+    const integrationState = (configErrors.length || target.error) ? "error" : ((device || mapping.registry > 0 || mapping.overrides > 0 || readableEntities > 0) ? "detected" : "missing");
     const integrationText = integrationState === "error" ? "Błąd konfiguracji" : integrationState === "detected" ? "Wykryta" : "Nie wykryto";
     const integrationTone = integrationState === "error" ? "danger" : integrationState === "detected" ? "ok" : "muted";
     const validationText = configErrors.length ? "Błędy" : configWarnings.length ? "Ostrzeżenia" : "Poprawna";
@@ -2926,7 +2931,7 @@
     const heartbeatText = heartbeat.status === "OK" || heartbeat.status === "STALE" ? `${heartbeat.status} · ${heartbeat.ageMinutes} min` : `${heartbeat.status} — ${heartbeat.reason}`;
     const deviceInfo = {
       name: textValue(device?.name), manufacturer: textValue(device?.manufacturer), model: textValue(device?.model),
-      firmware: textValue(device?.sw_version), serial: textValue(device?.serial_number) || textValue(target.serial), deviceId: textValue(target.deviceRegistryId),
+      firmware: textValue(device?.sw_version), serial: textValue(device?.serial_number), deviceId: textValue(target.deviceRegistryId),
     };
     const deviceTiles = [
       { key: "device-name", label: "Nazwa urządzenia", icon: "mdi:devices", value: deviceInfo.name },
@@ -2956,7 +2961,10 @@
       { key: "validation", label: "Walidacja konfiguracji", icon: "mdi:check-decagram-outline", value: validationText, tone: validationTone },
       { key: "optional", label: "Opcjonalne bez wartości", icon: "mdi:information-outline", value: String(optional.length), tone: optional.length ? "info" : "ok" },
       { key: "unsupported", label: "Ograniczenia integracji", icon: "mdi:information-outline", value: String(unsupported.length), tone: "neutral" },
-      { key: "fallback", label: "Mapowanie zastępcze", icon: "mdi:swap-horizontal", value: String(fallbackCount), tone: fallbackCount ? "warn" : "ok" },
+      { key: "mapping-registry", label: "Mapowanie z rejestru HA", icon: "mdi:database-check-outline", value: String(mapping.registry), tone: mapping.registry > 0 ? (mapping.missing ? "warn" : "ok") : "neutral" },
+      { key: "mapping-overrides", label: "Jawne nadpisania YAML", icon: "mdi:form-textbox", value: String(mapping.overrides), tone: mapping.overrides ? "info" : "neutral" },
+      { key: "mapping-disabled", label: "Wyłączone role (YAML null)", icon: "mdi:eye-off-outline", value: String(mapping.disabled), tone: mapping.disabled ? "info" : "neutral" },
+      { key: "mapping-missing", label: "Brakujące mapowania", icon: "mdi:map-marker-alert-outline", value: String(mapping.missing), tone: mapping.missing ? "warn" : "ok" },
     ];
     const notices = [];
     errors.forEach((err) => notices.push({ key: `device-error-${err.key}`, severity: "danger", icon: "mdi:alert-circle", label: err.label, helper: err.entityId ? `Aktywny błąd urządzenia · ${err.entityId}` : "Aktywny błąd urządzenia" }));
@@ -2969,15 +2977,15 @@
     unknown.forEach((item) => notices.push({ key: `unknown-${item.key}`, severity: "warn", status: "UNKNOWN", icon: "mdi:help-circle-outline", label: item.label, helper: `UNKNOWN · Nieznana wartość · ${item.entityId || "—"}` }));
     optional.forEach((item) => notices.push({ key: `optional-${item.key}`, severity: "info", status: "OPTIONAL", icon: "mdi:information-outline", label: item.label, helper: `OPTIONAL · Opcjonalna encja bez wartości (${item.stateStatus}) · ${item.entityId || "—"}` }));
     stale.forEach((item) => notices.push({ key: `stale-${item.key}`, severity: "warn", status: "STALE", icon: "mdi:clock-alert-outline", label: item.label, helper: `STALE · Nieaktualny odczyt · ${item.ageMinutes} min · ${item.entityId || "—"}` }));
-    if (fallbackCount) notices.push({ key: "fallback", severity: "info", icon: "mdi:swap-horizontal", label: "Mapowanie zastępcze encji", helper: `Liczba encji: ${fallbackCount}. Brak wpisów w rejestrze encji — użyto identyfikatorów zapasowych.` });
     const hasProblems = !!(errors.length || configErrors.length || configWarnings.length || target.error || communication.status !== "OK" || missing.length || unavailable.length || unknown.length || stale.length);
     if (!hasProblems) notices.push({ key: "no-issues", severity: "ok", status: "OK", icon: "mdi:check-circle-outline", label: "Brak błędów i ostrzeżeń", helper: "Komunikacja działa poprawnie, a wymagane encje są dostępne." });
     unsupported.forEach((message, index) => notices.push({ key: `unsupported-${index + 1}`, severity: "info", status: "UNSUPPORTED", icon: "mdi:information-outline", label: "Ograniczenie integracji", helper: String(message) }));
     const diagnostics = {
       entities, communication, heartbeat, freshness: { status: heartbeat.status, reliable: heartbeat.reliable, source: heartbeat.source, thresholdMinutes: staleMinutes, ageMinutes: heartbeat.ageMinutes },
-      classifications, missing, unavailable, unknown, optional, stale, warnings: configWarnings, configErrors, unsupported, staleMinutes, deviceInfo,
+      classifications, missing, unavailable, unknown, optional, stale, warnings: configWarnings, configErrors, unsupported, staleMinutes, deviceInfo, mapping,
       summary: {
-        readable: readableEntities, requiredReadable, optionalReadable, total: totalEntities, requiredTotal, optionalTotal, fallback: fallbackCount,
+        readable: readableEntities, requiredReadable, optionalReadable, total: totalEntities, requiredTotal, optionalTotal,
+        mappingRegistry: mapping.registry, mappingOverrides: mapping.overrides, mappingDisabled: mapping.disabled, mappingMissing: mapping.missing,
         missing: missing.length, unavailable: unavailable.length, unknown: unknown.length, optional: optional.length, stale: stale.length,
         communicationError, unsupported: unsupported.length,
       },
@@ -3283,7 +3291,7 @@
     _prefsKey(deviceKey, name) { return `wanas_adaptive_v3_${deviceKey || "default"}_${name}`; }
 
     _ensureUiState(model) {
-      const deviceKey = model.target.deviceRegistryId || model.target.device?.serial || model.target.device?.id || "default";
+      const deviceKey = model.target.deviceRegistryId || model.target.device?.id || "default";
       if (this._ui.deviceKey === deviceKey) return;
       this._ui.deviceKey = deviceKey;
       this._ui.diagnosticsOpen = false;
@@ -3325,7 +3333,7 @@
       }
       const entities = {};
       if (isObject(h.entities)) {
-        for (const id of ids) if (h.entities[id]) entities[id] = { entity_id: id, device_id: h.entities[id].device_id, unique_id: h.entities[id].unique_id, name: h.entities[id].name, original_name: h.entities[id].original_name, platform: h.entities[id].platform, disabled_by: h.entities[id].disabled_by, hidden_by: h.entities[id].hidden_by };
+        for (const id of ids) if (h.entities[id]) entities[id] = { entity_id: id, device_id: h.entities[id].device_id, name: h.entities[id].name, platform: h.entities[id].platform, translation_key: h.entities[id].translation_key, hidden_by: h.entities[id].hidden_by };
       }
       const devices = {};
       if (model.target.deviceRegistryId && isObject(h.devices) && h.devices[model.target.deviceRegistryId]) devices[model.target.deviceRegistryId] = h.devices[model.target.deviceRegistryId];
@@ -3812,7 +3820,7 @@
         { key: "device", title: "Informacje o urządzeniu", rows: tileRows(["device-name", "manufacturer", "model", "firmware", "serial", "device-id"]) },
         { key: "communication", title: "Komunikacja i odczyty", rows: tileRows(["connection", "communication-status", "heartbeat", "connection-details", "integration", "readouts", "stale-threshold"]) },
         { key: "entity-diagnostics", title: "Walidacja i diagnostyka encji", rows: tileRows(["validation", "missing", "unavailable", "unknown", "optional", "stale"]) },
-        { key: "warnings-limitations", title: "Ostrzeżenia i ograniczenia", rows: tileRows(["device-errors", "warnings", "config-errors", "unsupported", "fallback"]) },
+        { key: "warnings-limitations", title: "Ostrzeżenia i ograniczenia", rows: tileRows(["device-errors", "warnings", "config-errors", "unsupported", "mapping-registry", "mapping-overrides", "mapping-disabled", "mapping-missing"]) },
       ];
       const entityRows = groups[2].rows;
       for (const item of diag.missing || []) entityRows.push(detailRow(`missing-${item.key}`, `Brakująca encja: ${item.label}`, item.entityId || "—", "warn"));
@@ -3830,7 +3838,6 @@
         const details = `COMMUNICATION ERROR · Status połączenia: ${model.connectionText}. last_error: ${communication.lastError || "—"}; reconnect_attempts: ${communication.reconnectAttempts === null ? "—" : communication.reconnectAttempts}.`;
         warningRows.push(detailRow("connection-warning", communication.warningLabel || "Brak połączenia z urządzeniem", details, "danger"));
       }
-      if (diag.summary && diag.summary.fallback > 0) warningRows.push(detailRow("fallback-note", "Mapowanie zastępcze encji", `Liczba encji: ${diag.summary.fallback}. Brak wpisów w rejestrze encji — użyto identyfikatorów zapasowych.`, "info"));
       (diag.unsupported || []).forEach((message, index) => warningRows.push(detailRow(`unsupported-${index + 1}`, `Ograniczenie integracji ${index + 1}`, String(message), "info")));
       const noIssues = (diag.notices || []).find((notice) => notice.key === "no-issues");
       if (noIssues) warningRows.push({ key: "no-issues", label: noIssues.label, value: noIssues.helper || noIssues.label, tone: "ok", empty: false });
@@ -5200,12 +5207,12 @@
       const devices = [];
       if (this._hass && isObject(this._hass.devices)) {
         for (const [id, dev] of Object.entries(this._hass.devices)) {
-          if (deviceIdentifyingSerial(dev) === null) continue;
-          devices.push({ id, name: dev.name || dev.name_by_user || id, serial: deviceIdentifyingSerial(dev) });
+          if (wanasDeviceIdentifier(dev) === null) continue;
+          devices.push({ id, name: dev.name || dev.name_by_user || id, integrationId: wanasDeviceIdentifier(dev) });
         }
       }
       const currentDevice = typeof raw.device === "string" ? raw.device : (typeof raw.device_id === "string" ? raw.device_id : "");
-      return [`<option value="">Automatycznie (jedyne urządzenie WANAS)</option>`].concat(devices.map((d) => `<option value="${esc(d.id)}" ${currentDevice === d.id || currentDevice === d.serial ? "selected" : ""}>${esc(d.name)} (${esc(d.serial || d.id)})</option>`)).join("");
+      return [`<option value="">Automatycznie (jedyne urządzenie WANAS)</option>`].concat(devices.map((d) => `<option value="${esc(d.id)}" ${currentDevice === d.id || currentDevice === d.integrationId ? "selected" : ""}>${esc(d.name)} (${esc(d.integrationId || d.id)})</option>`)).join("");
     }
 
     _syncDeviceOptions() {
@@ -5542,7 +5549,7 @@
   WanasAdaptiveV3Card.getStubConfig = (hass) => {
     let device = "";
     if (hass && isObject(hass.devices)) {
-      const wanasDevices = Object.entries(hass.devices).filter(([, dev]) => deviceIdentifyingSerial(dev) !== null);
+      const wanasDevices = Object.entries(hass.devices).filter(([, dev]) => wanasDeviceIdentifier(dev) !== null);
       if (wanasDevices.length === 1) device = wanasDevices[0][0];
     }
     return { type: `custom:${CARD_TYPE}`, schema_version: SCHEMA_VERSION, name: "Rekuperacja", device, sections: defaultSections(), entities: {}, tiles: [], diagnostics: { stale_after_minutes: 15 }, unit_diagram: defaultDiagramConfig(), function_tiles: defaultFunctionTilesConfig() };

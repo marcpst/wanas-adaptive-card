@@ -2,6 +2,35 @@
 
 All notable changes to WANAS Adaptive Card are documented here.
 
+## [3.8.9] — 2026-12-29
+
+**Fix entity mapping from the Home Assistant registry**
+
+### Fixed
+
+- Entity roles are now resolved from Home Assistant's presentation entity registry (`hass.entities`) using `platform: wanas`, the selected device registry ID and the integration's `translation_key`. The resulting `entity_id` is always the actual identifier stored by Home Assistant, including renamed and non-standard IDs.
+- Removed the invalid attempt to read `unique_id` from `hass.entities` (that field is intentionally absent from HA's display registry) and removed all 69 hardcoded fallback entity identifiers.
+- Removed automatic ID guessing from `hass.states`: a role absent from the selected device's registry is reported as `MISSING` even when a state still exists under a historical entity ID.
+- Device selection now mixes no entities between units: an automatic match is used only for a single WANAS device, and multiple devices require an explicit `device`.
+- Fixed diagnostics that previously presented the normalized integration device identifier as a serial number. The serial row now only uses `serial_number` supplied by Home Assistant.
+- Replaced the fallback-mapping counter and notice with real mapping counters: roles resolved from the HA registry, explicit YAML overrides, roles intentionally disabled with YAML `null`, unmapped roles, available required entities and optional entities without values.
+
+### Changed
+
+- Preserved the YAML contract (`schema_version: 4`): explicit `config.entities` mappings take precedence over registry matches, legacy `ext_*` keys remain supported, `null`/empty disables a role, and an override pointing to a missing entity is reported as `MISSING`.
+- Preserved the 3.8.8 diagnostic classification: reliable `device_time` heartbeat, no false `STALE` for stable values, separate `OK`/`OPTIONAL`/`MISSING`/`UNKNOWN`/`UNAVAILABLE` states and correct handling of the twelve optional external sensor roles.
+
+### Tests
+
+- Updated Node and Firefox fixtures to the real display-registry contract without `unique_id`. Added regression coverage for registry mapping, all entity IDs renamed, missing registry entries, platform/device/translation-key isolation, multiple WANAS devices, YAML overrides and `null`, switch/number/time/schedule service targets, diagnostic counters, themes and responsiveness.
+
+### Compatibility
+
+- Card version: `3.8.9`.
+- Configuration schema version: `4` (unchanged, compatible with 3.8.8 and earlier supported configurations).
+- Custom element name: `wanas-adaptive-v3-card` (unchanged).
+- No changes to the micpub WANAS integration, backend, entities, services, Modbus registers, device communication, controls or schedule logic.
+
 ## [3.8.8] — 2026-12-29
 
 **Fix diagnostic freshness classification and optional sensor handling**

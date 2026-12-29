@@ -166,14 +166,14 @@
     await group("G1: ładowanie, rejestracja, render główny i wszystkie sekcje", async () => {
       api.clearStorage();
       const { card, hass } = await fresh(baseConfig({ name: "Rekuperacja" }), {});
-      eq(window.WanasAdaptiveV3Card.version, "3.8.8", "wersja globalna");
+      eq(window.WanasAdaptiveV3Card.version, "3.8.9", "wersja globalna");
       check(customElements.get("wanas-adaptive-v3-card"), "zarejestrowany custom element karty");
       check(customElements.get("wanas-adaptive-v3-card-editor"), "zarejestrowany custom element edytora");
       eq(window.WanasAdaptiveV3Card.internals.CARD_TYPE, "wanas-adaptive-v3-card", "identyfikator CARD_TYPE");
       const entries = (window.customCards || []).filter((c) => c.type === "wanas-adaptive-v3-card");
       eq(entries.length, 1, "jeden wpis customCards v3");
       eq(entries[0].name, "WANAS Adaptive 3.8", "nazwa wpisu customCards");
-      eq(card.dataset.wa3Version, "3.8.8", "dataset wersji");
+      eq(card.dataset.wa3Version, "3.8.9", "dataset wersji");
       eq(card.dataset.wa3CardType, undefined, "brak nadmiarowego atrybutu typu");
       eq(card.dataset.wa3Online, "true", "dataset online");
       eq(card.dataset.wa3Preview, undefined, "brak wewnętrznego datasetu podglądu");
@@ -1098,8 +1098,8 @@
       await openSection(card, "settings");
       eq(q(card, '[data-action="toggle-switch"]').disabled, true, "przyciski ustawień wyłączone przy błędzie urządzenia");
       await openSection(card, "schedule");
-      await selectDay(card, 1);
-      eq(q(card, '[data-wa3-schedule-cell="temp"]').disabled, true, "harmonogram wyłączony przy błędzie urządzenia");
+      check(q(card, "[data-wa3-schedule-empty]") !== null && q(card, '[data-wa3-schedule-cell="temp"]') === null, "nieznane urządzenie nie mapuje encji harmonogramu z fallbacku — brak tabeli edycji");
+      eq(card._model.target.mapping.missing, 69, "nieznane urządzenie pozostawia wszystkie role niezmapowane");
       eq(test.serviceCalls.length, 0, "brak usług przy błędzie konfiguracji");
       // invalid config fatal path
       cleanup();
@@ -1630,7 +1630,7 @@
       api.setStageWidth(800);
       let { card } = await fresh(customConfig, {});
       await api.waitFor(() => { const img = q(card, ".wa3-unit-image"); return img && img.complete && img.naturalWidth === 320; }, 2500);
-      eq(card.dataset.wa3Version, "3.8.8", "karta 3.8.8 z własną grafiką");
+      eq(card.dataset.wa3Version, "3.8.9", "karta 3.8.9 z własną grafiką");
       eq(q(card, "[data-wa3-diagram]").dataset.wa3ImageMode, "custom", "diagram w trybie własnej grafiki");
       const img = q(card, ".wa3-unit-image");
       check(!!img, "renderowany jest obraz własny <img>");
@@ -2090,7 +2090,7 @@
       // Konfiguracja z edytora renderuje się w karcie (end-to-end)
       const richOpts = { byKey: { xf_func_enabled: "on", supply_airflow: "120", extract_airflow: "118", ghe_func_enabled: "on", humidifier_func_enabled: "on", heater_func_enabled: "on", cooler_func_enabled: "on", zone_damper_func_enabled: "on" } };
       const { card: richCard } = await fresh(richConfig, richOpts);
-      eq(richCard.dataset.wa3Version, "3.8.8", "karta z konfiguracji edytora ma wersję 3.8.8");
+      eq(richCard.dataset.wa3Version, "3.8.9", "karta z konfiguracji edytora ma wersję 3.8.9");
       await api.waitFor(() => { const im = q(richCard, ".wa3-unit-image"); return im && im.complete && im.naturalWidth === 320; }, 2500);
       eq(q(richCard, "[data-wa3-diagram]").dataset.wa3ImageMode, "custom", "diagram z edytora w trybie custom");
       eq(q(richCard, ".wa3-unit-image").getAttribute("src"), richConfig.unit_diagram.image.url, "diagram z edytora używa osadzonego pliku data URI");
@@ -4210,7 +4210,7 @@
         card.hass = hass; await api.waitFrames(2);
         return text(q(card, "[data-wa3-date]"));
       };
-      eq(card.dataset.wa3Version, "3.8.8", "3.8.8: testuje wersję 3.8.8");
+      eq(card.dataset.wa3Version, "3.8.9", "3.8.9: testuje wersję 3.8.9");
       eq(text(q(card, "[data-wa3-date]")), "20.12.2026", "3.8.3: domyślne locale pl-PL daje 20.12.2026");
       eq(await setLocale("en-US"), "12/20/2026", "3.8.3: en-US language → 12/20/2026");
       eq(await setLocale("de-DE"), "20.12.2026", "3.8.3: de-DE language → 20.12.2026");
@@ -4258,7 +4258,7 @@
       function rr(el) { return el.getBoundingClientRect(); }
       check(cycleOk, "3.8.3: 100 kolejnych aktualizacji daty i godziny przy 240 px nie zawija ani nie przesuwa pastylek");
       eq(text(q(ccard, "[data-wa3-date]")), "22.12.2026", "3.8.3: po cyklu widoczna jest ostatnia data liczbowa");
-      check(window.__WA383_NUMERIC_DATE_ALIVE === 73 && ccard.isConnected && ccard.dataset.wa3Version === "3.8.8", "3.8.8: zmiany locale i cykl danych nie przeładowały strony ani karty");
+      check(window.__WA383_NUMERIC_DATE_ALIVE === 73 && ccard.isConnected && ccard.dataset.wa3Version === "3.8.9", "3.8.9: zmiany locale i cykl danych nie przeładowały strony ani karty");
       eq(test.serviceCalls.length, 0, "G21: locale, daty i aktualizacje nie wywołują usług"); eq(test.wsCalls.length, 0, "G21: brak WebSocket"); eq(test.networkAttempts.length, 0, "G21: brak sieci"); noRuntimeErrors();
       api.applyTheme("default-light"); api.resetStageWidth(); cleanup();
     });
@@ -5199,8 +5199,8 @@
       check(panel.querySelectorAll("button, a, input, select, textarea, .wa3-icon-circle, ha-icon, .wa3-ico, .wa3-fallback-icon").length === 0, "G31: wiersze parametrów nie mają ikon, przycisków ani kontrolek");
       eq(diagSection.querySelectorAll(".wa3-icon-circle").length, 1, "G31: jedyna okrągła ikona w diagnostyce należy do nagłówka");
       const rows = qa(card, ".wa3-diag-row");
-      eq(rows.length, 40, "G31: wszystkie parametry, opcjonalne encje i komunikaty są wierszami");
-      eq(new Set(rows.map((el) => el.dataset.wa3DiagRow)).size, 40, "G31: klucze wierszy są unikalne");
+      eq(rows.length, 43, "G31: wszystkie parametry mapowania, opcjonalne encje i komunikaty są wierszami");
+      eq(new Set(rows.map((el) => el.dataset.wa3DiagRow)).size, 43, "G31: klucze wierszy są unikalne");
       check(rows.every((el) => el.children.length === 2 && el.children[0].classList.contains("wa3-diag-key") && el.children[1].classList.contains("wa3-diag-value") && text(el.children[0]).length > 0 && text(el.children[1]).length > 0), "G31: każdy wiersz ma dokładnie etykietę i wartość");
       check(rows.every((el) => { const cs = getComputedStyle(el); return (cs.backgroundColor === "rgba(0, 0, 0, 0)" || cs.backgroundColor === "transparent") && parseFloat(cs.borderTopWidth) === 0 && cs.boxShadow === "none"; }), "G31: wiersze nie mają własnych teł, ramek ani cieni (brak kafelków)");
       eq(rowKey("device-name"), "Nazwa urządzenia", "G31: etykieta wiersza nazwy urządzenia");
@@ -5231,7 +5231,13 @@
       eq(rowValue("config-errors"), "0", "G31: licznik błędów konfiguracji");
       eq(rowValue("validation"), "Poprawna", "G31: walidacja konfiguracji poprawna");
       eq(rowValue("unsupported"), "3", "G31: licznik ograniczeń integracji");
-      eq(rowValue("fallback"), "0", "G31: licznik mapowania zastępczego");
+      eq(rowValue("mapping-registry"), "69", "G31: licznik encji zmapowanych przez rejestr HA");
+      eq(rowEl("mapping-registry").dataset.tone, "ok", "G31: pełne mapowanie rejestru ma ton ok");
+      eq(rowValue("mapping-overrides"), "0", "G31: licznik jawnych nadpisań YAML");
+      eq(rowValue("mapping-disabled"), "0", "G31: licznik ról wyłączonych przez YAML null");
+      eq(rowValue("mapping-missing"), "0", "G31: licznik brakujących mapowań");
+      eq(rowEl("mapping-missing").dataset.tone, "ok", "G31: brak brakujących mapowań ma ton ok");
+      check(!rowEl("fallback-note") && !rowEl("fallback") && !panel.textContent.includes("Mapowanie zastępcze"), "G31: brak wiersza i komunikatu mapowania zastępczego");
       const deviceErrorRow = rowEl("device-error-extract_air_pressure_sensor_error");
       check(!!deviceErrorRow && deviceErrorRow.dataset.tone === "danger" && text(deviceErrorRow.querySelector(".wa3-diag-key")).startsWith("Błąd urządzenia:") && text(deviceErrorRow.querySelector(".wa3-diag-value")) === api.id("extract_air_pressure_sensor_error"), "G31: aktywny błąd urządzenia jest wierszem z identyfikatorem encji");
       const optionalRow = rowEl("optional-extsen_th_humidity_livingroom");
@@ -5541,6 +5547,174 @@
       eq(test.serviceCalls.length, 0, "G32: diagnostyka i aktualizacje stanów nie wywołują usług");
       eq(test.wsCalls.length, 0, "G32: diagnostyka nie wywołuje WebSocket");
       eq(test.networkAttempts.length, 0, "G32: diagnostyka nie wykonuje prób sieciowych");
+      cleanup(); api.clearStorage(); api.applyTheme("default-light"); api.resetStageWidth();
+    });
+
+    await group("G33: 3.8.9 — mapowanie z rejestru HA, niestandardowe ID, izolacja, YAML i usługi", async () => {
+      cleanup(); api.clearStorage(); api.applyTheme("default-light"); api.resetStageWidth();
+      api.defineNativeStubs();
+      const fixtureIds = window.WANAS_ADAPTIVE_FIXTURE_IDS || {};
+      eq(Object.keys(fixtureIds).length, 69, "G33: fixture udostępnia 69 przykładowych rzeczywistych identyfikatorów");
+      const customIds = {};
+      for (const key of Object.keys(api.internals.ENTITY_META)) customIds[key] = `${fixtureIds[key].split(".")[0]}.x_browser_${key}`;
+      const diagCfg = baseConfig({ name: "Rekuperacja 3.8.9", sections: { diagnostics: true }, diagnostics: { stale_after_minutes: 7 } });
+
+      // A + B + H: rzeczywisty display registry bez unique_id, wszystkie ID niestandardowe, motywy i diagnostyka.
+      let r = await fresh(diagCfg, { entityIdByKey: customIds }, { openSection: null });
+      let card = r.card; let hass = r.hass;
+      await api.waitFrames(3);
+      const registryEntries = Object.values(hass.entities);
+      check(registryEntries.length === 69 && registryEntries.every((entry) => entry.platform === "wanas" && entry.device_id === "dev-mock-wanas" && typeof entry.translation_key === "string" && entry.entity_id.includes(".x_browser_")), "G33/A: hass.entities ma 69 wpisów platform/device_id/translation_key z niestandardowymi entity_id");
+      check(registryEntries.every((entry) => !Object.prototype.hasOwnProperty.call(entry, "unique_id")), "G33/A: mock hass.entities nie zawiera unique_id");
+      const model389 = card._model;
+      eq(model389.target.mapping.registry, 69, "G33/A: resolver zmapował 69 ról przez rejestr");
+      eq(model389.target.mapping.missing, 0, "G33/A: zero brakujących mapowań");
+      check(Object.keys(api.internals.ENTITY_META).every((key) => model389.target.entityMap[key] === customIds[key]), "G33/B: każda rola wskazuje niestandardowe entity_id z rejestru");
+      check(!Object.keys(hass.states).some((id) => fixtureIds && Object.values(fixtureIds).includes(id)), "G33/B: w stanie HA nie ma żadnego starego identyfikatora fixture");
+      eq(text(q(card, '[data-wa3-metric="outdoor"]')), "8.5 °C", "G33/B: karta renderuje odczyt z niestandardowej encji");
+      eq(card._model.settings.find((item) => item.key === "manual_fan_speed").entityId, customIds.manual_fan_speed, "G33/B: sterowanie korzysta z niestandardowej encji");
+      eq(q(card, "details[data-wa3-diagnostics-details]").open, false, "G33/G: diagnostyka pozostaje domyślnie zwinięta");
+      q(card, ".wa3-diag-summary").click(); await api.waitFrames(3);
+      const rowEl389 = (key) => q(card, `[data-wa3-diag-row="${key}"]`);
+      const rowValue389 = (key) => { const el = rowEl389(key); return el ? text(el.querySelector(".wa3-diag-value")) : ""; };
+      eq(rowValue389("mapping-registry"), "69", "G33/G: diagnostyka pokazuje 69 encji z rejestru HA");
+      eq(rowValue389("mapping-overrides"), "0", "G33/G: diagnostyka pokazuje 0 nadpisań YAML");
+      eq(rowValue389("mapping-missing"), "0", "G33/G: diagnostyka pokazuje 0 brakujących mapowań");
+      eq(rowValue389("readouts"), "57/57", "G33/G: liczba dostępnych wymaganych encji");
+      eq(rowValue389("optional"), "12", "G33/G: liczba opcjonalnych encji bez wartości");
+      eq(rowValue389("stale"), "0", "G33/G: brak fałszywych STALE po mapowaniu z rejestru");
+      check(!rowEl389("fallback") && !rowEl389("fallback-note") && !q(card, "[data-wa3-diag-panel]").textContent.includes("Mapowanie zastępcze"), "G33/G: brak wiersza i komunikatu mapowania zastępczego");
+      check(rowValue389("optional-extsen_th_humidity_livingroom").includes(customIds.extsen_th_humidity_livingroom), "G33/G: diagnostyka pokazuje rzeczywiste niestandardowe ID opcjonalnej encji");
+      for (const theme of ["halcyon-modern-dark", "halcyon-modern-light", "default-dark"]) {
+        api.applyTheme(theme); await api.waitFrames(2);
+        check(card._model.target.mapping.registry === 69 && card._model.target.entityMap.cooler_mode === customIds.cooler_mode && text(q(card, '[data-wa3-metric="outdoor"]')) === "8.5 °C", `G33/H ${theme}: motyw nie zmienia mapowania ani danych`);
+      }
+      api.applyTheme("default-light"); await api.waitFrames(2);
+      q(card, ".wa3-diag-summary").click(); await api.waitFrames(2);
+
+      // F: wszystkie zapisy kierują do rzeczywistych, niestandardowych identyfikatorów.
+      await openSection(card, "settings"); await api.waitFrames(2);
+      api.resetRecorders();
+      await click(card, '[data-action="toggle-switch"][data-key="summer_bypass_mode"]');
+      await api.waitFor(() => test.serviceCalls.length === 1 && !card._ui.busy);
+      await api.waitFrames(2);
+      eq(test.serviceCalls[0].domain, "switch", "G33/F: przełącznik wywołuje usługę switch");
+      eq(test.serviceCalls[0].service, "turn_on", "G33/F: switch.turn_on");
+      eq(test.serviceCalls[0].data.entity_id, customIds.summer_bypass_mode, "G33/F: switch używa niestandardowego ID z rejestru");
+      check(test.serviceCalls[0].data.entity_id !== fixtureIds.summer_bypass_mode, "G33/F: switch nie używa starego ID");
+      eq(hass.states[customIds.summer_bypass_mode].state, "on", "G33/F: mock zaktualizował właściwą encję switch");
+
+      api.resetRecorders();
+      await click(card, '[data-action="open-setting-modal"][data-key="party_mode"]');
+      let settingHost = api.modalHost();
+      let settingSlider = api.modalQuery("ha-slider.wa3-vslider");
+      check(!!settingHost && !!settingSlider, "G33/F: modal liczbowy działa z natywnymi stubami");
+      settingSlider._simulateInput(30);
+      settingSlider.dispatchEvent(new CustomEvent("value-changed", { detail: { value: 30 }, bubbles: true, composed: true }));
+      await api.waitFor(() => test.serviceCalls.length === 1 && !card._ui.busy);
+      await api.waitFrames(2);
+      eq(test.serviceCalls[0].domain, "number", "G33/F: ustawienie liczbowe wywołuje usługę number");
+      eq(test.serviceCalls[0].service, "set_value", "G33/F: number.set_value");
+      eq(test.serviceCalls[0].data.entity_id, customIds.party_mode, "G33/F: number używa niestandardowego ID z rejestru");
+      eq(test.serviceCalls[0].data.value, 30, "G33/F: number przekazuje właściwą wartość");
+      eq(hass.states[customIds.party_mode].state, "30", "G33/F: mock zaktualizował właściwą encję number");
+      settingHost.open = false; await api.waitFrames(2); await api.waitMs(20);
+
+      api.resetRecorders();
+      await click(card, "[data-wa3-time-button]");
+      await api.waitFrames(2);
+      const hourInput = api.modalQuery("[data-wa3-time-hour]");
+      check(!!hourInput && card._modal && card._modal.modalType === "time", "G33/F: modal czasu otwarty");
+      setInput(hourInput, "11", true);
+      await api.waitFor(() => test.serviceCalls.length === 1 && !card._ui.busy, 1500);
+      eq(test.serviceCalls[0].domain, "time", "G33/F: czas wywołuje usługę time");
+      eq(test.serviceCalls[0].service, "set_value", "G33/F: time.set_value");
+      eq(test.serviceCalls[0].data.entity_id, customIds.device_time, "G33/F: time używa niestandardowego ID z rejestru");
+      eq(test.serviceCalls[0].data.time, "11:15:00", "G33/F: time przekazuje poprawną wartość");
+      eq(hass.states[customIds.device_time].state, "11:15:00", "G33/F: mock zaktualizował właściwą encję czasu");
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      await api.waitFrames(2); await api.waitMs(20);
+      eq(api.modalHost(), null, "G33/F: modal czasu zamknięty po zapisie");
+
+      api.resetRecorders();
+      await openSection(card, "schedule"); await api.waitFrames(2);
+      await selectDay(card, 1);
+      await openCellModal(card, 1, "speed");
+      const speedSlider389 = api.modalQuery("ha-slider.wa3-vslider");
+      check(!!speedSlider389, "G33/F: modal harmonogramu działa z natywnym sliderem");
+      speedSlider389._simulateInput(3);
+      speedSlider389.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
+      await api.waitFor(() => test.serviceCalls.length === 1 && !card._ui.busy);
+      await api.waitFrames(2);
+      eq(test.serviceCalls[0].domain, "wanas", "G33/F: harmonogram wywołuje usługę integracji wanas");
+      eq(test.serviceCalls[0].service, "update_weekly_schedule_zone", "G33/F: właściwa usługa harmonogramu");
+      eq(test.serviceCalls[0].data.device_id, "dev-mock-wanas", "G33/F: payload zawiera HA device registry ID");
+      eq(test.serviceCalls[0].data.day, 1, "G33/F: payload day=1");
+      eq(test.serviceCalls[0].data.zone, 1, "G33/F: payload zone=1");
+      eq(test.serviceCalls[0].data.speed, 3, "G33/F: payload speed=3");
+      eq(hass.states[customIds.weekly_schedule].attributes["1"]["1"].speed, 3, "G33/F: mock zaktualizował harmonogram pod niestandardowym ID");
+      eq(card._model.schedule.entityId, customIds.weekly_schedule, "G33/F: karta czyta harmonogram z rzeczywistego ID rejestru");
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      await api.waitFrames(2); await api.waitMs(20);
+      eq(api.modalHost(), null, "G33/F: modal harmonogramu zamknięty");
+      eq(test.wsCalls.length, 0, "G33/F: interakcje nie wykonują dodatkowych wywołań WebSocket");
+      eq(test.networkAttempts.length, 0, "G33/F: interakcje nie wykonują prób sieciowych");
+      noRuntimeErrors();
+
+      // C: brak wpisu w rejestrze przy istniejącym stanie pod historycznym ID → MISSING bez fallbacku.
+      r = await fresh(diagCfg, { omitRegistryKeys: ["outdoor_temp"] }, { openSection: null });
+      card = r.card; hass = r.hass; await api.waitFrames(3);
+      check(!!hass.states[fixtureIds.outdoor_temp], "G33/C: stan pod historycznym ID istnieje w hass.states");
+      eq(card._model.target.entityMap.outdoor_temp, undefined, "G33/C: karta nie mapuje roli z hass.states");
+      eq(card._model.target.mapping.registry, 68, "G33/C: 68 ról zmapowanych z rejestru");
+      eq(card._model.target.mapping.missing, 1, "G33/C: jedna brakująca rola");
+      eq(card._model.diagnostics.entities.find((item) => item.key === "outdoor_temp").status, "MISSING", "G33/C: rola bez wpisu ma status MISSING");
+      eq(text(q(card, '[data-wa3-metric="outdoor"]')), "Brak encji", "G33/C: UI nie używa stanu pod historycznym ID");
+      q(card, ".wa3-diag-summary").click(); await api.waitFrames(3);
+      const missingRowC = q(card, '[data-wa3-diag-row="missing-outdoor_temp"]');
+      check(!!missingRowC && missingRowC.dataset.tone === "warn" && q(card, '[data-wa3-diag-row="mapping-missing"] .wa3-diag-value').textContent.trim() === "1", "G33/C: diagnostyka pokazuje MISSING i brakujące mapowanie");
+      check(!q(card, "[data-wa3-diag-panel]").textContent.includes("Mapowanie zastępcze"), "G33/C: brak komunikatu mapowania zastępczego");
+
+      // D: izolacja platformy, translation_key, device_id oraz dwóch urządzeń.
+      const normD = api.internals.normalizeConfig(baseConfig());
+      for (const [label, opts] of [
+        ["platforma", { platformByKey: { outdoor_temp: "inny_integrator" } }],
+        ["translation_key", { translationByKey: { outdoor_temp: "inny_klucz" } }],
+        ["device_id", { registryDeviceId: { outdoor_temp: "dev-inny" } }],
+      ]) {
+        const dm = api.internals.buildModel(api.makeHass(opts), normD);
+        check(dm.target.entityMap.outdoor_temp === undefined && dm.target.mapping.registry === 68 && dm.target.mapping.missing === 1 && dm.diagnostics.entities.find((item) => item.key === "outdoor_temp").status === "MISSING", `G33/D: wpis z innym ${label} jest izolowany i daje MISSING`);
+      }
+      const otherDevice = { "dev-other": { id: "dev-other", identifiers: [["wanas", "other-integration-id"]], name: "Drugi WANAS" } };
+      const multiHass389 = api.makeHass({ extraDevices: otherDevice });
+      const autoMulti = api.internals.resolveTarget(multiHass389, normD.effective);
+      check(autoMulti.error.includes("wiele urządzeń") && Object.keys(autoMulti.entityMap).length === 0 && autoMulti.mapping.missing === 69, "G33/D: dwa urządzenia WANAS bez wyboru nie mapują encji");
+      const explicitFirst = api.internals.resolveTarget(api.makeHass({ extraDevices: otherDevice }), api.internals.normalizeConfig(baseConfig({ device: "dev-mock-wanas" })).effective);
+      eq(explicitFirst.mapping.registry, 69, "G33/D: jawny wybór pierwszego urządzenia mapuje jego 69 encji");
+      const otherEntity = "sensor.other_unit_outdoor";
+      const otherHass = api.makeHass({ extraDevices: otherDevice, extraEntities: { [otherEntity]: { entity_id: otherEntity, device_id: "dev-other", platform: "wanas", translation_key: "outdoor_temp" } } });
+      otherHass.states[otherEntity] = { entity_id: otherEntity, state: "-3.3", attributes: { unit_of_measurement: "°C" }, last_updated: new Date().toISOString(), last_changed: new Date().toISOString() };
+      const otherModel = api.internals.buildModel(otherHass, api.internals.normalizeConfig(baseConfig({ device: "dev-other" })));
+      check(otherModel.target.entityMap.outdoor_temp === otherEntity && otherModel.target.entityMap.supply_temp === undefined && otherModel.target.mapping.registry === 1 && otherModel.target.mapping.missing === 68 && otherModel.target.serviceDeviceId === "dev-other" && otherModel.records.outdoor_temp.state === "-3.3", "G33/D: drugie urządzenie używa wyłącznie własnych encji i własnego device_id usługi");
+
+      // E: jawne nadpisania YAML, null, legacy i nieistniejąca encja — również w renderze karty.
+      cleanup(); api.clearStorage(); api.applyTheme("default-light");
+      const yamlHass = api.makeHass();
+      for (const [newId, oldKey, value] of [["sensor.yaml_outdoor", "outdoor_temp", "12.3"], ["sensor.yaml_supply", "supply_temp", "21.4"], ["sensor.yaml_legacy_humidity", "extsen_th_humidity_livingroom", "47"]]) {
+        yamlHass.states[newId] = api.clone(yamlHass.states[api.id(oldKey)]);
+        yamlHass.states[newId].entity_id = newId; yamlHass.states[newId].state = value;
+      }
+      const yamlCfg = baseConfig({ name: "YAML 3.8.9", sections: { diagnostics: true }, entities: { outdoor_temp: "sensor.yaml_outdoor", supply_temp: "sensor.yaml_supply", ghe: null, ext_humidity_livingroom: "sensor.yaml_legacy_humidity", manual_fan_speed: "number.yaml_missing", extsen_th_temp_livingroom: null } });
+      card = api.loadCard(yamlCfg, yamlHass); await api.waitFrames(3);
+      const yamlModel = card._model;
+      check(yamlModel.target.entityMap.outdoor_temp === "sensor.yaml_outdoor" && yamlModel.target.entityMap.extsen_th_humidity_livingroom === "sensor.yaml_legacy_humidity" && yamlModel.target.entityMap.ghe === null && yamlModel.target.entityMap.extsen_th_temp_livingroom === null, "G33/E: YAML nadpisuje role, migruje legacy i wyłącza null");
+      eq(JSON.stringify(yamlModel.target.mapping), JSON.stringify({ registry: 63, overrides: 4, disabled: 2, missing: 0, total: 69 }), "G33/E: liczniki mapowania YAML są zgodne ze stanem");
+      eq(text(q(card, '[data-wa3-metric="outdoor"]')), "12.3 °C", "G33/E: UI prezentuje wartość encji nadpisanej w YAML");
+      check(yamlModel.diagnostics.entities.find((item) => item.key === "ghe").status === "MISSING" && yamlModel.diagnostics.entities.find((item) => item.key === "extsen_th_temp_livingroom").status === "OPTIONAL" && yamlModel.diagnostics.entities.find((item) => item.key === "manual_fan_speed").status === "MISSING", "G33/E: null i nieistniejąca encja zachowują właściwe statusy diagnostyczne");
+      eq(yamlModel.diagnostics.summary.mappingMissing, 0, "G33/E: brak mapowania nie jest mylony z brakującym stanem nadpisanej encji");
+      q(card, ".wa3-diag-summary").click(); await api.waitFrames(3);
+      check(q(card, '[data-wa3-diag-row="mapping-overrides"] .wa3-diag-value').textContent.trim() === "4" && q(card, '[data-wa3-diag-row="mapping-disabled"] .wa3-diag-value').textContent.trim() === "2" && q(card, '[data-wa3-diag-row="mapping-registry"] .wa3-diag-value').textContent.trim() === "63" && !!q(card, '[data-wa3-diag-row="missing-manual_fan_speed"]') && !!q(card, '[data-wa3-diag-row="optional-extsen_th_temp_livingroom"]'), "G33/E: panel pokazuje rzeczywiste liczniki i statusy YAML");
+      noRuntimeErrors();
       cleanup(); api.clearStorage(); api.applyTheme("default-light"); api.resetStageWidth();
     });
 

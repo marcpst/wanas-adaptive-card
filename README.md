@@ -40,7 +40,7 @@ The screenshots below show the card in Home Assistant with the [Halcyon theme](h
 
 1. Install and configure the original WANAS Home Assistant Integration first.
 2. On Home Assistant 2026.11 or newer, open **Settings → Marketplace**, choose **Add from link**, and paste `https://github.com/marcpst/wanas-adaptive-card` (category **Dashboard** / plugin if asked). Once the card is in the default catalog, you can find it by searching for **WANAS Adaptive Card**.
-   On older Home Assistant versions with HACS, open HACS → **Custom repositories**, add the same URL with category **Dashboard**, then install **WANAS Adaptive Card** 3.8.8.
+   On older Home Assistant versions with HACS, open HACS → **Custom repositories**, add the same URL with category **Dashboard**, then install **WANAS Adaptive Card** 3.8.9.
 3. Reload your browser page. A Home Assistant restart is normally not needed for a static card.
 4. Edit a dashboard, choose **Add card**, and search for **WANAS Adaptive**. Alternatively, add a Manual card with the YAML from [Configuration](#configuration).
 
@@ -48,7 +48,7 @@ The screenshots below show the card in Home Assistant with the [Halcyon theme](h
 
 1. Download `dist/wanas-adaptive-card.js` from the [latest release](https://github.com/marcpst/wanas-adaptive-card/releases/latest).
 2. Copy it to `/config/www/wanas-adaptive-card/wanas-adaptive-card.js`.
-3. In Home Assistant open **Settings → Dashboards → Resources**, add a **JavaScript module** with URL `/local/wanas-adaptive-card/wanas-adaptive-card.js?v=3.8.8`.
+3. In Home Assistant open **Settings → Dashboards → Resources**, add a **JavaScript module** with URL `/local/wanas-adaptive-card/wanas-adaptive-card.js?v=3.8.9`.
 4. Reload your browser and add a Manual card with the YAML below.
 
 <!-- ha-marketplace:exclude-end -->
@@ -67,7 +67,7 @@ name: Ventilation
 
 ### Device and entities
 
-The card automatically finds your WANAS device and its entities through Home Assistant's device and entity registries. Install the WANAS integration first; no entity mapping is needed for a standard single-unit setup.
+The card automatically finds your WANAS device and its entities through Home Assistant's device and presentation entity registries. For the selected device it matches `platform: wanas`, `device_id` and the integration's `translation_key` to each presentation role, then uses the actual `entity_id` stored in Home Assistant. Install the WANAS integration first; no entity mapping is needed for a standard single-unit setup. The card does not guess entity IDs from states or use hardcoded fallback identifiers.
 
 If you have more than one WANAS unit, choose the unit in the card's visual editor (**WANAS device**) or set it in YAML:
 
@@ -77,7 +77,7 @@ schema_version: 4
 device: your_device_registry_id
 ```
 
-If your entity IDs differ from the automatically discovered ones, you can override individual entities under `entities:` with the card's role keys. For example:
+Entity IDs are read from Home Assistant, so renamed or non-standard IDs work without extra configuration. You can still override individual roles explicitly under `entities:` with the card's role keys. Registry entries are used first and explicit YAML mappings take precedence over them; `null` disables a role. For example:
 
 ```yaml
 type: custom:wanas-adaptive-v3-card
@@ -115,7 +115,7 @@ To save changes, select **Save** in the dashboard editor. Clicking a header pill
 
 When `sections.diagnostics` is enabled, the card shows a full-width **Diagnostyka** disclosure at the bottom of the card. It starts collapsed, follows the PowerWalker UPS Card diagnostic pattern and is independent of the header Settings/Schedule pills. It reads only existing Home Assistant data: WANAS device-registry metadata, entity states, connection attributes, the device-time heartbeat, active device errors, configuration warnings/errors and integration limitations.
 
-Diagnostics distinguishes `OK`, `UNKNOWN`, `UNAVAILABLE`, `MISSING`, `OPTIONAL`, `STALE`, `COMMUNICATION ERROR` and `UNSUPPORTED`. Required entities without a value are reported separately as `UNKNOWN`, `UNAVAILABLE` or `MISSING`; the twelve optional external sensor roles are explicitly marked optional and a missing or valueless optional sensor is reported as `OPTIONAL` without an alarm. Communication status is derived from `connection_status` together with its `last_error` and `reconnect_attempts` attributes; a missing, unknown or unavailable connection entity is not presented as a confirmed communication error. `STALE` is only reported when the existing `device_time` minute heartbeat is reliable and stops advancing while communication is confirmed `OK`. Stable sensor values are not marked stale merely because their `last_updated` timestamp is old, and without a reliable freshness signal diagnostics does not claim `STALE`. The `diagnostics.stale_after_minutes` option (default `15`) controls the heartbeat freshness threshold. The section is read-only and does not call services or write to the unit.
+Diagnostics distinguishes `OK`, `UNKNOWN`, `UNAVAILABLE`, `MISSING`, `OPTIONAL`, `STALE`, `COMMUNICATION ERROR` and `UNSUPPORTED`. Mapping rows report how many roles were resolved from the Home Assistant registry, explicitly overridden in YAML, intentionally disabled with YAML `null`, or left without a mapping. A role absent from the registry is `MISSING` even if an old state still exists under a historical entity ID. Required entities without a value are reported separately as `UNKNOWN`, `UNAVAILABLE` or `MISSING`; the twelve optional external sensor roles are explicitly marked optional and a missing or valueless optional sensor is reported as `OPTIONAL` without an alarm. The device serial number row only shows `serial_number` supplied by Home Assistant; it never substitutes the normalized integration device identifier. Communication status is derived from `connection_status` together with its `last_error` and `reconnect_attempts` attributes; a missing, unknown or unavailable connection entity is not presented as a confirmed communication error. `STALE` is only reported when the existing `device_time` minute heartbeat is reliable and stops advancing while communication is confirmed `OK`. Stable sensor values are not marked stale merely because their `last_updated` timestamp is old, and without a reliable freshness signal diagnostics does not claim `STALE`. The `diagnostics.stale_after_minutes` option (default `15`) controls the heartbeat freshness threshold. The section is read-only and does not call services or write to the unit.
 
 ## Troubleshooting
 

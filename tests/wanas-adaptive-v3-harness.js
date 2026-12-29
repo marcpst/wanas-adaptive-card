@@ -170,7 +170,11 @@
 
   function clone(value) { return value === undefined ? undefined : JSON.parse(JSON.stringify(value)); }
   function freshTimestamp() { return new Date().toISOString(); }
-  function id(key) { const meta = I.ENTITY_META[key]; if (!meta) throw new Error("Nieznana encja: " + key); return meta.fallbackId; }
+  function id(key) {
+    const entityId = window.WANAS_ADAPTIVE_FIXTURE_IDS && window.WANAS_ADAPTIVE_FIXTURE_IDS[key];
+    if (!entityId) throw new Error("Nieznana encja: " + key);
+    return entityId;
+  }
 
   function baseStates() {
     const states = clone(window.WANAS_ADAPTIVE_STATES || {});
@@ -180,16 +184,27 @@
   }
 
   function makeHass(options = {}) {
-    const states = baseStates();
+    const entityIdFor = (key) => (options.entityIdByKey && options.entityIdByKey[key]) || id(key);
+    let states = baseStates();
+    if (options.entityIdByKey) {
+      const renamed = {};
+      for (const key of Object.keys(window.WANAS_ADAPTIVE_FIXTURE_IDS || {})) {
+        const oldId = id(key); const nextId = entityIdFor(key);
+        if (!states[oldId]) continue;
+        states[oldId].entity_id = nextId;
+        renamed[nextId] = states[oldId];
+      }
+      states = renamed;
+    }
     for (const [key, value] of Object.entries(options.byKey || {})) {
-      const entityId = id(key);
+      const entityId = entityIdFor(key);
       if (!states[entityId]) { states[entityId] = { entity_id: entityId, state: String(value), attributes: {} }; }
       states[entityId].state = String(value);
       states[entityId].last_updated = freshTimestamp();
     }
-    for (const [key, patch] of Object.entries(options.removeByKey || {})) { if (patch) delete states[id(key)]; }
+    for (const [key, patch] of Object.entries(options.removeByKey || {})) { if (patch) delete states[entityIdFor(key)]; }
     for (const [key, attrs] of Object.entries(options.attrsByKey || {})) {
-      const entityId = id(key);
+      const entityId = entityIdFor(key);
       if (states[entityId]) states[entityId].attributes = Object.assign({}, states[entityId].attributes, clone(attrs));
     }
     for (const [entityId, value] of Object.entries(options.rawStates || {})) {
@@ -200,14 +215,22 @@
     const deviceId = options.deviceId === undefined ? "dev-mock-wanas" : options.deviceId;
     const entities = {}; const devices = {};
     if (deviceId) {
-      devices[deviceId] = { id: deviceId, identifiers: [["wanas", "testserial0001"]], name: "Wanas 355V XF (mock)" };
+      devices[deviceId] = { id: deviceId, identifiers: [["wanas", options.integrationDeviceId || "integration-device-mock"]], name: "Wanas 355V XF (mock)" };
       if (options.deviceMeta) Object.assign(devices[deviceId], clone(options.deviceMeta));
+      const omitted = new Set(options.omitRegistryKeys || []);
+      const platformByKey = options.platformByKey || {};
+      const translationByKey = options.translationByKey || {};
       for (const key of Object.keys(I.ENTITY_META)) {
-        const entityId = id(key);
-        entities[entityId] = { entity_id: entityId, device_id: deviceId, platform: "wanas", unique_id: `wanas_testserial0001_${key}` };
+        if (omitted.has(key)) continue;
+        const entityId = entityIdFor(key);
+        const entry = { entity_id: entityId, device_id: options.registryDeviceId && options.registryDeviceId[key] ? options.registryDeviceId[key] : deviceId, platform: platformByKey[key] || "wanas", translation_key: translationByKey[key] || key };
+        if (options.registryNames && options.registryNames[key]) entry.name = options.registryNames[key];
+        entities[entityId] = entry;
       }
       if (options.extraDevices) Object.assign(devices, clone(options.extraDevices));
       if (options.extraEntities) Object.assign(entities, clone(options.extraEntities));
+    } else if (options.extraEntities) {
+      Object.assign(entities, clone(options.extraEntities));
     }
     let wanasCallCount = 0;
     const hass = {
@@ -234,11 +257,11 @@
       hass.formatEntityState = (stateObj) => {
         const state = String(stateObj && stateObj.state !== undefined ? stateObj.state : "");
         const entityId = stateObj && stateObj.entity_id ? stateObj.entity_id : Object.keys(states).find((key) => states[key] === stateObj);
-        if (entityId === id("device_time")) {
+        if (entityId === entityIdFor("device_time")) {
           const m = /^(\d{1,2}):(\d{2})/.exec(state);
           if (m) return `${Number(m[1])}:${m[2]}`;
         }
-        if (entityId === id("device_date")) {
+        if (entityId === entityIdFor("device_date")) {
           const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(state);
           if (m) return `${Number(m[3])} ${months[Number(m[2]) - 1]} ${m[1]}`;
         }
@@ -252,7 +275,7 @@
         if (options.failWanasOnCall === wanasCallCount) throw new Error("Symulowany częściowy błąd zapisu harmonogramu mock");
         if (options.timeoutWanasOnCall === wanasCallCount) return new Promise(() => {});
         if (!options.dropSchedule) {
-          const schedule = states[id("weekly_schedule")];
+          const schedule = states[entityIdFor("weekly_schedule")];
           if (schedule) {
             I.updateScheduleStateFromService(schedule, data);
             schedule.last_updated = freshTimestamp();

@@ -55,7 +55,11 @@ const I = api.internals;
 const BASE_STATES = clone(ctx.window.WANAS_ADAPTIVE_STATES || {});
 
 function freshStates() { return clone(BASE_STATES); }
-function fallbackId(key) { return I.ENTITY_META[key].fallbackId; }
+function fixtureId(key) {
+  const id = ctx.window.WANAS_ADAPTIVE_FIXTURE_IDS[key];
+  if (!id) throw new Error(`Brak identyfikatora fixture dla roli: ${key}`);
+  return id;
+}
 function makeHass(opts = {}) {
   const states = freshStates();
   const now = new Date().toISOString();
@@ -74,13 +78,22 @@ function makeHass(opts = {}) {
   const deviceId = opts.deviceId === undefined ? "dev-wanas-1" : opts.deviceId;
   const entities = {}; const devices = {};
   if (deviceId) {
-    devices[deviceId] = { id: deviceId, identifiers: [["wanas", "testserial0001"]], name: "Wanas 355V XF", name_by_user: "Wanas 355V XF" };
+    const integrationDeviceId = opts.integrationDeviceId || "integration-device-0001";
+    devices[deviceId] = { id: deviceId, identifiers: [["wanas", integrationDeviceId]], name: "Wanas 355V XF", name_by_user: "Wanas 355V XF" };
     if (opts.deviceMeta) Object.assign(devices[deviceId], clone(opts.deviceMeta));
+    const omitted = new Set(opts.omitRegistryKeys || []);
+    const platformByKey = opts.platformByKey || {};
+    const translationByKey = opts.translationByKey || {};
     for (const key of Object.keys(I.ENTITY_META)) {
-      const id = opts.registryIds && opts.registryIds[key] ? opts.registryIds[key] : fallbackId(key);
-      entities[id] = { entity_id: id, device_id: deviceId, platform: "wanas", unique_id: `wanas_testserial0001_${key}`, original_name: opts.registryNames ? opts.registryNames[key] : undefined };
+      if (omitted.has(key)) continue;
+      const id = opts.registryIds && opts.registryIds[key] ? opts.registryIds[key] : fixtureId(key);
+      const entry = { entity_id: id, device_id: opts.registryDeviceId ? (opts.registryDeviceId[key] || deviceId) : deviceId, platform: platformByKey[key] || "wanas", translation_key: translationByKey[key] || key };
+      if (opts.registryNames && opts.registryNames[key]) entry.name = opts.registryNames[key];
+      entities[id] = entry;
     }
     if (opts.extraEntities) Object.assign(entities, clone(opts.extraEntities));
+  } else if (opts.extraEntities) {
+    Object.assign(entities, clone(opts.extraEntities));
   }
   if (opts.extraDevices) Object.assign(devices, opts.extraDevices);
   const calls = [];
@@ -99,7 +112,7 @@ function buildModel(hass, cfg = defaultConfig()) {
 }
 
 // --- 1. static/source assertions ------------------------------------------------
-eq(api.version, "3.8.8", "wersja karty");
+eq(api.version, "3.8.9", "wersja karty");
 eq(api.schemaVersion, 4, "schema_version");
 eq(ctx.window.customCards[0].name, "WANAS Adaptive 3.8", "nazwa wpisu customCards zgodna z wersją");
 eq(I.CARD_TYPE, "wanas-adaptive-v3-card", "typ karty (custom element bez prefiksu)");
@@ -723,47 +736,53 @@ check(nTypeWarn.warnings.some((w) => w.includes("custom:wanas-adaptive-v3-card")
 const nLegacyType = I.normalizeConfig({ schema_version: 1, type: "custom:wanas-adaptive-card" });
 check(!nLegacyType.warnings.some((w) => w.includes("Pole type")), "legacy schema 1 nie ostrzega o historycznym typie");
 
-// --- 3. entities / resolver -----------------------------------------------------
+// --- 3. entities / resolver (display registry: platform + device_id + translation_key) ---
 let hass = makeHass();
 let cfg = I.normalizeConfig(defaultConfig());
 let target = I.resolveTarget(hass, cfg.effective);
 eq(target.error, "", "brak błędu resolvera");
 eq(target.deviceRegistryId, "dev-wanas-1", "wykryte urządzenie");
-eq(target.serial, "testserial0001", "serial z identifiers");
-eq(target.serviceDeviceId, "dev-wanas-1", "serviceDeviceId z rejestru encji");
-eq(target.entityMap.manual_fan_speed, fallbackId("manual_fan_speed"), "mapowanie encji po fallbackId");
-eq(Object.keys(target.entityMap).length, 69, "69 encji WANAS");
-eq(target.entityMap.ghe, fallbackId("ghe"), "mapowanie opcjonalnej encji ghe");
+eq(target.integrationDeviceId, "integration-device-0001", "identyfikator integracji z device registry");
+eq(target.serviceDeviceId, "dev-wanas-1", "serviceDeviceId z rejestru urządzeń");
+eq(target.entityMap.manual_fan_speed, fixtureId("manual_fan_speed"), "mapowanie roli po translation_key w hass.entities");
+eq(Object.keys(target.entityMap).length, 69, "69 encji WANAS zmapowanych przez rejestr HA");
+eq(target.entityMap.ghe, fixtureId("ghe"), "mapowanie opcjonalnej encji ghe");
+deepEq(target.mapping, { registry: 69, overrides: 0, disabled: 0, missing: 0, total: 69 }, "podsumowanie mapowania: 69 wpisów rejestru, zero fallbacków");
+check(Object.values(hass.entities).every((entry) => !Object.prototype.hasOwnProperty.call(entry, "unique_id")), "mock hass.entities odzwierciedla display registry bez unique_id");
 const hassCustomRegistry = makeHass({ registryIds: { outdoor_temp: "sensor.moja_zewnetrzna" } });
 target = I.resolveTarget(hassCustomRegistry, cfg.effective);
-eq(target.entityMap.outdoor_temp, "sensor.moja_zewnetrzna", "mapowanie po unique_id w rejestrze");
-eq(target.fallbackUsed.outdoor_temp, undefined, "brak fallbacku gdy rejestr dostarczył encję");
-const targetOverride = I.resolveTarget(hass, I.normalizeConfig({ schema_version: 3, entities: { outdoor_temp: "sensor.override", ghe: null, legacy_extra_temp: "sensor.extra" } }).effective);
-eq(targetOverride.entityMap.outdoor_temp, "sensor.override", "config entities nadpisuje mapowanie");
-eq(targetOverride.entityMap.ghe, null, "config null wyłącza encję");
+eq(target.entityMap.outdoor_temp, "sensor.moja_zewnetrzna", "mapowanie używa rzeczywistego entity_id z rejestru HA");
+eq(target.mapping.registry, 69, "niestandardowy entity_id nadal pochodzi z rejestru");
+const targetOverride = I.resolveTarget(hass, I.normalizeConfig({ schema_version: 3, entities: { outdoor_temp: "sensor.override", ghe: null, ext_humidity_livingroom: "sensor.extra" } }).effective);
+eq(targetOverride.entityMap.outdoor_temp, "sensor.override", "config entities nadpisuje mapowanie rejestru");
+eq(targetOverride.entityMap.ghe, null, "config null wyłącza rolę");
+eq(targetOverride.entityMap.extsen_th_humidity_livingroom, "sensor.extra", "klucz legacy ext_* mapuje się na rolę extsen_*");
+deepEq(targetOverride.mapping, { registry: 66, overrides: 2, disabled: 1, missing: 0, total: 69 }, "jawne nadpisania i null są liczone osobno");
 const multiHass = makeHass({ extraDevices: { "dev-2": { id: "dev-2", identifiers: [["wanas", "999"]], name: "Drugi" } } });
 eq(I.resolveTarget(multiHass, cfg.effective).error !== "", true, "wiele urządzeń bez wyboru = błąd");
 eq(I.resolveTarget(multiHass, I.normalizeConfig({ device: "dev-2" }).effective).deviceRegistryId, "dev-2", "jawne device wybiera urządzenie");
-eq(I.resolveTarget(multiHass, I.normalizeConfig({ device: "999" }).effective).deviceRegistryId, "dev-2", "jawne device po serialu");
+eq(I.resolveTarget(multiHass, I.normalizeConfig({ device: "999" }).effective).deviceRegistryId, "dev-2", "jawne device po identyfikatorze integracji");
 check(I.resolveTarget(hass, I.normalizeConfig({ device: "nie-ma" }).effective).error !== "", "nieznane urządzenie = błąd");
 const noRegHass = makeHass({ deviceId: "" });
 const noRegTarget = I.resolveTarget(noRegHass, cfg.effective);
-eq(noRegTarget.error, "", "brak rejestru urządzeń nie blokuje odczytu");
-eq(noRegTarget.entityMap.outdoor_temp, fallbackId("outdoor_temp"), "fallback do identyfikatorów encji");
+eq(noRegTarget.error, "", "brak rejestru WANAS nie tworzy sztucznego błędu wyboru");
+eq(noRegTarget.entityMap.outdoor_temp, undefined, "brak rejestru nie zgaduje identyfikatora z hass.states");
+deepEq(noRegTarget.mapping, { registry: 0, overrides: 0, disabled: 0, missing: 69, total: 69 }, "brak rejestru oznacza 69 niezmapowanych ról");
 eq(noRegTarget.deviceRegistryId, "", "brak device registry id");
 const domainEntities = makeHass({ deviceId: "" });
-domainEntities.entities = { [fallbackId("outdoor_temp")]: { entity_id: fallbackId("outdoor_temp"), device_id: "dev-x", platform: "wanas" } };
+domainEntities.entities = { [fixtureId("outdoor_temp")]: { entity_id: fixtureId("outdoor_temp"), device_id: "dev-x", platform: "wanas", translation_key: "outdoor_temp" } };
 const domTarget = I.resolveTarget(domainEntities, cfg.effective);
 eq(domTarget.deviceRegistryId, "dev-x", "device_id z rejestru encji gdy brak devices");
-eq(domTarget.serviceDeviceId, "dev-x", "serviceDeviceId z encji");
-const partialRegHass = makeHass({ registryIds: { supply_temp: "sensor.custom_supply_temp" } });
-partialRegHass.entities["sensor.custom_supply_temp"].unique_id = "wanas_testserial0001_inny_klucz";
+eq(domTarget.serviceDeviceId, "dev-x", "serviceDeviceId z rejestru encji");
+eq(domTarget.entityMap.outdoor_temp, fixtureId("outdoor_temp"), "pojedyncze urządzenie WANAS wykryte z wpisu platform=wanas");
+const partialRegHass = makeHass({ omitRegistryKeys: ["supply_temp"] });
 const partialTarget = I.resolveTarget(partialRegHass, cfg.effective);
-eq(partialTarget.entityMap.supply_temp, fallbackId("supply_temp"), "brak dopasowania unique_id → fallback id");
-check(partialTarget.fallbackUsed.supply_temp, "fallbackUsed raportuje użycie fallbacku");
+eq(partialTarget.entityMap.supply_temp, undefined, "brak wpisu rejestru nie uruchamia identyfikatora zastępczego");
+eq(partialTarget.mapping.missing, 1, "brak wpisu rejestru jest liczony jako brakujące mapowanie");
+eq(partialTarget.mapping.registry, 68, "pozostałe 68 ról nadal pochodzi z rejestru");
 eq(I.readEntity(hass, null).exists, false, "readEntity null → missing");
 eq(I.readEntity(hass, "sensor.nie_ma").status, "missing", "readEntity nieznana → missing");
-const unRec = I.readEntity(hass, fallbackId("outdoor_temp"));
+const unRec = I.readEntity(hass, fixtureId("outdoor_temp"));
 eq(unRec.status, "ok", "readEntity poprawny status");
 eq(I.readEntity({ states: { "sensor.x": { state: "unavailable", attributes: {} } } }, "sensor.x").status, "unavailable", "status unavailable");
 eq(I.readEntity({ states: { "sensor.x": { state: "unknown", attributes: {} } } }, "sensor.x").status, "unknown", "status unknown");
@@ -786,7 +805,7 @@ eq(I.minutesToClockDisplay(0, "24"), "00:00", "0 wyświetla 00:00");
 eq(I.minutesToClockDisplay(75, "24"), "01:15", "75 → 01:15");
 eq(I.minutesToClockDisplay(75, "12"), "01:15 AM", "format 12h AM");
 eq(I.minutesToClockDisplay(795, "12"), "01:15 PM", "format 12h PM");
-const schedule = I.parseSchedule(hass, fallbackId("weekly_schedule"));
+const schedule = I.parseSchedule(hass, fixtureId("weekly_schedule"));
 check(schedule.available && schedule.complete && schedule.editable, "harmonogram z fixture kompletny");
 eq(schedule.days.length, 7, "7 dni harmonogramu");
 eq(schedule.days[0].key, 1, "pierwszy dzień Pn=1");
@@ -799,7 +818,7 @@ const parsedKey = I.scheduleDayBaselineKey(day0);
 includes(parsedKey, "1:0:2:18", "klucz bazowy dnia");
 const parsedSummary = I.draftSummary(schedule, {});
 eq(parsedSummary.hasChanges, false, "brak zmian na czystym harmonogramie");
-eq(I.scheduleComparableKey(schedule), I.scheduleComparableKey(I.parseSchedule(hass, fallbackId("weekly_schedule"))), "porównywalny klucz harmonogramu deterministyczny");
+eq(I.scheduleComparableKey(schedule), I.scheduleComparableKey(I.parseSchedule(hass, fixtureId("weekly_schedule"))), "porównywalny klucz harmonogramu deterministyczny");
 const scheduleMissing = I.parseSchedule(hass, "sensor.nie_ma");
 eq(scheduleMissing.available, false, "brak encji harmonogramu");
 eq(scheduleMissing.reason, "missing", "powód missing");
@@ -888,9 +907,9 @@ deepEq(callsTime.map((c) => c.zone), [2], "wywołanie strefy 2 pokrywa start str
 deepEq(callsTime[0].data, { day: 0, zone: 2, start: 315, end: 630 }, "payload strefy 2 zawiera oba przesunięte brzegi");
 check(!("speed" in callsTime[0].data) && !("temp" in callsTime[0].data), "payload nie zawiera zbędnych pól speed/temp");
 // symulacja integracji
-const simulatedState = { attributes: clone(hass.states[fallbackId("weekly_schedule")].attributes) };
+const simulatedState = { attributes: clone(hass.states[fixtureId("weekly_schedule")].attributes) };
 for (const c of callsTime) I.updateScheduleStateFromService(simulatedState, c.data);
-const afterSim = I.parseSchedule({ states: { [fallbackId("weekly_schedule")]: { state: "ok", attributes: simulatedState.attributes } } }, fallbackId("weekly_schedule"));
+const afterSim = I.parseSchedule({ states: { [fixtureId("weekly_schedule")]: { state: "ok", attributes: simulatedState.attributes } } }, fixtureId("weekly_schedule"));
 const afterDay0 = afterSim.days.find((d) => d.key === 0);
 deepEq(afterDay0.zones.map((z) => z.start), [0, 315, 630, 900, 1200], "symulacja usług daje oczekiwane granice");
 eq(I.scheduleComparableKey(afterSim), I.expectedScheduleKey(schedule, { 0: dTime }), "expectedScheduleKey zgadza się z symulacją");
@@ -911,9 +930,9 @@ const callsAdjSpeed = I.computeServiceCalls(0, day0, dAdjSpeed);
 eq(callsAdjSpeed.length, 2, "sąsiednie granice + zmiany wartości → 2 calls (zone2 czas+speed, zone3 temp)");
 deepEq(callsAdjSpeed[0].data, { day: 0, zone: 2, start: 315, end: 630, speed: 1 }, "zone2 czas+speed");
 deepEq(callsAdjSpeed[1].data, { day: 0, zone: 3, temp: 20 }, "zone3 tylko temp (bez ponownego start/end)");
-const simStateAdj = { attributes: clone(hass.states[fallbackId("weekly_schedule")].attributes) };
+const simStateAdj = { attributes: clone(hass.states[fixtureId("weekly_schedule")].attributes) };
 for (const c of callsAdjSpeed) I.updateScheduleStateFromService(simStateAdj, c.data);
-const afterAdj = I.parseSchedule({ states: { [fallbackId("weekly_schedule")]: { state: "ok", attributes: simStateAdj.attributes } } }, fallbackId("weekly_schedule"));
+const afterAdj = I.parseSchedule({ states: { [fixtureId("weekly_schedule")]: { state: "ok", attributes: simStateAdj.attributes } } }, fixtureId("weekly_schedule"));
 eq(I.scheduleComparableKey(afterAdj), I.expectedScheduleKey(schedule, { 0: dAdjSpeed }), "sekwencja sąsiednich calls z values daje dokładnie oczekiwany harmonogram");
 // speed/temp only
 const dSpeed = clone(sampleDraft); dSpeed.zones[3].speed = 3;
@@ -989,7 +1008,7 @@ eq(model.functionTiles.length, 6, "6 kafelków funkcji dla flag live");
 deepEq(model.functionTiles.map((t) => t.key), ["filter_wear_status", "summer_bypass", "frost_protection", "primary_heater", "vacation", "cooler"], "kolejność kafelków funkcji");
 eq(model.functionTiles[0].valueText, "53 d.", "filtr 53 d.");
 eq(model.functionTiles[1].state, "off", "bypass off");
-eq(model.functionTiles[0].entityId, fallbackId("filter_wear_status"), "entityId kafelka funkcji");
+eq(model.functionTiles[0].entityId, fixtureId("filter_wear_status"), "entityId kafelka funkcji");
 eq(model.settings.length, 10, "10 kafelków ustawień dla flag live");
 deepEq(model.settings.map((s) => s.key), ["summer_bypass_mode", "party_mode", "fireplace_mode", "vacation_mode", "cooler_mode", "speed1_airflow", "speed2_airflow", "speed3_airflow", "manual_fan_speed", "manual_comfort_temp"], "kolejność ustawień");
 const byKey = Object.fromEntries(model.settings.map((s) => [s.key, s]));
@@ -1031,8 +1050,13 @@ check(model.diagnostics.unsupported.length >= 3, "diagnostyka: lista ograniczeń
 const diagProto = I.WanasAdaptiveV3Card.prototype;
 check(Array.isArray(model.diagnostics.groups) && model.diagnostics.groups.length === 3, "diagnostyka: model danych zachowuje trzy źródłowe grupy");
 deepEq(model.diagnostics.groups.map((g) => g.title), ["Informacje o urządzeniu", "Komunikacja i odczyty", "Konfiguracja i komunikaty"], "diagnostyka: tytuły źródłowych grup bez zmian");
-deepEq(model.diagnostics.groups.map((g) => g.tiles.length), [6, 11, 7], "diagnostyka: model danych zawiera 24 parametry w trzech źródłowych grupach");
+deepEq(model.diagnostics.groups.map((g) => g.tiles.length), [6, 11, 10], "diagnostyka: model danych zawiera 27 parametrów w trzech źródłowych grupach");
 eq(model.diagnostics.summary.total, Object.keys(I.ENTITY_META).length, "diagnostyka: łączna liczba encji w podsumowaniu");
+deepEq(model.diagnostics.mapping, { registry: 69, overrides: 0, disabled: 0, missing: 0, total: 69 }, "diagnostyka 3.8.9: wszystkie 69 ról pochodzi z rejestru HA");
+eq(model.diagnostics.summary.mappingRegistry, 69, "diagnostyka 3.8.9: summary raportuje 69 encji z rejestru");
+eq(model.diagnostics.summary.mappingOverrides, 0, "diagnostyka 3.8.9: summary raportuje zero nadpisań YAML");
+eq(model.diagnostics.summary.mappingMissing, 0, "diagnostyka 3.8.9: summary raportuje zero brakujących mapowań");
+check(!model.diagnostics.notices.some((n) => n.key === "fallback" || /Mapowanie zastępcze/i.test(`${n.label} ${n.helper}`)), "diagnostyka 3.8.9: brak komunikatu o mapowaniu zastępczym");
 eq(model.diagnostics.summary.requiredTotal, 57, "diagnostyka 3.8.8: 57 encji wymaganych");
 eq(model.diagnostics.summary.optionalTotal, 12, "diagnostyka 3.8.8: 12 encji opcjonalnych");
 eq(model.diagnostics.summary.readable, 57, "diagnostyka 3.8.8: 57 prawidłowych wartości wymaganych");
@@ -1043,7 +1067,7 @@ check(model.diagnostics.notices.filter((n) => n.key.startsWith("optional-") && n
 check(model.diagnostics.notices.filter((n) => n.key.startsWith("unknown-") && n.severity === "warn").length === 0, "diagnostyka 3.8.8: opcjonalne unknown nie generują alertów wymaganych encji");
 check(model.diagnostics.notices.filter((n) => n.severity === "info" && n.label === "Ograniczenie integracji").length === model.diagnostics.unsupported.length, "diagnostyka: ograniczenia integracji są komunikatami info");
 const diagHealthySet = {};
-for (const item of model.diagnostics.optional) diagHealthySet[fallbackId(item.key)] = item.key.includes("co2") ? "500" : "20";
+for (const item of model.diagnostics.optional) diagHealthySet[fixtureId(item.key)] = item.key.includes("co2") ? "500" : "20";
 const diagHealthyModel = buildModel(makeHass({ set: diagHealthySet }));
 check(diagHealthyModel.diagnostics.summary.unknown === 0 && diagHealthyModel.diagnostics.summary.optional === 0 && diagHealthyModel.diagnostics.summary.readable === 69 && diagHealthyModel.diagnostics.summary.optionalReadable === 12 && diagHealthyModel.diagnostics.notices.some((n) => n.key === "no-issues" && n.severity === "ok" && n.label === "Brak błędów i ostrzeżeń"), "diagnostyka: przy pełnych odczytach pojawia się komunikat o braku błędów, a opcjonalne wartości są czytelne");
 eq(I.fallbackIconKind("mdi:stethoscope"), "stethoscope", "diagnostyka: fallback ikony mdi:stethoscope");
@@ -1061,9 +1085,12 @@ eq((diagClosedHtml.match(/class="wa3-diag-group"/g) || []).length, 4, "diagnosty
 eq(JSON.stringify((diagClosedHtml.match(/<h4 class="wa3-diag-group-title">([^<]+)<\/h4>/g) || []).map((s) => s.replace(/<[^>]+>/g, ""))), JSON.stringify(["Informacje o urządzeniu", "Komunikacja i odczyty", "Walidacja i diagnostyka encji", "Ostrzeżenia i ograniczenia"]), "diagnostyka: hierarchia grup zgodna ze specyfikacją");
 eq((diagClosedHtml.match(/data-wa3-diag-tile=/g) || []).length, 0, "diagnostyka: brak starych kafelków diagnostycznych");
 eq((diagClosedHtml.match(/wa3-diag-alert/g) || []).length, 0, "diagnostyka: brak starych kart alertów");
-eq((diagClosedHtml.match(/class="wa3-diag-row"/g) || []).length, 40, "diagnostyka 3.8.8: wszystkie parametry, opcjonalne encje i komunikaty są wierszami label/value");
-eq((diagClosedHtml.match(/class="wa3-diag-key" data-wa3-diag-key/g) || []).length, 40, "diagnostyka 3.8.8: każdy wiersz ma lewą kolumnę etykiety");
-eq((diagClosedHtml.match(/class="wa3-diag-value" data-wa3-diag-value/g) || []).length, 40, "diagnostyka 3.8.8: każdy wiersz ma prawą kolumnę wartości");
+eq((diagClosedHtml.match(/class="wa3-diag-row"/g) || []).length, 43, "diagnostyka 3.8.9: wszystkie parametry mapowania, opcjonalne encje i komunikaty są wierszami label/value");
+eq((diagClosedHtml.match(/class="wa3-diag-key" data-wa3-diag-key/g) || []).length, 43, "diagnostyka 3.8.9: każdy wiersz ma lewą kolumnę etykiety");
+eq((diagClosedHtml.match(/class="wa3-diag-value" data-wa3-diag-value/g) || []).length, 43, "diagnostyka 3.8.9: każdy wiersz ma prawą kolumnę wartości");
+check(diagClosedHtml.includes('data-wa3-diag-row="mapping-registry" data-tone="ok"') && diagClosedHtml.includes('<span class="wa3-diag-key" data-wa3-diag-key>Mapowanie z rejestru HA</span><span class="wa3-diag-value" data-wa3-diag-value>69</span>'), "diagnostyka 3.8.9: wiersz mapowania z rejestru pokazuje 69");
+check(diagClosedHtml.includes('<span class="wa3-diag-key" data-wa3-diag-key>Jawne nadpisania YAML</span><span class="wa3-diag-value" data-wa3-diag-value>0</span>') && diagClosedHtml.includes('<span class="wa3-diag-key" data-wa3-diag-key>Brakujące mapowania</span><span class="wa3-diag-value" data-wa3-diag-value>0</span>'), "diagnostyka 3.8.9: wiersze nadpisań i brakujących mapowań pokazują rzeczywiste liczniki");
+check(!/Mapowanie zastępcze/i.test(diagClosedHtml), "diagnostyka 3.8.9: usunięty komunikat i wiersz mapowania zastępczego");
 eq((diagClosedHtml.match(/class="wa3-icon-circle/g) || []).length, 1, "diagnostyka: jedyna okrągła ikona jest w nagłówku, nie przy parametrach");
 check(diagClosedHtml.includes('<div class="wa3-diag-row" data-wa3-diag-row="device-name" data-tone="neutral"><span class="wa3-diag-key" data-wa3-diag-key>Nazwa urządzenia</span><span class="wa3-diag-value" data-wa3-diag-value>Wanas 355V XF</span></div>'), "diagnostyka: wiersz nazwy urządzenia używa układu label/value z rejestru HA");
 check(diagClosedHtml.includes('data-wa3-diag-row="model" data-tone="muted" data-empty="true"') && diagClosedHtml.includes('<span class="wa3-diag-key" data-wa3-diag-key>Model</span><span class="wa3-diag-value" data-wa3-diag-value>—</span>'), "diagnostyka: brak metadanych modelu pokazuje kreskę i stan muted");
@@ -1079,16 +1106,18 @@ const diagOpenHtml = diagProto._renderDiagnostics.call({ _ui: { diagnosticsOpen:
 check(diagOpenHtml.includes('<details class="wa3-diagnostics" data-wa3-diagnostics-details open>'), "diagnostyka: stan otwarty zachowuje atrybut open");
 const diagMetaModel = buildModel(makeHass({ deviceMeta: { manufacturer: "Wanas", model: "Display V2", sw_version: "0.2.1", hw_version: "revB", serial_number: "SN-123" } }));
 deepEq(diagMetaModel.diagnostics.deviceInfo, { name: "Wanas 355V XF", manufacturer: "Wanas", model: "Display V2", firmware: "0.2.1", serial: "SN-123", deviceId: "dev-wanas-1" }, "diagnostyka: metadane urządzenia pochodzą z rejestru urządzeń HA");
+eq(model.diagnostics.deviceInfo.serial, "", "3.8.9: bez serial_number w rejestrze pole numeru seryjnego pozostaje puste");
+check(!JSON.stringify(model.diagnostics.deviceInfo).includes("integration-device-0001"), "3.8.9: znormalizowany identyfikator integracji nie jest prezentowany jako numer seryjny");
 const diagMetaHtml = diagProto._renderDiagnostics.call({ _ui: {} }, diagMetaModel);
 check(diagMetaHtml.includes('<span class="wa3-diag-value" data-wa3-diag-value>Display V2</span>') && diagMetaHtml.includes('<span class="wa3-diag-value" data-wa3-diag-value>SN-123</span>'), "diagnostyka: wiersze metadanych prezentują rzeczywiste dane");
-const diagMissingModel = buildModel(makeHass({ remove: [fallbackId("connection_status"), fallbackId("filter_wear_status")] }));
+const diagMissingModel = buildModel(makeHass({ remove: [fixtureId("connection_status"), fixtureId("filter_wear_status")] }));
 check(diagMissingModel.diagnostics.summary.missing >= 2 && diagMissingModel.diagnostics.communication.status === "MISSING" && diagMissingModel.diagnostics.summary.communicationError === 0, "diagnostyka 3.8.8: brak encji connection_status to MISSING, nie potwierdzony COMMUNICATION ERROR");
 check(diagMissingModel.diagnostics.notices.some((n) => n.key === "missing-connection_status" && n.severity === "warn" && n.status === "MISSING") && !diagMissingModel.diagnostics.notices.some((n) => n.key === "connection" && n.severity === "danger"), "diagnostyka 3.8.8: brak wymaganej encji połączenia jest osobnym komunikatem MISSING");
 const diagMissingHtml = diagProto._renderDiagnostics.call({ _ui: {} }, diagMissingModel);
 check(!diagMissingHtml.includes('data-wa3-diag-row="connection-warning"'), "diagnostyka 3.8.8: brakujący status połączenia nie jest fałszywym COMMUNICATION ERROR");
 check(diagMissingHtml.includes('data-wa3-diag-row="missing-connection_status" data-tone="warn"') && diagMissingHtml.includes('Brakująca encja:') && diagMissingHtml.includes('data-wa3-diag-row="missing-filter_wear_status" data-tone="warn"'), "diagnostyka 3.8.8: szczegóły brakujących wymaganych encji są wierszami label/value");
 check(!diagMissingHtml.includes('data-wa3-diag-row="no-issues"'), "diagnostyka: wiersz braku błędów znika, gdy występują problemy");
-const diagErrorHass = makeHass({ set: { [fallbackId("extract_air_pressure_sensor_error")]: "on" } });
+const diagErrorHass = makeHass({ set: { [fixtureId("extract_air_pressure_sensor_error")]: "on" } });
 const diagErrorModel = buildModel(diagErrorHass);
 check(diagErrorModel.errors.length === 1 && diagErrorModel.diagnostics.notices.some((n) => n.key === "device-error-extract_air_pressure_sensor_error" && n.severity === "danger"), "diagnostyka: model nadal wykrywa aktywny błąd urządzenia");
 const diagErrorHtml = diagProto._renderDiagnostics.call({ _ui: {} }, diagErrorModel);
@@ -1103,7 +1132,7 @@ check(diagSig.includes('"diagnosticsOpen":true'), "diagnostyka: sygnatura render
 // --- 3.8.8: regresje klasyfikacji diagnostyki, świeżości i opcjonalnych encji ---
 const diag388Cfg = { type: "custom:wanas-adaptive-v3-card", schema_version: 4, diagnostics: { stale_after_minutes: 15 } };
 const agoIso = (minutes) => new Date(Date.now() - minutes * 60000).toISOString();
-const markOld = (hass, key, minutes) => { const s = hass.states[fallbackId(key)]; if (s) { s.last_updated = agoIso(minutes); s.last_changed = s.last_updated; } };
+const markOld = (hass, key, minutes) => { const s = hass.states[fixtureId(key)]; if (s) { s.last_updated = agoIso(minutes); s.last_changed = s.last_updated; } };
 const entityStatus = (m, key) => (m.diagnostics.entities.find((item) => item.key === key) || {}).status;
 const optionalKeys388 = Object.keys(I.ENTITY_META).filter((key) => I.ENTITY_META[key].optional === true);
 eq(optionalKeys388.length, 12, "3.8.8: dokładnie 12 ról encji jest jawnie oznaczonych jako opcjonalne");
@@ -1124,7 +1153,7 @@ check(stableModel388.diagnostics.notices.some((n) => n.key === "no-issues" && n.
 check(stableHass388.calls.length === 0, "3.8.8/1: klasyfikacja nie wywołuje usług HA");
 
 // 2. zmienna wartość aktualizowana prawidłowo → OK
-const changedHass388 = makeHass({ set: { [fallbackId("outdoor_temp")]: "7.2" } });
+const changedHass388 = makeHass({ set: { [fixtureId("outdoor_temp")]: "7.2" } });
 const changedModel388 = buildModel(changedHass388, diag388Cfg);
 eq(entityStatus(changedModel388, "outdoor_temp"), "OK", "3.8.8/2: aktualizowana wartość jest OK");
 eq(changedModel388.diagnostics.summary.stale, 0, "3.8.8/2: aktualizowana wartość nie jest stale");
@@ -1141,7 +1170,7 @@ check(!optionalModel388.diagnostics.notices.some((n) => n.key.startsWith("unknow
 check(optionalModel388.diagnostics.notices.some((n) => n.key === "no-issues" && n.severity === "ok"), "3.8.8/3: same opcjonalne unknown nie blokują no-issues");
 
 // 4. wymagana encja unknown → UNKNOWN z ostrzeżeniem
-const requiredUnknownHass388 = makeHass({ set: { [fallbackId("outdoor_temp")]: "unknown" } });
+const requiredUnknownHass388 = makeHass({ set: { [fixtureId("outdoor_temp")]: "unknown" } });
 const requiredUnknownModel388 = buildModel(requiredUnknownHass388, diag388Cfg);
 eq(entityStatus(requiredUnknownModel388, "outdoor_temp"), "UNKNOWN", "3.8.8/4: wymagana encja unknown ma status UNKNOWN");
 eq(requiredUnknownModel388.diagnostics.summary.unknown, 1, "3.8.8/4: wymagana unknown jest liczona w summary.unknown");
@@ -1151,7 +1180,7 @@ check(!requiredUnknownModel388.diagnostics.notices.some((n) => n.key === "no-iss
 check(!requiredUnknownModel388.diagnostics.optional.some((item) => item.key === "outdoor_temp"), "3.8.8/4: wymagana unknown nie trafia do OPTIONAL");
 
 // 5. wymagana encja unavailable → UNAVAILABLE (odrębnie od UNKNOWN)
-const requiredUnavailableHass388 = makeHass({ set: { [fallbackId("outdoor_temp")]: "unavailable" } });
+const requiredUnavailableHass388 = makeHass({ set: { [fixtureId("outdoor_temp")]: "unavailable" } });
 const requiredUnavailableModel388 = buildModel(requiredUnavailableHass388, diag388Cfg);
 eq(entityStatus(requiredUnavailableModel388, "outdoor_temp"), "UNAVAILABLE", "3.8.8/5: wymagana encja unavailable ma status UNAVAILABLE");
 eq(requiredUnavailableModel388.diagnostics.summary.unavailable, 1, "3.8.8/5: unavailable jest liczone osobno");
@@ -1160,7 +1189,7 @@ check(requiredUnavailableModel388.diagnostics.unavailable.some((item) => item.ke
 check(requiredUnavailableModel388.diagnostics.communication.status === "OK", "3.8.8/5: pojedyncza encja unavailable nie zmienia statusu komunikacji na COMMUNICATION ERROR");
 
 // 6. brak wymaganej encji → MISSING
-const requiredMissingHass388 = makeHass({ remove: [fallbackId("outdoor_temp")] });
+const requiredMissingHass388 = makeHass({ remove: [fixtureId("outdoor_temp")] });
 const requiredMissingModel388 = buildModel(requiredMissingHass388, diag388Cfg);
 eq(entityStatus(requiredMissingModel388, "outdoor_temp"), "MISSING", "3.8.8/6: brak wymaganej encji ma status MISSING");
 eq(requiredMissingModel388.diagnostics.summary.missing, 1, "3.8.8/6: MISSING jest liczone osobno");
@@ -1168,8 +1197,8 @@ check(requiredMissingModel388.diagnostics.missing.some((item) => item.key === "o
 check(!requiredMissingModel388.diagnostics.notices.some((n) => n.key === "no-issues"), "3.8.8/6: MISSING wymaganej encji blokuje no-issues");
 
 // 7. brak opcjonalnej encji / opcjonalna unavailable → OPTIONAL bez alarmu
-const optionalMissingHass388 = makeHass({ remove: [fallbackId("extsen_th_temp_livingroom")] });
-optionalMissingHass388.states[fallbackId("extsen_th_humidity_livingroom")].state = "unavailable";
+const optionalMissingHass388 = makeHass({ remove: [fixtureId("extsen_th_temp_livingroom")] });
+optionalMissingHass388.states[fixtureId("extsen_th_humidity_livingroom")].state = "unavailable";
 const optionalMissingModel388 = buildModel(optionalMissingHass388, diag388Cfg);
 const optionalMissingItem388 = optionalMissingModel388.diagnostics.optional.find((item) => item.key === "extsen_th_temp_livingroom");
 check(!!optionalMissingItem388 && optionalMissingItem388.status === "OPTIONAL" && optionalMissingItem388.stateStatus === "missing", "3.8.8/7: brak opcjonalnej encji ma status OPTIONAL ze stateStatus=missing");
@@ -1182,7 +1211,7 @@ check(optionalMissingModel388.diagnostics.notices.some((n) => n.key === "optiona
 check(optionalMissingModel388.diagnostics.notices.some((n) => n.key === "no-issues" && n.severity === "ok"), "3.8.8/7: wyłącznie braki opcjonalne nie blokują no-issues");
 
 // 8. potwierdzona utrata komunikacji → COMMUNICATION ERROR; brak/unknown/niedostępny status to nie COMMUNICATION ERROR
-const commOffHass388 = makeHass({ set: { [fallbackId("connection_status")]: "off" } });
+const commOffHass388 = makeHass({ set: { [fixtureId("connection_status")]: "off" } });
 const commOffModel388 = buildModel(commOffHass388, diag388Cfg);
 eq(commOffModel388.diagnostics.communication.status, "COMMUNICATION ERROR", "3.8.8/8: connection_status=off potwierdza COMMUNICATION ERROR");
 eq(commOffModel388.diagnostics.summary.communicationError, 1, "3.8.8/8: summary.communicationError=1");
@@ -1190,11 +1219,11 @@ eq(commOffModel388.diagnostics.classifications["COMMUNICATION ERROR"], 1, "3.8.8
 check(commOffModel388.diagnostics.notices.some((n) => n.key === "connection" && n.severity === "danger" && n.status === "COMMUNICATION ERROR"), "3.8.8/8: potwierdzona utrata komunikacji ma alert danger");
 const commOffHtml388 = diagProto._renderDiagnostics.call({ _ui: {} }, commOffModel388);
 check(commOffHtml388.includes('data-wa3-diag-row="connection-warning" data-tone="danger"') && commOffHtml388.includes("COMMUNICATION ERROR"), "3.8.8/8: wiersz connection-warning ma klasyfikację COMMUNICATION ERROR");
-const commAttrHass388 = makeHass({ attrs: { [fallbackId("connection_status")]: { last_error: "Modbus timeout", reconnect_attempts: 2 } } });
+const commAttrHass388 = makeHass({ attrs: { [fixtureId("connection_status")]: { last_error: "Modbus timeout", reconnect_attempts: 2 } } });
 const commAttrModel388 = buildModel(commAttrHass388, diag388Cfg);
 check(commAttrModel388.diagnostics.communication.status === "COMMUNICATION ERROR" && commAttrModel388.diagnostics.communication.lastError === "Modbus timeout" && commAttrModel388.diagnostics.communication.reconnectAttempts === 2 && commAttrModel388.diagnostics.communication.warningLabel === "Błąd komunikacji z urządzeniem", "3.8.8/8: jawne last_error/reconnect_attempts przy connection_status=on są COMMUNICATION ERROR z zachowanymi szczegółami");
 for (const [stateValue, expected] of [["unavailable", "UNAVAILABLE"], ["unknown", "UNKNOWN"]]) {
-  const h = makeHass({ set: { [fallbackId("connection_status")]: stateValue } });
+  const h = makeHass({ set: { [fixtureId("connection_status")]: stateValue } });
   markOld(h, "device_time", 240);
   const m = buildModel(h, diag388Cfg);
   eq(m.diagnostics.communication.status, expected, `3.8.8/8: connection_status=${stateValue} → ${expected}, nie COMMUNICATION ERROR`);
@@ -1202,7 +1231,7 @@ for (const [stateValue, expected] of [["unavailable", "UNAVAILABLE"], ["unknown"
   check(!m.diagnostics.notices.some((n) => n.key === "connection" && n.severity === "danger"), `3.8.8/8: connection_status=${stateValue} nie emituje danger COMMUNICATION ERROR`);
   eq(m.diagnostics.summary.stale, 0, `3.8.8/8: brak potwierdzonej komunikacji przy stanie ${stateValue} nie tworzy STALE`);
 }
-const connMissingModel388 = buildModel(makeHass({ remove: [fallbackId("connection_status")] }), diag388Cfg);
+const connMissingModel388 = buildModel(makeHass({ remove: [fixtureId("connection_status")] }), diag388Cfg);
 eq(connMissingModel388.diagnostics.communication.status, "MISSING", "3.8.8/8: brak connection_status jest klasyfikowany jako MISSING");
 eq(connMissingModel388.diagnostics.summary.communicationError, 0, "3.8.8/8: brak connection_status nie jest COMMUNICATION ERROR");
 
@@ -1217,17 +1246,17 @@ const heartbeatHtml388 = diagProto._renderDiagnostics.call({ _ui: {} }, heartbea
 check(heartbeatHtml388.includes('<span class="wa3-diag-key" data-wa3-diag-key>Heartbeat</span><span class="wa3-diag-value" data-wa3-diag-value>OK · 0 min</span>') && !heartbeatHtml388.includes('data-wa3-diag-row="stale-device_time"'), "3.8.8/9: wiersz heartbeat jest OK, bez wiersza stale");
 
 // 10. brak wiarygodnych danych o świeżości → brak automatycznego STALE
-const hbMissingHass388 = makeHass({ remove: [fallbackId("device_time")] });
+const hbMissingHass388 = makeHass({ remove: [fixtureId("device_time")] });
 markOld(hbMissingHass388, "outdoor_temp", 300);
 const hbMissingModel388 = buildModel(hbMissingHass388, diag388Cfg);
 check(hbMissingModel388.diagnostics.heartbeat.status === "MISSING" && hbMissingModel388.diagnostics.heartbeat.reliable === false && hbMissingModel388.diagnostics.summary.stale === 0, "3.8.8/10: brak heartbeat oznacza brak oceny świeżości, nie STALE");
 check(entityStatus(hbMissingModel388, "device_time") === "MISSING" && entityStatus(hbMissingModel388, "outdoor_temp") === "OK", "3.8.8/10: brak device_time jest MISSING, a stabilna inna encja pozostaje OK");
 const hbInvalidHass388 = makeHass();
-delete hbInvalidHass388.states[fallbackId("device_time")].last_updated;
-delete hbInvalidHass388.states[fallbackId("device_time")].last_changed;
+delete hbInvalidHass388.states[fixtureId("device_time")].last_updated;
+delete hbInvalidHass388.states[fixtureId("device_time")].last_changed;
 const hbInvalidModel388 = buildModel(hbInvalidHass388, diag388Cfg);
 check(hbInvalidModel388.diagnostics.heartbeat.status === "UNKNOWN" && hbInvalidModel388.diagnostics.heartbeat.reliable === false && hbInvalidModel388.diagnostics.summary.stale === 0, "3.8.8/10: nieprawidłowy znacznik heartbeat daje UNKNOWN zamiast STALE");
-const hbNoReliableHass388 = makeHass({ set: { [fallbackId("connection_status")]: "off" } });
+const hbNoReliableHass388 = makeHass({ set: { [fixtureId("connection_status")]: "off" } });
 markOld(hbNoReliableHass388, "device_time", 300);
 const hbNoReliableModel388 = buildModel(hbNoReliableHass388, diag388Cfg);
 check(hbNoReliableModel388.diagnostics.heartbeat.status === "UNKNOWN" && hbNoReliableModel388.diagnostics.heartbeat.reliable === false && hbNoReliableModel388.diagnostics.summary.stale === 0 && hbNoReliableModel388.diagnostics.communication.status === "COMMUNICATION ERROR", "3.8.8/10: przy COMMUNICATION ERROR wiek heartbeatu nie jest raportowany jako STALE");
@@ -1236,12 +1265,12 @@ check(hbNoReliableModel388.diagnostics.heartbeat.status === "UNKNOWN" && hbNoRel
 const updateHass388 = makeHass();
 markOld(updateHass388, "outdoor_temp", 180);
 const beforeStatuses388 = buildModel(updateHass388, diag388Cfg).diagnostics.entities.map((item) => `${item.key}:${item.status}`);
-updateHass388.states[fallbackId("outdoor_temp")].last_reported = new Date().toISOString();
+updateHass388.states[fixtureId("outdoor_temp")].last_reported = new Date().toISOString();
 const afterReportModel388 = buildModel(updateHass388, diag388Cfg);
 eq(JSON.stringify(afterReportModel388.diagnostics.entities.map((item) => `${item.key}:${item.status}`)), JSON.stringify(beforeStatuses388), "3.8.8/11: zmiana samego last_reported nie zmienia statusów diagnostycznych");
 const optionalBecameValidHass388 = makeHass();
-optionalBecameValidHass388.states[fallbackId("extsen_th_temp_livingroom")].state = "21.5";
-optionalBecameValidHass388.states[fallbackId("extsen_th_temp_livingroom")].last_updated = new Date().toISOString();
+optionalBecameValidHass388.states[fixtureId("extsen_th_temp_livingroom")].state = "21.5";
+optionalBecameValidHass388.states[fixtureId("extsen_th_temp_livingroom")].last_updated = new Date().toISOString();
 const optionalBecameValidModel388 = buildModel(optionalBecameValidHass388, diag388Cfg);
 eq(optionalBecameValidModel388.diagnostics.summary.optional, 11, "3.8.8/11: pojawienie się wartości opcjonalnej zmniejsza licznik OPTIONAL");
 eq(optionalBecameValidModel388.diagnostics.summary.optionalReadable, 1, "3.8.8/11: opcjonalna encja z wartością jest czytelna");
@@ -1256,8 +1285,8 @@ check(entityStatus(heartbeatStaleModel388, "outdoor_temp") === "OK" && !heartbea
 check(heartbeatStaleModel388.diagnostics.notices.some((n) => n.key === "stale-device_time" && n.severity === "warn" && n.status === "STALE") && !heartbeatStaleModel388.diagnostics.notices.some((n) => n.key === "no-issues"), "3.8.8/11: potwierdzony STALE heartbeatu generuje alert STALE i blokuje no-issues");
 const heartbeatStaleHtml388 = diagProto._renderDiagnostics.call({ _ui: {} }, heartbeatStaleModel388);
 check(heartbeatStaleHtml388.includes('data-wa3-diag-row="stale-device_time" data-tone="warn"') && heartbeatStaleHtml388.includes('Nieaktualny odczyt: Czas urządzenia') && !heartbeatStaleHtml388.includes('data-wa3-diag-row="stale-outdoor_temp"'), "3.8.8/11: DOM pokazuje wyłącznie potwierdzony wiersz stale heartbeatu");
-heartbeatStaleHass388.states[fallbackId("device_time")].last_updated = new Date().toISOString();
-heartbeatStaleHass388.states[fallbackId("device_time")].last_changed = heartbeatStaleHass388.states[fallbackId("device_time")].last_updated;
+heartbeatStaleHass388.states[fixtureId("device_time")].last_updated = new Date().toISOString();
+heartbeatStaleHass388.states[fixtureId("device_time")].last_changed = heartbeatStaleHass388.states[fixtureId("device_time")].last_updated;
 const heartbeatRecoveredModel388 = buildModel(heartbeatStaleHass388, diag388Cfg);
 check(heartbeatRecoveredModel388.diagnostics.heartbeat.status === "OK" && heartbeatRecoveredModel388.diagnostics.summary.stale === 0 && heartbeatRecoveredModel388.diagnostics.notices.some((n) => n.key === "no-issues"), "3.8.8/11: odświeżenie heartbeatu wraca do OK bez trwałego STALE");
 // własny próg stale_after_minutes nadal jest respektowany dla heartbeatu
@@ -1277,19 +1306,19 @@ check(reqMissingHtml388.includes('data-wa3-diag-row="missing-outdoor_temp" data-
 check(requiredUnknownModel388.diagnostics.notices.some((n) => n.status === "UNSUPPORTED" && n.severity === "info") && requiredUnknownModel388.diagnostics.classifications.UNSUPPORTED === 3, "3.8.8/12: ograniczenia integracji zachowują klasyfikację UNSUPPORTED");
 // flags + extra sensors + XF on
 const flagAttrs = {
-  [fallbackId("xf_func_enabled")]: { required: true },
+  [fixtureId("xf_func_enabled")]: { required: true },
 };
 const hassFlags = makeHass({
   set: {
-    [fallbackId("xf_func_enabled")]: "on",
-    [fallbackId("ghe_func_enabled")]: "on", [fallbackId("humidifier_func_enabled")]: "on", [fallbackId("heater_func_enabled")]: "on", [fallbackId("zone_damper_func_enabled")]: "on",
-    [fallbackId("extra_supply_temp_enabled")]: "on", [fallbackId("extra_outdoor_temp_enabled")]: "on",
-    [fallbackId("ghe")]: "on", [fallbackId("heater")]: "off", [fallbackId("humidifier")]: "on", [fallbackId("zone_damper")]: "off",
-    [fallbackId("frost_protection")]: "on", [fallbackId("vacation")]: "on",
-    [fallbackId("supply_airflow")]: "120", [fallbackId("extract_airflow")]: "118",
-    [fallbackId("extsen_th_temp_livingroom")]: "21.5", [fallbackId("extsen_th_humidity_livingroom")]: "45",
-    [fallbackId("extsen_th_temp_bathroom1")]: "unknown",
-    [fallbackId("extract_air_pressure_sensor_error")]: "on",
+    [fixtureId("xf_func_enabled")]: "on",
+    [fixtureId("ghe_func_enabled")]: "on", [fixtureId("humidifier_func_enabled")]: "on", [fixtureId("heater_func_enabled")]: "on", [fixtureId("zone_damper_func_enabled")]: "on",
+    [fixtureId("extra_supply_temp_enabled")]: "on", [fixtureId("extra_outdoor_temp_enabled")]: "on",
+    [fixtureId("ghe")]: "on", [fixtureId("heater")]: "off", [fixtureId("humidifier")]: "on", [fixtureId("zone_damper")]: "off",
+    [fixtureId("frost_protection")]: "on", [fixtureId("vacation")]: "on",
+    [fixtureId("supply_airflow")]: "120", [fixtureId("extract_airflow")]: "118",
+    [fixtureId("extsen_th_temp_livingroom")]: "21.5", [fixtureId("extsen_th_humidity_livingroom")]: "45",
+    [fixtureId("extsen_th_temp_bathroom1")]: "unknown",
+    [fixtureId("extract_air_pressure_sensor_error")]: "on",
   },
 });
 const modelFlags = buildModel(hassFlags);
@@ -1348,30 +1377,30 @@ eq(modelFlags.extraGroups.length, 1, "tylko grupa Salon ma dostępne encje w fix
 eq(modelFlags.extraGroups[0].items.length, 2, "Salon: 2 widoczne encje");
 eq(modelFlags.errors.length, 1, "wykryty błąd z *_error=on");
 eq(modelFlags.errors[0].key, "extract_air_pressure_sensor_error", "błąd extract_air_pressure_sensor_error");
-const hassOff = makeHass({ set: { [fallbackId("connection_status")]: "off", [fallbackId("supply_airflow")]: "100", [fallbackId("extract_airflow")]: "100" } });
+const hassOff = makeHass({ set: { [fixtureId("connection_status")]: "off", [fixtureId("supply_airflow")]: "100", [fixtureId("extract_airflow")]: "100" } });
 const modelOff = buildModel(hassOff);
 eq(modelOff.online, false, "connection off → offline");
 eq(modelOff.connectionText, "rozłączono", "tekst rozłączono");
 eq(modelOff.diagram.supplyMotion.moving, false, "offline zatrzymuje animację przepływu");
 eq(modelOff.diagram.supplyMotion.spinning, false, "offline zatrzymuje wirnik");
 eq(modelOff.diagram.supplyMotion.reason, "offline", "powód offline");
-const hassMissing = makeHass({ remove: [fallbackId("connection_status")] });
+const hassMissing = makeHass({ remove: [fixtureId("connection_status")] });
 const modelMissing = buildModel(hassMissing);
 eq(modelMissing.online, false, "brak połączenia → offline");
 eq(modelMissing.connectionText, "brak połączenia", "tekst braku połączenia");
 check(modelMissing.diagnostics.missing.some((m) => m.key === "connection_status"), "diagnostyka missing");
-const hassFanStopped = makeHass({ set: { [fallbackId("supply_fan_speed")]: "0", [fallbackId("extract_fan_speed")]: "0", [fallbackId("supply_airflow")]: "0", [fallbackId("extract_airflow")]: "0" } });
+const hassFanStopped = makeHass({ set: { [fixtureId("supply_fan_speed")]: "0", [fixtureId("extract_fan_speed")]: "0", [fixtureId("supply_airflow")]: "0", [fixtureId("extract_airflow")]: "0" } });
 const modelStopped = buildModel(hassFanStopped);
 eq(modelStopped.diagram.supplyMotion.spinning, false, "bieg 0 zatrzymuje wirnik");
 eq(modelStopped.diagram.supplyMotion.reason, "fan-stopped", "powód fan-stopped");
 eq(modelStopped.diagram.supplyMotion.moving, false, "brak ruchu przy 0");
-const hassFanOnly = makeHass({ set: { [fallbackId("connection_status")]: "on", [fallbackId("supply_fan_speed")]: "1", [fallbackId("supply_airflow")]: "0" } });
+const hassFanOnly = makeHass({ set: { [fixtureId("connection_status")]: "on", [fixtureId("supply_fan_speed")]: "1", [fixtureId("supply_airflow")]: "0" } });
 eq(buildModel(hassFanOnly).diagram.supplyMotion.fanDuration, "3.2s", "czas animacji wirnika dla biegu 1");
 eq(buildModel(hassFanOnly).diagram.supplyMotion.reason, "conflict", "bieg 1 i przepływ 0 = conflict");
-const hassSpeed3 = makeHass({ set: { [fallbackId("supply_fan_speed")]: "3", [fallbackId("supply_airflow")]: "40" } });
+const hassSpeed3 = makeHass({ set: { [fixtureId("supply_fan_speed")]: "3", [fixtureId("supply_airflow")]: "40" } });
 eq(buildModel(hassSpeed3).diagram.supplyMotion.fanDuration, "1.2s", "czas animacji biegu 3");
 // unavailable / unknown entity handling in model
-const hassUn = makeHass({ set: { [fallbackId("outdoor_temp")]: "unavailable", [fallbackId("extra_temp")]: "unknown", [fallbackId("supply_temp")]: "unknown", [fallbackId("filter_wear_status")]: "unknown", [fallbackId("vacation_mode")]: "unavailable", [fallbackId("weekly_schedule")]: "unavailable" } });
+const hassUn = makeHass({ set: { [fixtureId("outdoor_temp")]: "unavailable", [fixtureId("extra_temp")]: "unknown", [fixtureId("supply_temp")]: "unknown", [fixtureId("filter_wear_status")]: "unknown", [fixtureId("vacation_mode")]: "unavailable", [fixtureId("weekly_schedule")]: "unavailable" } });
 const modelUn = buildModel(hassUn);
 eq(modelUn.diagram.outdoor.unavailable, true, "outdoor unavailable");
 eq(modelUn.diagram.outdoor.valueText, "Niedostępny", "outdoor tekst Niedostępny");
@@ -1384,7 +1413,7 @@ eq(modelUn.settings.find((s) => s.key === "vacation_mode").stateAttr, "unavailab
 eq(modelUn.schedule.available, false, "schedule unavailable w modelu");
 eq(modelUn.schedule.reason, "unavailable", "powód schedule unavailable");
 // missing entity tile
-const hassMissTile = makeHass({ remove: [fallbackId("filter_wear_status"), fallbackId("party_mode")] });
+const hassMissTile = makeHass({ remove: [fixtureId("filter_wear_status"), fixtureId("party_mode")] });
 const modelMissTile = buildModel(hassMissTile);
 eq(modelMissTile.functionTiles.find((t) => t.key === "filter_wear_status").valueText, "Brak encji", "kafelek funkcji brak encji");
 eq(modelMissTile.functionTiles.find((t) => t.key === "filter_wear_status").state, "missing", "state missing");
@@ -1459,7 +1488,7 @@ for (const [percent, expectedOn] of [[0, 0], [25, 6], [50, 12], [75, 18], [100, 
   includes(html, `data-active-ticks="${expectedOn}"`, `3.8.4: ${percent}% raportuje liczbę aktywnych znaczników`);
 }
 function modelWithTemps(outdoor, extract, supply, extraHass = {}) {
-  return buildModel(makeHass(Object.assign({ set: { [fallbackId("outdoor_temp")]: String(outdoor), [fallbackId("extract_temp")]: String(extract), [fallbackId("supply_temp")]: String(supply) } }, extraHass)));
+  return buildModel(makeHass(Object.assign({ set: { [fixtureId("outdoor_temp")]: String(outdoor), [fixtureId("extract_temp")]: String(extract), [fixtureId("supply_temp")]: String(supply) } }, extraHass)));
 }
 const modelZeroOutdoor = modelWithTemps(0, 10, 8);
 eq(modelZeroOutdoor.heatRecovery.value, 80, "formuła działa dla 0 °C na zewnątrz");
@@ -1471,39 +1500,39 @@ const modelClampHigh = modelWithTemps(10, 20, 22);
 eq(modelClampHigh.heatRecovery.value, 100, "wynik powyżej 100% jest ograniczony do 100%");
 const modelCooling = modelWithTemps(30, 26, 28);
 eq(modelCooling.heatRecovery.value, 50, "formuła działa także dla ujemnego mianownika z zachowaniem znaku różnic");
-let edge = modelWithTemps(10, 20, 15, { attrs: { [fallbackId("outdoor_temp")]: { unit_of_measurement: "°F" } } });
+let edge = modelWithTemps(10, 20, 15, { attrs: { [fixtureId("outdoor_temp")]: { unit_of_measurement: "°F" } } });
 check(!edge.heatRecovery.available && edge.heatRecovery.reason === "temperature-unit", "obca jednostka temperatury blokuje wynik");
-edge = modelWithTemps(10, 20, 15, { attrs: { [fallbackId("supply_temp")]: { device_class: "power" } } });
+edge = modelWithTemps(10, 20, 15, { attrs: { [fixtureId("supply_temp")]: { device_class: "power" } } });
 check(!edge.heatRecovery.available && edge.heatRecovery.reason === "temperature-unit", "niewłaściwy device_class blokuje wynik");
-edge = modelWithTemps(10, 20, 15, { set: { [fallbackId("supply_temp")]: "unknown" } });
+edge = modelWithTemps(10, 20, 15, { set: { [fixtureId("supply_temp")]: "unknown" } });
 check(!edge.heatRecovery.available && edge.heatRecovery.reason === "temperature-status", "unknown temperatury blokuje wynik");
-edge = modelWithTemps(10, 20, 15, { set: { [fallbackId("extract_temp")]: "unavailable" } });
+edge = modelWithTemps(10, 20, 15, { set: { [fixtureId("extract_temp")]: "unavailable" } });
 check(!edge.heatRecovery.available && edge.heatRecovery.reason === "temperature-status", "unavailable temperatury blokuje wynik");
-edge = modelWithTemps(10, 20, 15, { remove: [fallbackId("outdoor_temp")] });
+edge = modelWithTemps(10, 20, 15, { remove: [fixtureId("outdoor_temp")] });
 check(!edge.heatRecovery.available && edge.heatRecovery.reason === "temperature-missing", "brak encji temperatury blokuje wynik");
-edge = modelWithTemps(10, 20, 15, { set: { [fallbackId("supply_temp")]: "abc" } });
+edge = modelWithTemps(10, 20, 15, { set: { [fixtureId("supply_temp")]: "abc" } });
 check(!edge.heatRecovery.available && edge.heatRecovery.reason === "temperature-value", "nieliczbowa temperatura blokuje wynik");
 edge = modelWithTemps(10, 10, 10);
 check(!edge.heatRecovery.available && edge.heatRecovery.reason === "delta" && edge.heatRecovery.value === null, "zerowy mianownik nie tworzy wyniku");
 edge = modelWithTemps(10, 12.9, 11);
 check(!edge.heatRecovery.available && edge.heatRecovery.reason === "delta", "zbyt mały |ΔT|<3 K nie tworzy wyniku");
-edge = modelWithTemps(10, 20, 15, { set: { [fallbackId("connection_status")]: "off" } });
+edge = modelWithTemps(10, 20, 15, { set: { [fixtureId("connection_status")]: "off" } });
 check(!edge.heatRecovery.available && edge.heatRecovery.reason === "offline", "brak połączenia blokuje wynik");
 for (const key of I.HEAT_RECOVERY_GATE_KEYS) {
-  edge = modelWithTemps(10, 20, 15, { set: { [fallbackId(key)]: "on" } });
+  edge = modelWithTemps(10, 20, 15, { set: { [fixtureId(key)]: "on" } });
   eq(edge.heatRecovery.reason, key === "summer_bypass" ? "bypass" : "function", `bramka ${key}=on blokuje wynik właściwym powodem`);
-  edge = modelWithTemps(10, 20, 15, { set: { [fallbackId(key)]: "unknown" } });
+  edge = modelWithTemps(10, 20, 15, { set: { [fixtureId(key)]: "unknown" } });
   check(!edge.heatRecovery.available && edge.heatRecovery.reason === "mode", `nieznany stan bramki ${key} blokuje wynik`);
 }
 for (const key of ["supply_fan_speed", "extract_fan_speed"]) {
-  edge = modelWithTemps(10, 20, 15, { set: { [fallbackId(key)]: "0" } });
+  edge = modelWithTemps(10, 20, 15, { set: { [fixtureId(key)]: "0" } });
   check(!edge.heatRecovery.available && edge.heatRecovery.reason === "airflow", `zatrzymany wentylator ${key}=0 blokuje wynik (0 to postój)`);
-  edge = modelWithTemps(10, 20, 15, { set: { [fallbackId(key)]: "unknown" } });
+  edge = modelWithTemps(10, 20, 15, { set: { [fixtureId(key)]: "unknown" } });
   check(!edge.heatRecovery.available && edge.heatRecovery.reason === "airflow-data", `nieznany bieg ${key} blokuje wynik`);
 }
 const stableHass = makeHass();
-for (const key of I.HEAT_RECOVERY_TEMP_KEYS) { stableHass.states[fallbackId(key)].last_updated = new Date(Date.now() - 86400000).toISOString(); stableHass.states[fallbackId(key)].last_reported = new Date(Date.now() - 86400000).toISOString(); }
-delete stableHass.states[fallbackId("outdoor_temp")].last_reported;
+for (const key of I.HEAT_RECOVERY_TEMP_KEYS) { stableHass.states[fixtureId(key)].last_updated = new Date(Date.now() - 86400000).toISOString(); stableHass.states[fixtureId(key)].last_reported = new Date(Date.now() - 86400000).toISOString(); }
+delete stableHass.states[fixtureId("outdoor_temp")].last_reported;
 edge = buildModel(stableHass);
 check(edge.heatRecovery.available && edge.heatRecovery.value === 63.8, "stałe wartości z dawnym timestampem pozostają aktualne, gdy encje są dostępne i połączenie on — timestamp zmienia się tylko przy zmianie raportu");
 edge = I.computeHeatRecovery(modelFresh.records);
@@ -1514,17 +1543,17 @@ check(unavailableHtml.includes('data-state="unavailable"') && unavailableHtml.in
 check(unavailableHtml.includes('data-active-ticks="0"') && countOnGaugeTicks(unavailableHtml) === 0 && countGaugeTicks(unavailableHtml) === 24, "3.8.4: niedostępna sprawność ma 24 przyciemnione znaczniki i zero aktywnych");
 
 const capabilityKeys = ["ghe_func_enabled", "humidifier_func_enabled", "heater_func_enabled", "cooler_func_enabled", "zone_damper_func_enabled", "extra_supply_temp_enabled", "extra_outdoor_temp_enabled"];
-const capabilityOn = Object.fromEntries(capabilityKeys.map((key) => [fallbackId(key), "on"]));
+const capabilityOn = Object.fromEntries(capabilityKeys.map((key) => [fixtureId(key), "on"]));
 const functionStatusKeys = ["summer_bypass", "frost_protection", "primary_heater", "vacation", "ghe", "humidifier", "heater", "cooler", "zone_damper"];
 let fnModel = buildModel(makeHass({ set: capabilityOn }));
 eq(fnModel.functionTiles.length, 10, "z włączonymi flagami usługowymi dostępnych jest wszystkie 10 kafelków funkcji");
 eq(fnModel.functionTiles.find((t) => t.key === "filter_wear_status").state, "ok", "zużycie filtra nie jest funkcją on/off i nie otrzymuje podświetlenia aktywnego");
 for (const key of functionStatusKeys) {
   eq(fnModel.functionTiles.find((t) => t.key === key).state, "off", `funkcja ${key}: stan nieaktywny off z encji`);
-  const onHass = makeHass({ set: { ...capabilityOn, [fallbackId(key)]: "on" } });
+  const onHass = makeHass({ set: { ...capabilityOn, [fixtureId(key)]: "on" } });
   fnModel = buildModel(onHass);
   eq(fnModel.functionTiles.find((t) => t.key === key).state, "on", `funkcja ${key}: OFF→ON daje data-state on z encji`);
-  onHass.states[fallbackId(key)].state = "off";
+  onHass.states[fixtureId(key)].state = "off";
   fnModel = buildModel(onHass);
   eq(fnModel.functionTiles.find((t) => t.key === key).state, "off", `funkcja ${key}: ON→OFF wraca do off bez reloadu`);
 }
@@ -1538,22 +1567,22 @@ for (const key of numericFunctionKeys) eq(activeModel.settings.find((t) => t.key
 for (const key of nonFunctionNumericKeys) eq(activeModel.settings.find((t) => t.key === key).active, false, `ustawienie ${key} nie jest funkcją i nie otrzymuje stanu aktywnego`);
 for (const key of ["ghe_mode", "summer_bypass_mode", "humidifier_mode", "zone_damper_mode"]) eq(activeModel.settings.find((t) => t.key === key).active, false, `przełącznik funkcji ${key}: off nieaktywny`);
 for (const key of numericFunctionKeys) {
-  const activation = { ...capabilityOn, [fallbackId(key)]: "180" };
+  const activation = { ...capabilityOn, [fixtureId(key)]: "180" };
   const hass = makeHass({ set: activation });
   let m = buildModel(hass);
   eq(m.settings.find((t) => t.key === key).active, true, `funkcja liczbowa ${key}: OFF→ON (wartość>0) aktywna z encji`);
-  hass.states[fallbackId(key)].state = "0";
+  hass.states[fixtureId(key)].state = "0";
   m = buildModel(hass);
   eq(m.settings.find((t) => t.key === key).active, false, `funkcja liczbowa ${key}: ON→OFF (0) nieaktywna bez reloadu`);
-  hass.states[fallbackId(key)].state = "unavailable";
+  hass.states[fixtureId(key)].state = "unavailable";
   m = buildModel(hass);
   eq(m.settings.find((t) => t.key === key).active, false, `funkcja liczbowa ${key}: unavailable nie jest aktywna`);
 }
-const allSwitchesOn = Object.fromEntries(["ghe_mode", "summer_bypass_mode", "humidifier_mode", "zone_damper_mode"].map((key) => [fallbackId(key), "on"]));
+const allSwitchesOn = Object.fromEntries(["ghe_mode", "summer_bypass_mode", "humidifier_mode", "zone_damper_mode"].map((key) => [fixtureId(key), "on"]));
 activeModel = buildModel(makeHass({ set: { ...capabilityOn, ...allSwitchesOn } }));
 for (const key of ["ghe_mode", "summer_bypass_mode", "humidifier_mode", "zone_damper_mode"]) eq(activeModel.settings.find((t) => t.key === key).active, true, `przełącznik funkcji ${key}: on aktywny z encji`);
 for (const key of numericFunctionKeys) {
-  const hass = makeHass({ set: { ...capabilityOn, [fallbackId(key)]: "60" } });
+  const hass = makeHass({ set: { ...capabilityOn, [fixtureId(key)]: "60" } });
   const m = buildModel(hass);
   const html = I.WanasAdaptiveV3Card.prototype._renderHeaderActions(m, true);
   const expectedShortcut = key === "cooler_mode" ? "cooler_mode" : key === "fireplace_mode" ? "fireplace_mode" : null;
@@ -1610,26 +1639,26 @@ const deltaCooling = modelWithTemps(30, 20, 17);
 eq(deltaCooling.deltaT.value, -13, "3.8.3: ΔT może być ujemne, gdy nawiew jest chłodniejszy od zewnętrza");
 const deltaFraction = modelWithTemps(10.1, 20, 16.2);
 eq(deltaFraction.deltaT.value, 6.1, "3.8.3: ΔT odejmuje dziesiętne bez błędu binarnego");
-let deltaEdge = modelWithTemps(10, 20, 15, { set: { [fallbackId("supply_temp")]: "unavailable" } });
+let deltaEdge = modelWithTemps(10, 20, 15, { set: { [fixtureId("supply_temp")]: "unavailable" } });
 check(!deltaEdge.deltaT.available && deltaEdge.deltaT.reason === "temperature-status" && deltaEdge.deltaT.value === null, "3.8.3: unavailable nawiewu ukrywa wartość ΔT");
-deltaEdge = modelWithTemps(10, 20, 15, { set: { [fallbackId("outdoor_temp")]: "unknown" } });
+deltaEdge = modelWithTemps(10, 20, 15, { set: { [fixtureId("outdoor_temp")]: "unknown" } });
 check(!deltaEdge.deltaT.available && deltaEdge.deltaT.reason === "temperature-status", "3.8.3: unknown zewnętrznej ukrywa wartość ΔT");
-deltaEdge = modelWithTemps(10, 20, 15, { remove: [fallbackId("supply_temp")] });
+deltaEdge = modelWithTemps(10, 20, 15, { remove: [fixtureId("supply_temp")] });
 check(!deltaEdge.deltaT.available && deltaEdge.deltaT.reason === "temperature-missing", "3.8.3: brak encji nawiewu ukrywa wartość ΔT");
-check(deltaEdge.deltaT.sourceEntityIds[0] === null && deltaEdge.deltaT.sourceEntityIds[1] === fallbackId("outdoor_temp"), "3.8.4: nieistniejąca encja nawiewu nie jest źródłem akcji More Info ani historii; istniejąca zewnętrzna pozostaje");
-deltaEdge = modelWithTemps(10, 20, 15, { set: { [fallbackId("outdoor_temp")]: "abc" } });
+check(deltaEdge.deltaT.sourceEntityIds[0] === null && deltaEdge.deltaT.sourceEntityIds[1] === fixtureId("outdoor_temp"), "3.8.4: nieistniejąca encja nawiewu nie jest źródłem akcji More Info ani historii; istniejąca zewnętrzna pozostaje");
+deltaEdge = modelWithTemps(10, 20, 15, { set: { [fixtureId("outdoor_temp")]: "abc" } });
 check(!deltaEdge.deltaT.available && deltaEdge.deltaT.reason === "temperature-value", "3.8.3: nieliczba ukrywa wartość ΔT");
-deltaEdge = modelWithTemps(10, 20, 15, { attrs: { [fallbackId("outdoor_temp")]: { unit_of_measurement: "°F" } } });
+deltaEdge = modelWithTemps(10, 20, 15, { attrs: { [fixtureId("outdoor_temp")]: { unit_of_measurement: "°F" } } });
 check(!deltaEdge.deltaT.available && deltaEdge.deltaT.reason === "temperature-unit", "3.8.3: nieobsługiwana jednostka ukrywa wartość ΔT");
-deltaEdge = modelWithTemps(10, 20, 15, { attrs: { [fallbackId("supply_temp")]: { device_class: "power" } } });
+deltaEdge = modelWithTemps(10, 20, 15, { attrs: { [fixtureId("supply_temp")]: { device_class: "power" } } });
 check(!deltaEdge.deltaT.available && deltaEdge.deltaT.reason === "temperature-unit", "3.8.3: niewłaściwy device_class ukrywa wartość ΔT");
-deltaEdge = buildModel(makeHass({ set: { [fallbackId("outdoor_temp")]: "10", [fallbackId("extract_temp")]: "20", [fallbackId("supply_temp")]: "15", [fallbackId("supply_fan_speed")]: "0", [fallbackId("connection_status")]: "off" } }));
+deltaEdge = buildModel(makeHass({ set: { [fixtureId("outdoor_temp")]: "10", [fixtureId("extract_temp")]: "20", [fixtureId("supply_temp")]: "15", [fixtureId("supply_fan_speed")]: "0", [fixtureId("connection_status")]: "off" } }));
 check(deltaEdge.deltaT.available && deltaEdge.deltaT.value === 5 && !deltaEdge.heatRecovery.available, "3.8.3: ΔT pozostaje prostą różnicą temperatur przy zatrzymanym nadmuchu (0=postój), gdy sprawność jest ukryta");
 const deltaHtml = I.WanasAdaptiveV3Card.prototype._renderDeltaT({ ...modelFresh, deltaT: { ...modelFresh.deltaT, history: [] } });
 check(deltaHtml.includes('class="wa3-telemetry-tile wa3-delta-tile"') && deltaHtml.includes('data-wa3-delta-tile') && deltaHtml.includes('data-state="ok"') && deltaHtml.includes('data-value="6"'), "3.8.3: kafelek ΔT jest kafelkiem telemetrycznym z bieżącą wartością");
 check(deltaHtml.includes('<span class="wa3-delta-name">ΔT</span>') && deltaHtml.includes('<span data-wa3-delta-value>+6</span><small aria-hidden="true">°C</small>'), "3.8.3: render ΔT pokazuje nazwę, znak, wartość i °C");
 check(deltaHtml.startsWith('<button type="button" class="wa3-telemetry-tile wa3-delta-tile"') && deltaHtml.trimEnd().endsWith("</button>"), "3.8.4: ΔT jest natywnym przyciskiem, nie role=img na artykule");
-check(deltaHtml.includes('data-action="more-info" data-entity="' + fallbackId("supply_temp") + '" aria-haspopup="dialog"'), "3.8.4: ΔT używa istniejącej akcji more-info i wskazuje wyłącznie encję temperatury nawiewu");
+check(deltaHtml.includes('data-action="more-info" data-entity="' + fixtureId("supply_temp") + '" aria-haspopup="dialog"'), "3.8.4: ΔT używa istniejącej akcji more-info i wskazuje wyłącznie encję temperatury nawiewu");
 check(deltaHtml.includes('aria-label="ΔT: +6°C. Nawiew 14,5°C, powietrze zewnętrzne 8,5°C. Różnica temperatur nawiewu i powietrza zewnętrznego. Otwórz szczegóły temperatury nawiewu."'), "3.8.4: aria-label podaje wartość, obie temperatury źródłowe i cel akcji");
 check(deltaHtml.includes('title="ΔT = nawiew − zewnętrzna = 14,5°C − 8,5°C = +6°C. Otwórz szczegóły temperatury nawiewu."'), "3.8.4: tooltip pokazuje wzór z rzeczywistymi wartościami nawiewu i powietrza zewnętrznego");
 check(deltaHtml.includes('class="wa3-delta-bubble"') && (deltaHtml.includes("wa3-fallback-icon") || deltaHtml.includes("ha-icon")), "3.8.4: ΔT zachowuje ikonę w okrągłej bańce");
@@ -1637,12 +1666,12 @@ check(!deltaHtml.includes('role="img"'), "3.8.4: przycisk ΔT nie deklaruje konk
 check(!deltaHtml.includes("data-wa3-delta-graph-svg") && deltaHtml.includes("wa3-delta-tile"), "3.8.3: brak historii pokazuje wartość i strukturę kafelka bez fabrykowania wykresu");
 const deltaUnavailableHtml = I.WanasAdaptiveV3Card.prototype._renderDeltaT({ ...modelFresh, deltaT: { ...deltaEdge.deltaT, available: false, value: null, temperatures: { supply: null, outdoor: null }, reason: "temperature-status", reasonLabel: "Brak odczytu temperatury", history: [] } });
 check(deltaUnavailableHtml.includes('data-state="unavailable"') && deltaUnavailableHtml.includes('data-reason="temperature-status"') && deltaUnavailableHtml.includes('<span data-wa3-delta-value>—</span>') && !deltaUnavailableHtml.includes("<small") && deltaUnavailableHtml.includes("ΔT: brak danych — Brak odczytu temperatury"), "3.8.4: niedostępne ΔT pokazuje — bez jednostki i z powodem");
-check(deltaUnavailableHtml.startsWith('<button type="button"') && deltaUnavailableHtml.includes('data-action="more-info"') && deltaUnavailableHtml.includes('data-entity="' + fallbackId("supply_temp") + '"'), "3.8.4: przy znanej encji nawiewu niedostępny pomiar nadal pozwala otworzyć jej szczegóły");
-const deltaNoSupplyHtml = I.WanasAdaptiveV3Card.prototype._renderDeltaT({ ...modelFresh, deltaT: { available: false, value: null, unit: "°C", temperatures: { supply: null, outdoor: null }, reason: "temperature-missing", reasonLabel: "Brak danych temperatury", history: [], sourceEntityIds: [null, fallbackId("outdoor_temp")] } });
+check(deltaUnavailableHtml.startsWith('<button type="button"') && deltaUnavailableHtml.includes('data-action="more-info"') && deltaUnavailableHtml.includes('data-entity="' + fixtureId("supply_temp") + '"'), "3.8.4: przy znanej encji nawiewu niedostępny pomiar nadal pozwala otworzyć jej szczegóły");
+const deltaNoSupplyHtml = I.WanasAdaptiveV3Card.prototype._renderDeltaT({ ...modelFresh, deltaT: { available: false, value: null, unit: "°C", temperatures: { supply: null, outdoor: null }, reason: "temperature-missing", reasonLabel: "Brak danych temperatury", history: [], sourceEntityIds: [null, fixtureId("outdoor_temp")] } });
 check(deltaNoSupplyHtml.startsWith('<button type="button"') && deltaNoSupplyHtml.includes(" disabled ") && !deltaNoSupplyHtml.includes('data-action="more-info"') && deltaNoSupplyHtml.includes('aria-label="ΔT: brak danych — Brak danych temperatury"') && !deltaNoSupplyHtml.includes("Otwórz szczegóły"), "3.8.4: brak encji nawiewu wyłącza przycisk ΔT i nie wskazuje żadnej zastępczej encji");
-const deltaOutdoorBad = modelWithTemps(10, 20, 15, { set: { [fallbackId("outdoor_temp")]: "unavailable" } });
+const deltaOutdoorBad = modelWithTemps(10, 20, 15, { set: { [fixtureId("outdoor_temp")]: "unavailable" } });
 const deltaOutdoorBadHtml = I.WanasAdaptiveV3Card.prototype._renderDeltaT(deltaOutdoorBad);
-check(deltaOutdoorBadHtml.includes('data-state="unavailable"') && deltaOutdoorBadHtml.includes('data-action="more-info" data-entity="' + fallbackId("supply_temp") + '"') && deltaOutdoorBadHtml.includes('<span data-wa3-delta-value>—</span>'), "3.8.4: niedostępna temperatura zewnętrzna ukrywa ΔT, ale nadal można otworzyć szczegóły znanego nawiewu");
+check(deltaOutdoorBadHtml.includes('data-state="unavailable"') && deltaOutdoorBadHtml.includes('data-action="more-info" data-entity="' + fixtureId("supply_temp") + '"') && deltaOutdoorBadHtml.includes('<span data-wa3-delta-value>—</span>'), "3.8.4: niedostępna temperatura zewnętrzna ukrywa ΔT, ale nadal można otworzyć szczegóły znanego nawiewu");
 const deltaKeyHandler = source.slice(source.indexOf("    _onKeyDown(event) {"), source.indexOf("    async _toggleSwitch(key)", source.indexOf("    _onKeyDown(event) {")));
 check(deltaKeyHandler.includes('target.closest(".wa3-delta-tile[data-action=\'more-info\']")') && deltaKeyHandler.includes('event.key === "Enter" || event.key === " " || event.key === "Spacebar"') && deltaKeyHandler.includes("event.preventDefault();") && deltaKeyHandler.includes('if (!event.repeat) this._showMoreInfo(deltaBtn.dataset.entity || "");'), "3.8.4: Enter i Space aktywują dokładnie tę samą akcję more-info co kliknięcie, z blokadą auto-repeat");
 check(deltaKeyHandler.indexOf("const deltaBtn") < deltaKeyHandler.indexOf("const dayBtn") && deltaKeyHandler.includes('event.key === "ArrowLeft"'), "3.8.4: obsługa klawiatury ΔT nie przejmuje strzałek nawigacji harmonogramu");
@@ -1799,6 +1828,157 @@ async function run383AsyncChecks() {
   await new Promise((resolve) => setImmediate(resolve));
   check(failing._telemetryHistory.loading === false && failing._telemetryHistory.points.length === 0 && failedRenders === 0, "3.8.3: błąd odczytu historii pozostawia bieżącą wartość, pusty wykres i nie zgłasza błędu JS");
 }
+
+// --- 3.8.9: mapowanie z rzeczywistego display registry HA -----------------------
+const meta389 = Object.values(I.ENTITY_META);
+check(meta389.length === 69 && meta389.every((meta) => {
+  const keys = Object.keys(meta).sort().join(",");
+  return !("fallbackId" in meta) && !("entityId" in meta) && ["group,label", "group,label,optional", "group,label,legacyKey,optional"].includes(keys);
+}), "3.8.9: ENTITY_META zawiera wyłącznie metadane prezentacyjne ról, bez identyfikatorów encji");
+for (const token of ["DEVICE_PREFIX", "fallbackId", "fallbackUsed", "Mapowanie zastępcze", "summary.fallback", "unique_id"]) {
+  check(!source.includes(token), `3.8.9: brak odwołania ${token} w źródle/dystrybucji karty`);
+}
+check(source.includes("entry.platform !== DOMAIN || entry.device_id !== effectiveDeviceId") && source.includes("const key = entry.translation_key"), "3.8.9: resolver dopasowuje platform, device_id i translation_key z hass.entities");
+
+const modelA389 = buildModel(makeHass());
+eq(modelA389.target.mapping.registry, 69, "3.8.9/A: wszystkie 69 ról zmapowane przez rzeczywisty rejestr");
+eq(modelA389.target.mapping.missing, 0, "3.8.9/A: 0 brakujących mapowań");
+eq(modelA389.diagnostics.mapping.missing, 0, "3.8.9/A: diagnostyka raportuje 0 brakujących mapowań");
+check(modelA389.diagnostics.entities.every((item) => item.mappingSource === "registry"), "3.8.9/A: każda rola ma źródło registry");
+check(modelA389.diagnostics.entities.every((item) => !item.missingFallback && modelA389.target.entityMap[item.key] === fixtureId(item.key)), "3.8.9/A: rzeczywiste entity_id pochodzą wyłącznie z rejestru");
+check(Object.values(modelA389.records).every((record) => record.exists && record.entityId), "3.8.9/A: wszystkie 69 rekordów odczytano pod identyfikatorami z rejestru");
+const htmlA389 = diagProto._renderDiagnostics.call({ _ui: {} }, modelA389);
+check(htmlA389.includes('<span class="wa3-diag-key" data-wa3-diag-key>Mapowanie z rejestru HA</span><span class="wa3-diag-value" data-wa3-diag-value>69</span>') && htmlA389.includes('<span class="wa3-diag-key" data-wa3-diag-key>Brakujące mapowania</span><span class="wa3-diag-value" data-wa3-diag-value>0</span>'), "3.8.9/A: diagnostyka pokazuje 69 z rejestru i 0 brakujących mapowań");
+check(!/Mapowanie zastępcze/i.test(htmlA389) && !htmlA389.includes('data-wa3-diag-row="fallback"') && !htmlA389.includes('data-wa3-diag-row="fallback-note"'), "3.8.9/A: brak wiersza i komunikatu mapowania zastępczego");
+
+// B. wszystkie encje mają niestandardowe entity_id; karta używa wyłącznie ID z rejestru.
+const customIds389 = {};
+for (const key of Object.keys(I.ENTITY_META)) customIds389[key] = `${fixtureId(key).split(".")[0]}.x_custom_${key}`;
+function renamedHass389(baseHass, idByKey) {
+  const states = {}; const entities = {};
+  for (const key of Object.keys(I.ENTITY_META)) {
+    const oldId = fixtureId(key); const nextId = idByKey[key];
+    if (baseHass.states[oldId]) { states[nextId] = clone(baseHass.states[oldId]); states[nextId].entity_id = nextId; }
+    if (baseHass.entities[oldId]) entities[nextId] = Object.assign(clone(baseHass.entities[oldId]), { entity_id: nextId });
+  }
+  return Object.assign({}, baseHass, { states, entities, devices: clone(baseHass.devices) });
+}
+const hassB389 = renamedHass389(makeHass(), customIds389);
+check(!Object.keys(hassB389.states).some((id) => Object.values(I.ENTITY_META).some((_, index) => id === fixtureId(Object.keys(I.ENTITY_META)[index]))) && Object.keys(hassB389.states).length === 69, "3.8.9/B: scenariusz używa wyłącznie nowych identyfikatorów stanów");
+const modelB389 = buildModel(hassB389);
+check(Object.keys(I.ENTITY_META).every((key) => modelB389.target.entityMap[key] === customIds389[key]), "3.8.9/B: wszystkie role wskazują niestandardowe entity_id z rejestru");
+eq(modelB389.target.mapping.registry, 69, "3.8.9/B: mapowanie z rejestru nadal obejmuje 69 ról");
+eq(modelB389.diagnostics.summary.requiredReadable, 57, "3.8.9/B: odczyty działają pod niestandardowymi ID");
+eq(modelB389.diagnostics.summary.optional, 12, "3.8.9/B: opcjonalne encje zachowują klasyfikację OPTIONAL");
+eq(modelB389.diagnostics.summary.stale, 0, "3.8.9/B: heartbeat przy niestandardowych ID nie generuje STALE");
+eq(modelB389.functionTiles[0].entityId, customIds389.filter_wear_status, "3.8.9/B: kafelek funkcji używa ID z rejestru");
+eq(modelB389.settings.find((item) => item.key === "cooler_mode").entityId, customIds389.cooler_mode, "3.8.9/B: ustawienia używają ID z rejestru");
+eq(modelB389.header.timeEntity, customIds389.device_time, "3.8.9/B: czas urządzenia używa ID z rejestru");
+eq(modelB389.schedule.entityId, customIds389.weekly_schedule, "3.8.9/B: harmonogram używa ID z rejestru");
+const htmlB389 = diagProto._renderDiagnostics.call({ _ui: {} }, modelB389);
+check(htmlB389.includes(`unknown · ${customIds389.extsen_th_humidity_livingroom}`) && !htmlB389.includes(fixtureId("extsen_th_humidity_livingroom")), "3.8.9/B: diagnostyka prezentuje wyłącznie niestandardowe ID");
+
+// C. Brak wpisu w rejestrze mimo istniejącego stanu pod dawnym ID → MISSING, bez fallbacku.
+const hassC389 = makeHass({ omitRegistryKeys: ["outdoor_temp"] });
+check(!!hassC389.states[fixtureId("outdoor_temp")], "3.8.9/C: stan pod historycznym ID celowo pozostaje w hass.states");
+const modelC389 = buildModel(hassC389);
+eq(modelC389.target.entityMap.outdoor_temp, undefined, "3.8.9/C: brak wpisu nie tworzy mapowania z hass.states");
+eq(modelC389.target.mapping.registry, 68, "3.8.9/C: 68 pozostałych ról pochodzi z rejestru");
+eq(modelC389.target.mapping.missing, 1, "3.8.9/C: brak wpisu jest jednym brakującym mapowaniem");
+const entityC389 = modelC389.diagnostics.entities.find((item) => item.key === "outdoor_temp");
+check(!!entityC389 && entityC389.status === "MISSING" && entityC389.mappingSource === "unmapped" && entityC389.entityId === null && entityC389.reason.includes("brak mapowania"), "3.8.9/C: rola bez wpisu rejestru ma status MISSING i źródło unmapped");
+check(modelC389.diagnostics.missing.some((item) => item.key === "outdoor_temp") && modelC389.diagnostics.summary.missing === 1 && modelC389.diagnostics.summary.mappingMissing === 1, "3.8.9/C: diagnostyka rozdziela brakujące mapowanie od pozostałych statusów");
+check(modelC389.diagram.outdoor.entityId === null && modelC389.diagram.outdoor.unavailable === true, "3.8.9/C: diagram nie korzysta ze stanu pod historycznym ID");
+const htmlC389 = diagProto._renderDiagnostics.call({ _ui: {} }, modelC389);
+check(htmlC389.includes('data-wa3-diag-row="missing-outdoor_temp" data-tone="warn"') && htmlC389.includes('<span class="wa3-diag-key" data-wa3-diag-key>Brakujące mapowania</span><span class="wa3-diag-value" data-wa3-diag-value>1</span>'), "3.8.9/C: panel pokazuje MISSING i licznik brakujących mapowań");
+check(!/Mapowanie zastępcze/i.test(htmlC389), "3.8.9/C: przy braku wpisu nie pojawia się mapowanie zastępcze");
+
+// D. Izolacja platformy, translation_key, device_id oraz dwóch urządzeń WANAS.
+for (const [label, opts] of [
+  ["platforma inna niż wanas", { platformByKey: { outdoor_temp: "inna_integracja" } }],
+  ["inny translation_key", { translationByKey: { outdoor_temp: "inny_klucz" } }],
+  ["wpis przypisany do innego device_id", { registryDeviceId: { outdoor_temp: "dev-inny" } }],
+]) {
+  const isolatedHass = makeHass(opts);
+  const isolatedModel = buildModel(isolatedHass);
+  check(isolatedModel.target.entityMap.outdoor_temp === undefined && isolatedModel.target.mapping.registry === 68 && isolatedModel.target.mapping.missing === 1, `3.8.9/D: ${label} nie jest mapowana`);
+  check(isolatedModel.diagnostics.entities.find((item) => item.key === "outdoor_temp").status === "MISSING", `3.8.9/D: ${label} daje MISSING mimo istniejącego stanu`);
+  check(!!isolatedModel.target.entityMap.supply_temp, `3.8.9/D: ${label} nie zakłóca pozostałych ról`);
+}
+const otherWanasDevice389 = { "dev-other": { id: "dev-other", identifiers: [["wanas", "other-integration-id"]], name: "Drugi WANAS" } };
+const hassMulti389 = makeHass({ extraDevices: otherWanasDevice389 });
+const targetMultiAuto389 = I.resolveTarget(hassMulti389, I.normalizeConfig(defaultConfig()).effective);
+check(targetMultiAuto389.error.includes("wiele urządzeń") && Object.keys(targetMultiAuto389.entityMap).length === 0 && targetMultiAuto389.mapping.missing === 69, "3.8.9/D: dwa urządzenia WANAS bez jawnego wyboru nie mapują żadnej encji");
+eq(I.resolveTarget(hassMulti389, I.normalizeConfig(defaultConfig({ device: "dev-wanas-1" })).effective).mapping.registry, 69, "3.8.9/D: jawne wskazanie pierwszego urządzenia mapuje jego 69 encji");
+const targetMultiOther389 = I.resolveTarget(hassMulti389, I.normalizeConfig(defaultConfig({ device: "dev-other" })).effective);
+check(targetMultiOther389.error === "" && Object.keys(targetMultiOther389.entityMap).length === 0 && targetMultiOther389.mapping.missing === 69 && targetMultiOther389.serviceDeviceId === "dev-other", "3.8.9/D: drugie urządzenie bez encji nie dziedziczy encji pierwszego");
+const otherOutdoor389 = "sensor.other_unit_outdoor";
+const hassOther389 = makeHass({ extraDevices: otherWanasDevice389, extraEntities: { [otherOutdoor389]: { entity_id: otherOutdoor389, device_id: "dev-other", platform: "wanas", translation_key: "outdoor_temp" } } });
+hassOther389.states[otherOutdoor389] = { entity_id: otherOutdoor389, state: "-3.3", attributes: { unit_of_measurement: "°C", friendly_name: "Temperatura drugiego urządzenia" }, last_updated: new Date().toISOString(), last_changed: new Date().toISOString() };
+const modelOther389 = buildModel(hassOther389, I.normalizeConfig(defaultConfig({ device: "dev-other" })).effective);
+eq(modelOther389.target.entityMap.outdoor_temp, otherOutdoor389, "3.8.9/D: wybrane drugie urządzenie mapuje własną encję");
+eq(modelOther389.target.entityMap.supply_temp, undefined, "3.8.9/D: drugie urządzenie nie otrzymuje encji pierwszego");
+eq(modelOther389.records.outdoor_temp.state, "-3.3", "3.8.9/D: odczyt pochodzi z encji wybranego urządzenia");
+eq(modelOther389.target.mapping.registry, 1, "3.8.9/D: rejestr drugiego urządzenia dostarczył jedną rolę");
+eq(modelOther389.target.mapping.missing, 68, "3.8.9/D: pozostałe role drugiego urządzenia są niezmapowane");
+eq(modelOther389.target.serviceDeviceId, "dev-other", "3.8.9/D: usługa harmonogramu celuje w wybrane urządzenie");
+
+// E. Jawne nadpisania YAML mają pierwszeństwo, obsługują null, legacy i brakujące encje.
+const hassE389 = makeHass();
+for (const [newId, sourceKey, value] of [
+  ["sensor.yaml_outdoor", "outdoor_temp", "12.3"],
+  ["sensor.yaml_supply", "supply_temp", "21.4"],
+  ["sensor.yaml_legacy_humidity", "extsen_th_humidity_livingroom", "47"],
+]) {
+  hassE389.states[newId] = clone(hassE389.states[fixtureId(sourceKey)]);
+  hassE389.states[newId].entity_id = newId;
+  hassE389.states[newId].state = value;
+}
+const yamlOverrides389 = {
+  outdoor_temp: "sensor.yaml_outdoor",
+  supply_temp: "sensor.yaml_supply",
+  ghe: null,
+  ext_humidity_livingroom: "sensor.yaml_legacy_humidity",
+  manual_fan_speed: "number.yaml_missing",
+  extsen_th_temp_livingroom: null,
+};
+const cfgE389 = I.normalizeConfig(Object.assign(defaultConfig(), { entities: yamlOverrides389 }));
+check(cfgE389.ok, "3.8.9/E: konfiguracja YAML z nadpisaniami pozostaje poprawna");
+const targetE389 = I.resolveTarget(hassE389, cfgE389.effective);
+eq(targetE389.entityMap.outdoor_temp, "sensor.yaml_outdoor", "3.8.9/E: jawne nadpisanie ma pierwszeństwo przed rejestrem");
+eq(targetE389.entityMap.extsen_th_humidity_livingroom, "sensor.yaml_legacy_humidity", "3.8.9/E: klucz legacy nadpisuje właściwą rolę");
+eq(targetE389.entityMap.ghe, null, "3.8.9/E: null wyłącza rolę wymaganą");
+eq(targetE389.entityMap.extsen_th_temp_livingroom, null, "3.8.9/E: null wyłącza rolę opcjonalną");
+deepEq(targetE389.mapping, { registry: 63, overrides: 4, disabled: 2, missing: 0, total: 69 }, "3.8.9/E: liczniki rozdzielają rejestr, nadpisania, null i brak mapowań");
+const modelE389 = buildModel(hassE389, cfgE389.effective);
+eq(modelE389.records.outdoor_temp.state, "12.3", "3.8.9/E: odczyt używa encji wskazanej w YAML");
+includes(modelE389.diagram.outdoor.valueText, "12.3", "3.8.9/E: prezentacja używa wartości z nadpisanej encji");
+const gheE389 = modelE389.diagnostics.entities.find((item) => item.key === "ghe");
+check(!!gheE389 && gheE389.status === "MISSING" && gheE389.mappingSource === "disabled" && gheE389.reason.includes("wyłączona"), "3.8.9/E: wyłączona wymagana rola ma status MISSING z powodem YAML");
+const disabledOptionalE389 = modelE389.diagnostics.entities.find((item) => item.key === "extsen_th_temp_livingroom");
+check(!!disabledOptionalE389 && disabledOptionalE389.status === "OPTIONAL" && disabledOptionalE389.mappingSource === "disabled", "3.8.9/E: wyłączona opcjonalna rola pozostaje OPTIONAL");
+const missingOverrideE389 = modelE389.diagnostics.entities.find((item) => item.key === "manual_fan_speed");
+check(!!missingOverrideE389 && missingOverrideE389.status === "MISSING" && missingOverrideE389.entityId === "number.yaml_missing" && missingOverrideE389.mappingSource === "override", "3.8.9/E: nadpisanie na nieistniejącą encję daje MISSING encji, nie brak mapowania");
+eq(modelE389.diagnostics.summary.mappingMissing, 0, "3.8.9/E: wszystkie role są zmapowane mimo brakującego stanu encji");
+eq(modelE389.diagnostics.summary.missing, 2, "3.8.9/E: MISSING obejmuje wyłączoną rolę wymaganą i nieistniejącą encję YAML");
+const htmlE389 = diagProto._renderDiagnostics.call({ _ui: {} }, modelE389);
+check(htmlE389.includes('<span class="wa3-diag-key" data-wa3-diag-key>Jawne nadpisania YAML</span><span class="wa3-diag-value" data-wa3-diag-value>4</span>') && htmlE389.includes('<span class="wa3-diag-key" data-wa3-diag-key>Wyłączone role (YAML null)</span><span class="wa3-diag-value" data-wa3-diag-value>2</span>') && htmlE389.includes('<span class="wa3-diag-key" data-wa3-diag-key>Mapowanie z rejestru HA</span><span class="wa3-diag-value" data-wa3-diag-value>63</span>'), "3.8.9/E: diagnostyka pokazuje rzeczywiste liczniki rejestru, YAML i null");
+check(htmlE389.includes('data-wa3-diag-row="missing-manual_fan_speed"') && htmlE389.includes('data-wa3-diag-row="missing-ghe"') && htmlE389.includes('data-wa3-diag-row="optional-extsen_th_temp_livingroom"'), "3.8.9/E: wiersze diagnostyczne rozróżniają nadpisanie, null i status encji");
+const hassE2 = makeHass({ omitRegistryKeys: ["outdoor_temp"] });
+hassE2.states["sensor.yaml_outdoor"] = clone(hassE2.states[fixtureId("outdoor_temp")]);
+const modelE2 = buildModel(hassE2, I.normalizeConfig(Object.assign(defaultConfig(), { entities: { outdoor_temp: "sensor.yaml_outdoor" } })).effective);
+eq(modelE2.target.mapping.registry, 68, "3.8.9/E: nadpisanie uzupełnia rolę nieobecną w rejestrze");
+eq(modelE2.target.mapping.overrides, 1, "3.8.9/E: rola uzupełniona YAML jest liczona jako nadpisanie");
+eq(modelE2.target.mapping.missing, 0, "3.8.9/E: nadpisanie eliminuje brak mapowania");
+eq(modelE2.diagnostics.summary.missing, 0, "3.8.9/E: poprawna encja YAML nie jest raportowana jako MISSING");
+
+// F/G. Identyfikatory przekazywane do usług i nienaruszona diagnostyka 3.8.8.
+check(modelB389.settings.find((item) => item.key === "summer_bypass_mode").entityId === customIds389.summer_bypass_mode && modelB389.settings.every((item) => item.entityId === customIds389[item.key]), "3.8.9/F: przełączniki kierują do rzeczywistych encji z rejestru");
+check(modelB389.settings.find((item) => item.key === "manual_fan_speed").entityId === customIds389.manual_fan_speed && modelB389.header.timeEntity === customIds389.device_time && modelB389.target.serviceDeviceId === "dev-wanas-1" && modelB389.schedule.entityId === customIds389.weekly_schedule, "3.8.9/F: number, time i harmonogram otrzymują właściwe identyfikatory");
+check(modelB389.diagnostics.summary.requiredReadable === 57 && modelB389.diagnostics.summary.optional === 12 && modelB389.diagnostics.summary.mappingRegistry === 69 && modelB389.diagnostics.summary.mappingOverrides === 0 && modelB389.diagnostics.summary.mappingMissing === 0 && modelB389.diagnostics.heartbeat.status === "OK" && modelB389.diagnostics.communication.status === "OK", "3.8.9/G: diagnostyka łączy nowe liczniki mapowania z zachowanymi statusami 3.8.8");
+check(modelB389.diagnostics.notices.some((item) => item.key === "no-issues") && !modelB389.diagnostics.notices.some((item) => /Mapowanie zastępcze|fallback/i.test(`${item.key} ${item.label}`)), "3.8.9/G: pełne mapowanie nie tworzy fałszywych ostrzeżeń");
+eq(modelA389.diagnostics.heartbeat.status, "OK", "3.8.9/G: prawidłowy heartbeat pozostaje OK");
+eq(modelA389.diagnostics.summary.stale, 0, "3.8.9/G: brak fałszywych STALE po zmianie resolvera");
 
 (async () => {
   try { await run383AsyncChecks(); } catch (err) { failures.push(`wyjątek w testach async 3.8.3: ${err && err.stack ? err.stack : err}`); }
