@@ -14,6 +14,14 @@ The screenshots below show the card in Home Assistant with the [Halcyon theme](h
 
 ![WANAS Adaptive Card — Weekly schedule](docs/screenshots/schedule.png)
 
+### Mobile layout
+
+<img src="docs/screenshots/basic-mobile.png" alt="WANAS Adaptive Card — main view on mobile" width="240"> <img src="docs/screenshots/settings-mobile.png" alt="WANAS Adaptive Card — Settings on mobile" width="240"> <img src="docs/screenshots/schedule-mobile.png" alt="WANAS Adaptive Card — Weekly schedule on mobile" width="240">
+
+### Fan animation
+
+<img src="docs/screenshots/fans.gif" alt="WANAS Adaptive Card with spinning ventilation fans" width="560">
+
 ## Features
 
 - **Main view** — current temperatures, fan speeds, airflows, heat-recovery efficiency and ΔT history at a glance.

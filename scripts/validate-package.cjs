@@ -45,6 +45,8 @@ for (const file of [
   "tests/wanas-adaptive-v3-network-guard.js", "tests/wanas-adaptive-states.js",
   "tests/fixtures/unit-custom.png", "tests/fixtures/unit-custom.svg",
   "docs/screenshots/basic.png", "docs/screenshots/settings.png", "docs/screenshots/schedule.png",
+  "docs/screenshots/basic-mobile.png", "docs/screenshots/settings-mobile.png", "docs/screenshots/schedule-mobile.png",
+  "docs/screenshots/fans.gif",
 ]) check(exists(file), `missing ${file}`);
 
 check(dist === source, "dist/wanas-adaptive-card.js is byte-for-byte in sync with src");
@@ -139,6 +141,10 @@ check(images.length >= 3, "README embeds at least three screenshots");
 for (const img of ["docs/screenshots/basic.png", "docs/screenshots/settings.png", "docs/screenshots/schedule.png"]) {
   check(images.includes(img), `README references ${img}`);
 }
+check(readme.includes("docs/screenshots/basic-mobile.png") && readme.includes("docs/screenshots/settings-mobile.png") && readme.includes("docs/screenshots/schedule-mobile.png"), "README includes mobile screenshots");
+check(readme.includes("docs/screenshots/fans.gif"), "README includes fan animation");
+const gif = fs.readFileSync(path.join(root, "docs/screenshots/fans.gif"));
+check(gif.length > 10000 && (gif.subarray(0, 6).toString("ascii") === "GIF87a" || gif.subarray(0, 6).toString("ascii") === "GIF89a"), "fans.gif is a GIF animation");
 
 function checkPng(rel) {
   if (!exists(rel)) return;
@@ -160,7 +166,8 @@ function checkPng(rel) {
   check(sawIhdr && sawIdat && sawIend, `${rel}: complete PNG structure`);
   check(width >= 200 && height >= 200 && width <= 4000 && height <= 4000, `${rel}: reasonable dimensions (${width}x${height})`);
 }
-for (const img of ["docs/screenshots/basic.png", "docs/screenshots/settings.png", "docs/screenshots/schedule.png"]) checkPng(img);
+for (const img of ["docs/screenshots/basic.png", "docs/screenshots/settings.png", "docs/screenshots/schedule.png", "docs/screenshots/basic-mobile.png", "docs/screenshots/settings-mobile.png", "docs/screenshots/schedule-mobile.png"]) checkPng(img);
+check(gif.includes("NETSCAPE2.0"), "fans.gif contains animation loop metadata");
 
 check(license.includes("MIT License") && license.includes("Copyright (c) 2026 Marcin Pasiut"), "LICENSE is MIT for Marcin Pasiut");
 check(/^## \[3\.8\.5\]/m.test(changelog), "CHANGELOG contains [3.8.5] entry");
