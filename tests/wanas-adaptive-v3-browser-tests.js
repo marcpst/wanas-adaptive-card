@@ -6132,7 +6132,7 @@
           const headerGap = parseFloat(getComputedStyle(headEl).columnGap);
           const sameHeaderRow = nr.left >= bubble.right + headerGap - 0.3 && Math.abs((nr.top + nr.height / 2) - (bubble.top + bubble.height / 2)) <= 1.2;
           const wholeWordBelow = Math.abs(nr.left - bubble.left) <= 0.8 && nr.top >= bubble.bottom + 1.2;
-          check(!!headEl && !!copyEl && !!headEl.querySelector(":scope > .wa3-icon-circle") && !!headEl.querySelector(":scope > .wa3-tile-name") && !!copyEl.querySelector(":scope > .wa3-tile-value") && !copyEl.querySelector(".wa3-tile-name") && getComputedStyle(tile).flexDirection === "column" && getComputedStyle(headEl).flexWrap === "wrap" && (sameHeaderRow || wholeWordBelow) && Math.abs(vr.left - bubble.left) <= 0.8 && nr.right <= tr.right + 0.5 && vr.right <= tr.right + 0.5 && vr.top >= Math.max(bubble.bottom, nr.bottom) + 7.5 && nr.right <= tr.right + 0.5 && vr.right <= tr.right + 0.5 && vr.top >= nr.bottom + 0.8 && vnr.left >= tr.left && vnr.right <= tr.right + 0.5 && vnr.bottom <= tr.bottom + 0.5 && vr.bottom <= tr.bottom + 0.5, `G35 width ${width} ${key}: nazwa, wartość i jednostka nie nachodzą na ikonę ani siebie`);
+          check(!!headEl && !!copyEl && !!headEl.querySelector(":scope > .wa3-icon-circle") && !!headEl.querySelector(":scope > .wa3-tile-name") && !!copyEl.querySelector(":scope > .wa3-tile-value") && !copyEl.querySelector(".wa3-tile-name") && getComputedStyle(tile).flexDirection === "column" && getComputedStyle(headEl).flexWrap === "wrap" && (sameHeaderRow || wholeWordBelow) && Math.abs(vr.left - bubble.left) <= 0.8 && nr.right <= tr.right + 0.5 && vr.right <= tr.right + 0.5 && vr.top >= Math.max(bubble.bottom, nr.bottom) + 7.5 && vr.top >= nr.bottom + 0.8 && vnr.left >= tr.left && vnr.right <= tr.right + 0.5 && vnr.bottom <= tr.bottom + 0.5 && vr.bottom <= tr.bottom + 0.5, `G35 width ${width} ${key}: nazwa, wartość i jednostka nie nachodzą na ikonę ani siebie`);
           check(vs.flexWrap === "wrap" && valueEl.scrollWidth <= Math.ceil(valueEl.clientWidth) + 1 && numberEl.scrollWidth <= Math.ceil(numberEl.clientWidth) + 1 && vnr.height <= parseFloat(vns.lineHeight) * 2 + 1.5, `G35 width ${width} ${key}: wartość i ewentualna jednostka mieszczą się w maksymalnie dwóch liniach bez overflow`);
           const nameLineHeight = parseFloat(ns.lineHeight); const lines = Math.round(nr.height / nameLineHeight);
           check(ns.whiteSpace === "normal" && ns.overflowWrap === "normal" && ns.wordBreak === "normal" && ns.hyphens === "manual" && ns.textOverflow === "clip" && lines >= 1 && lines <= 2 && nr.height <= nameLineHeight * 2 + 1.1 && nameEl.scrollHeight <= Math.ceil(nameEl.clientHeight) + 1 && nameEl.scrollWidth <= Math.ceil(nameEl.clientWidth) + 1 && !text(nameEl).includes("…"), `G35 width ${width} ${key}: pełna nazwa mieści się w 1–2 liniach bez ellipsis (${lines} linii: ${text(nameEl)})`);
@@ -6305,7 +6305,7 @@
         probe.style.fontFamily = ns.fontFamily; probe.style.fontSize = ns.fontSize; probe.style.fontWeight = ns.fontWeight; probe.style.letterSpacing = ns.letterSpacing;
         probe.textContent = word; document.body.appendChild(probe); const width = probe.getBoundingClientRect().width; probe.remove(); return width;
       };
-      const inspect = (label, requireSameRow) => {
+      const inspect = (label) => {
         const tiles = qa(card, "[data-wa3-function]");
         check(tiles.length === 6, `G37 ${label}: sześć małych kafelków`);
         let frost = null; let heater = null;
@@ -6323,40 +6323,43 @@
           check(ts.display === "flex" && ts.flexDirection === "column" && ts.alignItems === "flex-start" && ts.justifyContent === "space-between" && Math.abs(parseFloat(ts.rowGap) - 8) <= 0.2, `G37 ${label} ${key}: pionowy flex kafelka jak .pw-metric-tile (column, flex-start, space-between, gap 8 px)`);
           check(hs.display === "flex" && hs.alignItems === "center" && hs.flexWrap === "wrap" && gap >= 0.4 && gap <= 7.2 && Math.abs(parseFloat(hs.rowGap) - 2) <= 0.2, `G37 ${label} ${key}: nagłówek flex row center z odstępem ikona–nazwa ${gap} px i bezpiecznym zawijaniem`);
           check(Math.abs(cr.width - 40) <= 0.8 && Math.abs(cr.height - 40) <= 0.8 && cr.left >= tr.left - 0.5 && cr.right <= tr.right + 0.5 && cr.top >= tr.top - 0.5 && cr.bottom <= tr.bottom + 0.5, `G37 ${label} ${key}: bańka ikony pozostaje 40×40 w lewym górnym obszarze kafelka`);
+          const longestWord = text(name).split(/\s+/).reduce((a, b) => a.length >= b.length ? a : b, "");
+          const longestWidth = measureWord(name, longestWord);
           const sameRow = nr.left >= cr.right + gap - 0.35 && Math.abs((nr.top + nr.height / 2) - (cr.top + cr.height / 2)) <= 1.2;
-          if (requireSameRow) check(sameRow, `G37 ${label} ${key}: nazwa znajduje się po prawej stronie ikony w tym samym górnym wierszu`);
-          else check(sameRow || (Math.abs(nr.left - cr.left) <= 0.8 && nr.top >= cr.bottom + 1.2), `G37 ${label} ${key}: nazwa pozostaje w całości obok ikony albo w całości w kolejnej linii nagłówka`);
+          const wholeWordBelow = Math.abs(nr.left - cr.left) <= 0.8 && nr.top >= cr.bottom + 1.2;
+          const fitsBeside = cr.width + gap + longestWidth <= hr.width + 0.65;
+          check(sameRow || (!fitsBeside && wholeWordBelow), `G37 ${label} ${key}: nazwa jest w tym samym rzędzie po prawej stronie ikony, gdy mieści się w całości (${longestWidth.toFixed(1)} px / dostępne ${(hr.width - cr.width - gap).toFixed(1)} px)${fitsBeside ? "" : "; szerszy font platformy przenosi całe słowo do kolejnej linii nagłówka"}`);
           check(nr.right <= tr.right - 0.5 && nr.top >= tr.top + 0.5 && nr.bottom <= vr.top - 7.5, `G37 ${label} ${key}: nazwa mieści się w nagłówku nad wartością bez kolizji`);
           const aligned = Math.abs(vr.left - cr.left) <= 0.8 && Math.abs(vr.left - hr.left) <= 0.8 && Math.abs(nrNum.left - vr.left) <= Math.ceil(parseFloat(vs.columnGap));
-          check(aligned && nr.left - vr.left >= 40, `G37 ${label} ${key}: wartość zaczyna się przy lewej krawędzi treści pod ikoną (${(vr.left - tr.left).toFixed(1)} px), a nie pod nazwą (nazwa ${(nr.left - vr.left).toFixed(1)} px w prawo)`);
+          const valueNotUnderName = sameRow ? nr.left - vr.left >= 40 : Math.abs(nr.left - vr.left) <= 0.8;
+          check(aligned && valueNotUnderName, `G37 ${label} ${key}: wartość zaczyna się przy lewej krawędzi treści pod ikoną (${(vr.left - tr.left).toFixed(1)} px)${sameRow ? `, a nie pod nazwą (nazwa ${(nr.left - vr.left).toFixed(1)} px w prawo)` : "; nazwa przeniosła się w całości do kolejnej linii nagłówka, więc również startuje z lewej"}`);
           const below = vr.top >= Math.max(cr.bottom, nr.bottom) + 7.5 && vr.right <= tr.right - 0.5 && vr.bottom <= tr.bottom - 0.5 && nrNum.right <= tr.right - 0.5 && nrNum.bottom <= tr.bottom - 0.5;
           check(below, `G37 ${label} ${key}: cała wartość i jednostka leżą w dolnym wierszu pod ikoną i nazwą, w granicach kafelka`);
           check(ns.whiteSpace === "normal" && ns.overflowWrap === "normal" && ns.wordBreak === "normal" && ns.hyphens === "manual" && ns.textOverflow === "clip" && !text(name).includes("…"), `G37 ${label} ${key}: nazwa używa naturalnego zawijania tylko między słowami, bez anywhere/hyphenation/ellipsis`);
           check(tile.scrollWidth <= Math.ceil(tile.clientWidth) + 1 && name.scrollWidth <= Math.ceil(name.clientWidth) + 1 && name.scrollHeight <= Math.ceil(name.clientHeight) + 1 && value.scrollWidth <= Math.ceil(value.clientWidth) + 1, `G37 ${label} ${key}: brak poziomego i pionowego overflow kafelka, nazwy oraz wartości`);
           const lineHeight = parseFloat(ns.lineHeight); const lines = Math.round(nr.height / lineHeight);
           check(lines >= 1 && lines <= 2 && nr.height <= lineHeight * 2 + 1.1, `G37 ${label} ${key}: nazwa zajmuje 1–${lines} pełnych linii (maks. 2)`);
-          const longestWord = text(name).split(/\s+/).reduce((a, b) => a.length >= b.length ? a : b, "");
-          check(nr.width + 0.65 >= measureWord(name, longestWord), `G37 ${label} ${key}: szerokość nazwy mieści najdłuższe słowo „${longestWord}” w całości — brak podziału wewnątrz wyrazu`);
+          check(nr.width + 0.65 >= longestWidth, `G37 ${label} ${key}: szerokość nazwy mieści najdłuższe słowo „${longestWord}” w całości — brak podziału wewnątrz wyrazu`);
           if (key === "frost_protection") frost = { name, nr, lines, wordWidth: measureWord(name, "Antyzamarzanie") };
           if (key === "primary_heater") heater = { name, nr, lines };
           check(text(value).length > 0 && tile.getAttribute("title") === tile.getAttribute("aria-label") && tile.getAttribute("title").includes(text(name)) && tile.getAttribute("title").includes(text(value)), `G37 ${label} ${key}: pełna treść pozostaje w title/aria-label, a model wartości nie jest zmieniany`);
         }
-        if (requireSameRow && frost) check(text(frost.name) === "Antyzamarzanie" && frost.lines === 1 && frost.nr.width + 0.65 >= frost.wordWidth, `${label}: „Antyzamarzanie” jest w całości w jednej linii obok ikony, bez podziału na „Antyzamarzan / ie”`);
-        if (requireSameRow && heater) check(text(heater.name) === "Nagrzewnica pierwotna" && heater.lines >= 1 && heater.lines <= 2, `${label}: pełna nazwa „Nagrzewnica pierwotna” mieści się w maksymalnie dwóch liniach`);
+        if (frost) check(text(frost.name) === "Antyzamarzanie" && frost.lines === 1 && frost.nr.width + 0.65 >= frost.wordWidth, `${label}: „Antyzamarzanie” jest w całości w jednej linii, bez podziału na „Antyzamarzan / ie”`);
+        if (heater) check(text(heater.name) === "Nagrzewnica pierwotna" && heater.lines >= 1 && heater.lines <= 2, `${label}: pełna nazwa „Nagrzewnica pierwotna” mieści się w maksymalnie dwóch liniach`);
         return { frost, heater };
       };
 
       // Desktop i mobile na domyślnym motywie HA (także wąskie auto-fit 130–156 px).
       for (const width of [240, 320, 390, 480, 610, 750, 900, 980]) {
         api.setStageWidth(width); await api.waitFrames(2);
-        inspect(`default-light width ${width}`, true);
+        inspect(`default-light width ${width}`);
       }
       // Desktop 610 i mobile 390 na domyślnych motywach HA oraz wszystkich profilach Halcyon.
-      for (const theme of ["default-light", "default-dark", "halcyon-modern-dark", "halcyon-modern-light", "halcyon-tactile-dark"]) {
+      for (const theme of ["default-light", "default-dark", "accent", "halcyon-modern-dark", "halcyon-modern-light", "halcyon-tactile-dark"]) {
         api.applyTheme(theme); await api.waitFrames(2); await api.waitMs(320);
         for (const width of [610, 390]) {
           api.setStageWidth(width); await api.waitFrames(3);
-          inspect(`${theme} width ${width}`, true);
+          inspect(`${theme} width ${width}`);
         }
       }
       api.applyTheme("default-light"); api.setStageWidth(610); await api.waitFrames(3);
