@@ -2,6 +2,26 @@
 
 All notable changes to WANAS Adaptive Card are documented here.
 
+## [3.8.16] — 2026-12-30
+
+**Independent-operation verification, focused tests and documentation**
+
+### Changed
+
+- Audited the optional Halcyon visual layer without changing the card's UI behaviour: all inherited `--halcyon-*` and `--hx-g` uses remain optional CSS variables with Home Assistant/native fallbacks. Added explicit browser verification in standard Home Assistant light/dark with no Halcyon properties, elements or scripts loaded, at 280, 390 and 610 px for the main view, telemetry, tiles, schedule, settings, diagnostics, modals and interactions.
+- Replaced the oversized assertion suites with focused regressions: Node tests went from 1332 to 65 assertions, and the primary Chromium browser suite from 10285 to 919 assertions. The browser suite now covers core functional journeys plus standard HA and representative Halcyon Modern, Minimal and Tactile profiles (light/dark) at 280, 390 and 610 px. It checks visibility, readability/contrast, meaningful collisions, clipping and overflow instead of exact cross-platform font metrics or every CSS property.
+- Reduced the real-theme test snapshot from 21 variants to the six selected Modern/Minimal/Tactile modes, removed unused graphic-upload fixtures and old theme/native-component mocks, and replaced the custom Marionette runner with Playwright.
+- Simplified GitHub Actions to one minimal CI workflow: checkout, `npm ci`, build and package validation. Removed browser/Firefox jobs and the separate Marketplace workflow; the existing tag-driven GitHub Release workflow is unchanged. A test-only `requirements-test.txt` remains available for optional local browser checks; the published card has no runtime dependencies.
+
+### Compatibility
+
+- Card version: `3.8.16`.
+- No changes to card functionality, `SCHEMA_VERSION = 4`, public custom elements/API, backend/integration, Modbus, entities, services, controls, schedule logic or settings persistence. Standard Home Assistant requires no Halcyon installation.
+
+### Documentation
+
+- Rewrote the English README around what the card is, explicit requirements (including that Halcyon is optional), Marketplace/HACS/manual installation and updating, supported configuration, compatibility boundaries, troubleshooting and the focused test workflow. No `README.pl.md` exists.
+
 ## [3.8.15] — 2026-12-30
 
 **Visual architecture and Halcyon compatibility**

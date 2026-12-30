@@ -1,12 +1,12 @@
 # WANAS Adaptive Card
 
-A custom Home Assistant Lovelace card for WANAS ventilation units. It gives you a clear overview of your unit, its sensors and its weekly schedule, with quick access to settings, Cooling and Fireplace modes. The card is an independent frontend project that works with the original [WANAS Home Assistant Integration](https://github.com/micpub/homeassistant-wanas).
+An independent Home Assistant Lovelace card for **WANAS 355 XF** ventilation units. It works with the original [WANAS Home Assistant Integration](https://github.com/micpub/homeassistant-wanas), which provides the device connection and exposes the entities and services used by the card. The integration is not bundled here.
 
-[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=marcpst&repository=wanas-adaptive-card&category=plugin)
+The card shows temperatures, fan speeds and airflows on a ventilation diagram, with heat-recovery efficiency, ΔT history, function tiles, weekly schedule and settings in one compact interface.
 
 ## Screenshots
 
-The screenshots below show the card in Home Assistant with the [Halcyon theme](https://github.com/M1ck0/halcyon). Without Halcyon, the card uses standard Home Assistant theme tokens.
+The screenshots in this repository were captured with the optional [Halcyon theme](https://github.com/M1ck0/halcyon). WANAS Adaptive Card also works in standard Home Assistant light and dark themes.
 
 <p><img src="docs/screenshots/basic.png" alt="WANAS Adaptive Card — main view" width="240" align="top"> <img src="docs/screenshots/settings.png" alt="WANAS Adaptive Card — Settings section" width="240" align="top"> <img src="docs/screenshots/schedule.png" alt="WANAS Adaptive Card — Weekly schedule" width="240" align="top"></p>
 
@@ -16,59 +16,60 @@ The screenshots below show the card in Home Assistant with the [Halcyon theme](h
 
 ## Features
 
-- **Main view** — current temperatures, fan speeds, airflows, heat-recovery efficiency and ΔT history at a glance.
-- **Settings** — switch functions and adjust airflow speeds, comfort temperature and operating modes from one place.
-- **Weekly schedule** — view and edit the weekly schedule directly from the card.
-- **Cooling and Fireplace** — quick header buttons open the existing Cooling and Fireplace controls.
-- **Other available functions** — bypass, ground heat exchanger (GWC), humidifier, zone damper, heater, vacation, party and manual fan controls, depending on what your unit and integration expose.
-- **Visual editor** — configure the card, diagram layout, animations, tile visibility and appearance without writing YAML.
-- **Theme support** — uses Home Assistant theme tokens, optionally adapts to Halcyon theme tokens, and has standard fallbacks.
+- **Ventilation overview** — supply, extract, outdoor and exhaust temperatures, fan state, airflow and a responsive unit diagram.
+- **Heat recovery and ΔT** — efficiency gauge, temperature difference and optional read-only history from Home Assistant recorder data when available.
+- **Compact function tiles** — filter use, bypass, frost protection, primary heater, vacation and cooling according to the entities exposed by the integration.
+- **Settings** — switches and numeric settings for supported functions, fan levels, comfort temperature and operating modes. Changes are sent through the existing Home Assistant entities and services.
+- **Weekly schedule** — seven-day view with automatic saves to the WANAS integration. Schedule editing stays unavailable when the integration does not expose the required schedule entity.
+- **Header shortcuts** — quick access to the existing Cooling and Fireplace settings, plus Settings and Schedule navigation pills.
+- **Diagnostics** — optional disclosure for device registry information, entity availability, communication status, integration limitations and mapping summary. It reads existing Home Assistant data and performs no device writes.
+- **Visual editor** — configure card visibility, diagram, appearance and advanced YAML/JSON while preserving unknown fields.
+- **Themes** — standard Home Assistant tokens by default, with optional inherited Halcyon visual tokens when that theme is active.
 
-### Theme and layout architecture
+## Optional Halcyon integration
 
-The card owns its visual role contract in `WA3_ROLE_TOKENS_CSS` (`src/wanas-adaptive-card.js`). A role reads an inherited Halcyon token when one is present; otherwise it resolves to a Home Assistant token or a native numeric fallback. Halcyon is not imported, detected at runtime or required, and no runtime or test dependency is added to the published card.
+**Halcyon is not required to install or use WANAS Adaptive Card.** It is not listed as a dependency, does not need to be installed, and the card does not import Halcyon code or require any `halcyon-*` elements.
 
-- **Typography** — card and section titles, status pills, large sensor readings, compact tile readings and their units follow the corresponding native Halcyon roles. The large efficiency/ΔT readings use `number-font → display font` at `30 px`, `number-weight → 600 + --halcyon-weight-shift`, line-height `1.1` and `display-spacing`. Compact tile readings use `number-font → num-font → body font`, `number-weight → num-weight → 650 + --halcyon-weight-shift`, line-height `1.2` and `num-spacing`. Units inherit their reading's colour and follow the native `15 px / 500 + shift / opacity .7` or `12 px / 600 + shift / opacity .8` roles. Neutral labels, helper text and ordinary controls continue to use Home Assistant's typographic scale with the Halcyon weight shift and font roles; function-tile labels retain natural word wrapping.
-- **Responsive scale** — the card root is the named inline-size container `wa3-card`. Compact readings are `19 px` on wide cards and switch to `17 px` when that container is at most `520 px`, like Halcyon's compact `.dd b` scale. The top status/date/time row keeps each pill intact and moves the date/time pair together below the status when the container is too narrow; it does not use ellipsis or split a date. Telemetry uses `auto-fit` with a content-driven `160 px` minimum, so the two large tiles stack when needed. Schedule days and periods use their own unnamed inline-size containers. The ventilator diagram retains its existing native Home Assistant responsive overrides.
-- **Geometry** — card and surface padding, tile gaps and radii, icon wells, panels and matching controls use inherited `--halcyon-pad`, `--halcyon-gap`, `--halcyon-round`, `--halcyon-circle` and `--halcyon-pill` in place of fixed values. The root follows `--halcyon-zoom`. Modern and standard Home Assistant therefore keep the accepted proportions while profiles with other token values change geometry. Explicit px overrides in appearance configuration remain literal user choices; legacy controls that do not yet have a native Halcyon counterpart keep their Home Assistant sizing and the weight shift.
-- **Surfaces and effects** — tile, raised, well and dialog roles read `surface-2`, `surface-3`, `surface`/`dialog`, while text, accent, line, tile-shadow, well-shadow and active `on` / `on-ink` / `on-shadow` roles use their semantic Halcyon tokens with Home Assistant fallbacks. The optional `--hx-g` sheen is applied only where a component has a native active state. Neutral cards, banners and controls no longer use accent tints as decoration; semantic warning/error/success colours remain limited to those states.
+When Halcyon is installed and active, the card can use its inherited CSS tokens for typography, spacing, radii, semantic surfaces, shadows and active states. When a token is absent — or when Halcyon is not installed at all — those roles fall back to standard Home Assistant tokens and native values. Removing or changing the theme therefore changes appearance only; it does not disable functionality.
 
-The 3.8.15 validation uses a test-only snapshot of the 11 shipped profiles and 21 profile/mode variants from Halcyon v1.15.2 (`961c90edac31cedf4b092dc1ff33e53cfea7b8a5`). It contains token values, not Halcyon runtime code. The card remains independent of the theme and functional without it.
-
-Configuration schema, public card options and Home Assistant service/entity contracts are unchanged.
+The visual layer targets the Halcyon **v1.15.2** token contract. Automated visual checks cover representative **Modern**, **Minimal** and **Tactile** profiles in light and dark mode, in addition to standard Home Assistant light/dark without any Halcyon variables. A theme is optional visual enrichment, not a runtime feature dependency.
 
 ## Requirements
 
-- Home Assistant. The card is tested with Home Assistant 2026.12.2.
-- The original [WANAS Home Assistant Integration](https://github.com/micpub/homeassistant-wanas) installed and configured with a supported WANAS ventilation unit.
-- A modern browser.
+- **Home Assistant with Lovelace dashboards.** The card is tested with Home Assistant 2026.12.2. No older Home Assistant release is currently declared as a guaranteed minimum; other versions may work but are not validated by this project.
+- **The original [WANAS Home Assistant Integration](https://github.com/micpub/homeassistant-wanas)** installed, configured and connected to the unit. The card is a frontend only and cannot communicate with the ventilation unit directly.
+- **A supported WANAS unit and matching integration entities.** The targeted and tested configuration is **WANAS 355 XF**. Features appear only when the installed integration version exposes the corresponding entities and services.
+- **No entity mapping is normally required for one unit.** The card resolves roles from Home Assistant's device/presentation entity registries using the integration platform, device ID and translation key. Multiple units can be distinguished with `device:` or explicit entity overrides.
+- **No Halcyon installation is required.** Standard Home Assistant supplies the base theme tokens; WANAS also contains native numeric fallbacks for roles Halcyon would otherwise provide.
 
-**Important:** this repository contains the frontend card only. The WANAS integration handles communication with the ventilation unit and provides its entities and services. WANAS Adaptive Card does not replace the integration or work as a standalone backend. Available features depend on the entities exposed by your installed integration version.
+The integration and the card are independent projects. The original integration authors do not co-author this card.
 
 ## Installation
 
-<!-- ha-marketplace:exclude-start -->
+Home Assistant must already have the WANAS integration configured. Install one JavaScript asset, `wanas-adaptive-card.js`; there is no build step or runtime package installation for end users.
 
-### Install from the Home Assistant Marketplace or HACS
+### Home Assistant Marketplace or HACS
 
 1. Install and configure the original WANAS Home Assistant Integration first.
-2. On Home Assistant 2026.11 or newer, open **Settings → Marketplace**, choose **Add from link**, and paste `https://github.com/marcpst/wanas-adaptive-card` (category **Dashboard** / plugin if asked). Once the card is in the default catalog, you can find it by searching for **WANAS Adaptive Card**.
-   On older Home Assistant versions with HACS, open HACS → **Custom repositories**, add the same URL with category **Dashboard**, then install **WANAS Adaptive Card** 3.8.15.
-3. Reload your browser page. A Home Assistant restart is normally not needed for a static card.
-4. Edit a dashboard, choose **Add card**, and search for **WANAS Adaptive**. Alternatively, add a Manual card with the YAML from [Configuration](#configuration).
+2. On Home Assistant 2026.11 or newer, open **Settings → Marketplace**, choose **Add from link**, and paste `https://github.com/marcpst/wanas-adaptive-card` (category **Dashboard** / plugin if asked). If the card is available in your catalog, search for **WANAS Adaptive Card** instead.
+   On older Home Assistant versions with HACS, open HACS → **Custom repositories**, add the same URL with category **Dashboard**, then install **WANAS Adaptive Card** 3.8.16.
+3. Reload the browser page. A Home Assistant restart is normally not needed for a static card.
+4. Edit a dashboard, choose **Add card**, and search for **WANAS Adaptive**. Alternatively add a Manual card using the YAML below.
 
 ### Manual installation
 
-1. Download `dist/wanas-adaptive-card.js` from the [latest release](https://github.com/marcpst/wanas-adaptive-card/releases/latest).
-2. Copy it to `/config/www/wanas-adaptive-card/wanas-adaptive-card.js`.
-3. In Home Assistant open **Settings → Dashboards → Resources**, add a **JavaScript module** with URL `/local/wanas-adaptive-card/wanas-adaptive-card.js?v=3.8.15`.
-4. Reload your browser and add a Manual card with the YAML below.
+1. Download `wanas-adaptive-card.js` from the [latest GitHub Release](https://github.com/marcpst/wanas-adaptive-card/releases/latest). The published release asset is the card's `dist/wanas-adaptive-card.js` file and its name is `wanas-adaptive-card.js`.
+2. Copy it into your Home Assistant configuration, for example `/config/www/wanas-adaptive-card/wanas-adaptive-card.js`.
+3. Open **Settings → Dashboards → Resources** and add a **JavaScript module** with URL `/local/wanas-adaptive-card/wanas-adaptive-card.js?v=3.8.16`.
+4. Reload the browser and add a Manual card.
 
-<!-- ha-marketplace:exclude-end -->
+### Updating
+
+Install the newer release through the same method you used before. For a manual installation, replace the JS file and increment the resource query string, for example `?v=3.8.16` → `?v=3.8.17`, then hard-refresh the browser. The version query avoids a stale cached module.
 
 ## Configuration
 
-The card keeps the custom element name `wanas-adaptive-v3-card` for compatibility with existing dashboards. A minimal card is:
+The custom element name remains `wanas-adaptive-v3-card` for compatibility with existing dashboards. A minimal card is:
 
 ```yaml
 type: custom:wanas-adaptive-v3-card
@@ -80,9 +81,7 @@ name: Ventilation
 
 ### Device and entities
 
-The card automatically finds your WANAS device and its entities through Home Assistant's device and presentation entity registries. For the selected device it matches `platform: wanas`, `device_id` and the integration's `translation_key` to each presentation role, then uses the actual `entity_id` stored in Home Assistant. Install the WANAS integration first; no entity mapping is needed for a standard single-unit setup. The card does not guess entity IDs from states or use hardcoded fallback identifiers.
-
-If you have more than one WANAS unit, choose the unit in the card's visual editor (**WANAS device**) or set it in YAML:
+The card automatically finds a WANAS device through Home Assistant's device and presentation entity registries. For multiple units, select the unit in the visual editor (**WANAS device**) or set its registry ID:
 
 ```yaml
 type: custom:wanas-adaptive-v3-card
@@ -90,7 +89,7 @@ schema_version: 4
 device: your_device_registry_id
 ```
 
-Entity IDs are read from Home Assistant, so renamed or non-standard IDs work without extra configuration. You can still override individual roles explicitly under `entities:` with the card's role keys. Registry entries are used first and explicit YAML mappings take precedence over them; `null` disables a role. For example:
+Entity IDs are read from Home Assistant, so renamed IDs work without extra configuration. Explicit YAML mappings take precedence over registry lookup; `null` disables a role. Example overrides using role keys defined by the card:
 
 ```yaml
 type: custom:wanas-adaptive-v3-card
@@ -101,11 +100,9 @@ entities:
   cooler_mode: number.my_cooling_mode
 ```
 
-Use the role keys defined by the card and the existing entity IDs from your Home Assistant installation. For example, `weekly_schedule` overrides the weekly-schedule entity, `outdoor_temp` the outdoor temperature, and `cooler_mode` the Cooling control.
-
 ### Sections and options
 
-Show or hide the main sections with the visual editor or the `sections` map:
+Show or hide main sections with the visual editor or the `sections` map. Defaults are shown here; diagnostics is opt-in:
 
 ```yaml
 type: custom:wanas-adaptive-v3-card
@@ -120,32 +117,51 @@ sections:
   diagnostics: false
 ```
 
-The visual editor also provides controls for the diagram image and positions, responsive overrides, animations, function-tile layout and appearance, custom tiles and diagnostics. Advanced YAML/JSON output is available in the editor's last section; unknown fields in existing configurations are preserved.
+The visual editor also exposes diagram image/position settings, responsive overrides, animations, function-tile layout and appearance, custom tiles and diagnostics. Its advanced YAML/JSON view preserves unknown fields from existing configurations.
 
-To save changes, select **Save** in the dashboard editor. Clicking a header pill or opening a section only changes the local view and does not change the ventilation unit.
+Select **Save** in the dashboard editor to keep card settings. Header pills and section switches only change the local view; changing a ventilation setting or schedule cell invokes the existing Home Assistant entity/service and writes to the unit through the WANAS integration.
 
 ### Diagnostics
 
-When `sections.diagnostics` is enabled, the card shows a full-width **Diagnostyka** disclosure at the bottom of the card. It starts collapsed, follows the PowerWalker UPS Card diagnostic pattern and is independent of the header Settings/Schedule pills. It reads only existing Home Assistant data: WANAS device-registry metadata, entity states, connection attributes, the device-time heartbeat, active device errors, configuration warnings/errors and integration limitations.
+With `sections.diagnostics: true`, a full-width **Diagnostyka** disclosure appears at the bottom of the card. It starts collapsed and is independent of the Settings and Schedule pills. It only reads available Home Assistant data: device metadata, states, connection attributes, heartbeat, configuration and mapping information.
 
-The expanded panel is organized into six sections: **Informacje o urządzeniu**, **Komunikacja i połączenie**, **Wersje oprogramowania**, **Walidacja i dostępność encji**, **Ostrzeżenia i ograniczenia integracji** and **Podsumowanie diagnostyki**. Each parameter is presented as an uppercase label above its value, with long identifiers wrapping on narrow screens and the existing card/Halcyon theme tokens controlling colors, typography and status tones. The communication section separates the last connection error and reconnect-attempt count into readable rows instead of exposing raw backend attribute names. The software section shows the card version from `VERSION`; the WANAS integration version is shown as `Niedostępna` because neither Home Assistant's presentation registries nor the current integration exposes a reliable integration-version value.
+The panel groups device information, communication, versions, entity availability, limitations and a diagnostic summary. Statuses distinguish healthy, optional, unavailable, unknown, missing, stale and communication-error conditions. Long entity identifiers wrap on narrow cards.
 
-Diagnostics distinguishes `OK`, `UNKNOWN`, `UNAVAILABLE`, `MISSING`, `OPTIONAL`, `STALE`, `COMMUNICATION ERROR` and `UNSUPPORTED`. Mapping rows report how many roles were resolved from the Home Assistant registry, explicitly overridden in YAML, intentionally disabled with YAML `null`, or left without a mapping. A role absent from the registry is `MISSING` even if an old state still exists under a historical entity ID. Required entities without a value are reported separately as `UNKNOWN`, `UNAVAILABLE` or `MISSING`; the twelve optional external sensor roles are explicitly marked optional and listed under **Opcjonalne encje bez wartości** with the sensor name as the label and `state · entity_id` as the value, without alarms. Integration limitations are listed as named items with their descriptions, and the final dynamic summary reflects communication, required-entity availability and active errors or warnings; the healthy message is shown only when no problem is detected. The device serial number row only shows `serial_number` supplied by Home Assistant; it never substitutes the normalized integration device identifier. Communication status is derived from `connection_status` together with its `last_error` and `reconnect_attempts` attributes; a missing, unknown or unavailable connection entity is not presented as a confirmed communication error. `STALE` is only reported when the existing `device_time` minute heartbeat is reliable and stops advancing while communication is confirmed `OK`. Stable sensor values are not marked stale merely because their `last_updated` timestamp is old, and without a reliable freshness signal diagnostics does not claim `STALE`. The `diagnostics.stale_after_minutes` option (default `15`) controls the heartbeat freshness threshold. The section is read-only and does not call services or write to the unit.
+## Compatibility and architecture
+
+- **Independent frontend:** the card has its own role contract in `WA3_ROLE_TOKENS_CSS`; Halcyon is optional and never a runtime package dependency. See [Optional Halcyon integration](#optional-halcyon-integration).
+- **Stable configuration:** `SCHEMA_VERSION = 4` and the public card/editor elements are unchanged. Existing schema 4 configuration remains compatible; older schemas are migrated in memory by the editor.
+- **Functional boundary:** version **3.8.15** changed only the frontend visual layer and presentation behaviour. It did not change the micpub backend/integration, Modbus communication, entity identifiers, services, ventilation/cooling/fireplace control, schedule logic or settings persistence. Version **3.8.16** updates tests, CI and documentation only apart from its version identifier.
+- **No direct device access:** the card uses Home Assistant states and calls existing integration services through the frontend. It has no fetch/WebSocket device transport, CDN import or bundled backend.
+- **Local responsiveness:** layout adapts to the card's own inline-size containers and content flow; it does not depend on a particular operating system or exact font metrics.
 
 ## Troubleshooting
 
-- **No WANAS device found** — make sure the original WANAS integration is installed, configured and connected to your unit. With multiple units, select the right one in the visual editor or with `device:`.
-- **Entities show as unavailable** — check the WANAS integration and the entity IDs in Home Assistant. If needed, override the affected roles under `entities:`.
-- **The card does not appear or looks outdated** — confirm the JavaScript module resource is loaded, update the resource's version query string, and reload the browser page with cache disabled.
-- **Some features are missing** — features are shown only when the installed WANAS integration version and unit expose the corresponding entities.
-- **Theme looks different from the screenshots** — the screenshots use Halcyon. The card also works with standard Home Assistant themes; select your preferred theme in your Home Assistant profile.
+- **No WANAS device or missing entities** — verify that the original integration is installed, connected and exposing its entities. With multiple units choose the correct `device:`; if an entity has a non-standard role mapping, override it under `entities:`.
+- **Unavailable or unknown data** — the card stays rendered and marks affected tiles, readings, diagnostics and schedule as unavailable/unknown/missing. Check the integration connection and the source entity in Home Assistant; the card cannot repair missing backend data.
+- **Card does not appear or an old version loads** — confirm the JavaScript resource URL is reachable under `/local/...`, check **Settings → Dashboards → Resources**, bump the `?v=` query after updating, and reload with cache disabled. Look for a 404 or JavaScript error in the browser developer console.
+- **Card did not refresh after an edit or data change** — reload the browser page, verify the dashboard resource version and inspect Home Assistant logs/state history. The card redraws from Home Assistant state updates; a stale cached JS asset can keep the previous version active.
+- **Appearance differs from the screenshots** — screenshots use the optional Halcyon theme. With standard Home Assistant the card uses standard tokens and may look different in colour, fonts, spacing and radii. Different active themes intentionally produce different visual results without changing functionality.
+
+## Development and testing
+
+The published artifact is plain JavaScript generated from `src/wanas-adaptive-card.js` into `dist/wanas-adaptive-card.js` by `npm run build`. Node 22 or newer is used for development.
+
+```sh
+npm run check          # build, package validation, focused Node tests
+python3 -m pip install -r requirements-test.txt
+python3 -m playwright install chromium
+python3 scripts/run-browser-tests.py --browser chromium
+```
+
+The Node suite focuses on package/runtime metadata, configuration migration, entity mapping, controls, diagnostics, degraded states and schedule service payloads. The browser suite uses an isolated mock Home Assistant harness and Playwright: Chromium is the primary environment, while Firefox is an optional compatibility run (`--browser firefox`). Browser tests cover core user interactions, standard Home Assistant light/dark without Halcyon, and representative Modern/Minimal/Tactile Halcyon profiles at 280, 390 and 610 px. They check functional behaviour, visibility, readability/contrast, meaningful text collisions and horizontal overflow rather than exact cross-platform font metrics.
 
 ## Credits & Acknowledgements
 
 - **WANAS Home Assistant Integration** — [micpub/homeassistant-wanas](https://github.com/micpub/homeassistant-wanas). The original backend integration communicates with the WANAS unit and provides the entities and services used by this card. This card is an independent frontend project and is not an official part of that integration.
-- **Halcyon Theme** — [M1ck0/halcyon](https://github.com/M1ck0/halcyon). The screenshots were captured with the Halcyon theme. The card optionally uses Halcyon theme tokens and styles when Halcyon is installed, and includes fallbacks so it works without Halcyon. Halcyon is an independent project and is not part of this repository.
+- **Halcyon Theme** — [M1ck0/halcyon](https://github.com/M1ck0/halcyon). The screenshots use Halcyon. WANAS optionally consumes compatible inherited theme tokens and includes standard Home Assistant/native fallbacks, so Halcyon is not required. Halcyon is an independent project and is not bundled with this repository.
 
-The authors of the WANAS integration and Halcyon are not co-authors of WANAS Adaptive Card. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for license and attribution notices.
+See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the full attribution and license notices, including the test-only Halcyon token snapshot derived from MIT-licensed theme values.
 
 ## License
 

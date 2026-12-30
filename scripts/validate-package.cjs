@@ -23,7 +23,7 @@ const notices = read("THIRD_PARTY_NOTICES.md");
 const version = pkg.version;
 
 check(pkg.name === "wanas-adaptive-card", "package.json name");
-check(version === "3.8.15", "package version is 3.8.15");
+check(version === "3.8.16", "package version is 3.8.16");
 check(pkg.license === "MIT", "package license is MIT");
 check(!pkg.dependencies && !pkg.devDependencies && !pkg.optionalDependencies, "no npm dependencies");
 check(lock.lockfileVersion >= 3, "package-lock.json present with modern lockfile");
@@ -43,7 +43,6 @@ for (const file of [
   "tests/card_wanas_adaptive_v3_check.cjs", "tests/wanas-adaptive-v3-browser-tests.js",
   "tests/wanas-adaptive-v3-harness.html", "tests/wanas-adaptive-v3-harness.js",
   "tests/wanas-adaptive-v3-network-guard.js", "tests/wanas-adaptive-states.js",
-  "tests/fixtures/unit-custom.png", "tests/fixtures/unit-custom.svg",
   "docs/screenshots/basic.png", "docs/screenshots/settings.png", "docs/screenshots/schedule.png",
   "docs/screenshots/fans.gif",
 ]) check(exists(file), `missing ${file}`);
@@ -179,7 +178,7 @@ for (const img of ["docs/screenshots/basic.png", "docs/screenshots/settings.png"
 check(gif.includes("NETSCAPE2.0"), "fans.gif contains animation loop metadata");
 
 check(license.includes("MIT License") && license.includes("Copyright (c) 2026 Marcin Pasiut"), "LICENSE is MIT for Marcin Pasiut");
-check(/^## \[3\.8\.15\]/m.test(changelog), "CHANGELOG contains [3.8.15] entry");
+check(/^## \[3\.8\.16\]/m.test(changelog), "CHANGELOG contains [3.8.16] entry");
 check(changelog.includes(`## [${version}]`), "CHANGELOG version matches package");
 check(notices.includes("https://github.com/micpub/homeassistant-wanas") && notices.includes("https://github.com/M1ck0/halcyon") && notices.includes("MIT License") && notices.includes("Copyright (c) 2026 M1ck0"), "third-party notices contain upstream links and Halcyon MIT notice");
 for (const needle of ["WANAS Home Assistant Integration", "Halcyon Theme", "https://github.com/micpub/homeassistant-wanas", "https://github.com/M1ck0/halcyon", "Credits & Acknowledgements", "fallbacks", "independent"]) {
