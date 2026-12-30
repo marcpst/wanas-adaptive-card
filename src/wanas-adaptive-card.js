@@ -1,4 +1,4 @@
-/* WANAS Adaptive Card 3.8.14
+/* WANAS Adaptive Card 3.8.15
  * Independent Lovelace card for WANAS 355V XF, built from scratch for Home Assistant 2026.12.2.
  * Theme tokens only, native HA components with HTML fallbacks, mock-only tests.
  * No imports, no network, no direct Modbus, no automatic device writes.
@@ -7,7 +7,7 @@
 (function () {
   "use strict";
 
-  const VERSION = "3.8.14";
+  const VERSION = "3.8.15";
   const SCHEMA_VERSION = 4;
   const CARD_TYPE = "wanas-adaptive-v3-card";
   const EDITOR_TYPE = "wanas-adaptive-v3-card-editor";
@@ -2015,37 +2015,85 @@
     --wa3-fs-32: var(--wa3-fs-4xl);
   `;
 
-  const CARD_CSS = `
+  // WANAS owns this token contract. Halcyon is only an optional source of inherited values;
+  // every role falls back to the existing Home Assistant tokens when it is absent.
+  const WA3_ROLE_TOKENS_CSS = `
+    --wa3-font-body-role: var(--halcyon-font, var(--wa3-font-body));
+    --wa3-font-heading-role: var(--halcyon-font-display, var(--wa3-font-heading));
+    --wa3-font-label-role: var(--halcyon-label-font, var(--wa3-font-body-role));
+    --wa3-font-reading-role: var(--halcyon-number-font, var(--halcyon-font-display, var(--wa3-font-heading-role)));
+    --wa3-font-reading-number-role: var(--halcyon-number-font, var(--halcyon-num-font, var(--wa3-font-body-role)));
+    --wa3-font-meta-number-role: var(--halcyon-number-font, var(--halcyon-num-font, var(--wa3-font-body)));
+    --wa3-weight-body-role: calc(var(--wa3-fw-body) + var(--halcyon-weight-shift, 0));
+    --wa3-weight-medium-role: calc(var(--wa3-fw-medium) + var(--halcyon-weight-shift, 0));
+    --wa3-weight-semibold-role: calc(var(--ha-font-weight-semibold, 600) + var(--halcyon-weight-shift, 0));
+    --wa3-weight-bold-role: calc(var(--wa3-fw-bold) + var(--halcyon-weight-shift, 0));
+    --wa3-weight-strong-role: calc(650 + var(--halcyon-weight-shift, 0));
+    /* Readings on compact tiles: same cascade and fallback 650 as Halcyon shared .dd b rule. */
+    --wa3-weight-tile-number-role: calc(var(--halcyon-number-weight, var(--halcyon-num-weight, 650)) + var(--halcyon-weight-shift, 0));
+    /* A large standalone reading: Sensor .v reads only the global number override (fallback 600). */
+    --wa3-weight-reading-role: calc(var(--halcyon-number-weight, 600) + var(--halcyon-weight-shift, 0));
+    --wa3-weight-emphasis-role: calc(600 + var(--halcyon-weight-shift, 0));
+    --wa3-surface-tile-role: var(--halcyon-surface-2, color-mix(in srgb, var(--primary-text-color, CanvasText) 6%, var(--ha-card-background, var(--card-background-color, Canvas))));
+    --wa3-surface-raised-role: var(--halcyon-surface-3, var(--wa3-surface-tile-role));
+    --wa3-surface-well-role: var(--halcyon-surface, color-mix(in srgb, var(--halcyon-text, var(--primary-text-color, CanvasText)) 8%, transparent));
+    --wa3-text-primary-role: var(--halcyon-text, var(--primary-text-color, CanvasText));
+    --wa3-text-secondary-role: var(--halcyon-text-2, var(--secondary-text-color, CanvasText));
+    --wa3-text-muted-role: var(--halcyon-muted, var(--secondary-text-color, CanvasText));
+    --wa3-text-strong-role: var(--halcyon-strong, var(--halcyon-text, var(--primary-text-color, CanvasText)));
+    --wa3-accent-role: var(--halcyon-accent, var(--primary-color, CanvasText));
+    --wa3-line-role: var(--halcyon-line, var(--divider-color, currentColor));
+    --wa3-radius-card-role: var(--ha-card-border-radius, 12px);
+    --wa3-radius-control-role: var(--ha-border-radius-md, 10px);
+    --wa3-pill-role: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1));
+    --wa3-circle-role: var(--halcyon-circle, 50%);
+    --wa3-tile-shadow-role: var(--halcyon-tile-shadow, none);
+    --wa3-well-shadow-role: var(--halcyon-well-shadow, var(--halcyon-tile-shadow, none));
+    --wa3-active-bg-role: var(--hx-g, none), var(--halcyon-on, var(--state-active-color, var(--primary-color, CanvasText)));
+    --wa3-active-ink-role: var(--halcyon-on-ink, var(--halcyon-ink, var(--text-primary-color, CanvasText)));
+    --wa3-active-shadow-role: var(--halcyon-on-shadow, none);
+    --wa3-surface-dialog-role: var(--halcyon-dialog, var(--halcyon-surface, var(--ha-dialog-surface-background, var(--card-background-color, Canvas))));
+  `;
+
+  // Same optional gap transform Halcyon applies to its own card CSS: only fixed gaps >= 6px.
+  // Fluid micro-spacing and component-owned geometry stay explicit.
+  const scaleCardGaps = (css) => css.replace(/((?:^|[\s;{])(?:row-|column-)?gap:\s*)([0-9.]+px(?:\s+[0-9.]+px)?)(?=\s*[;}])/g, (match, key, value) => {
+    const parts = value.split(/\s+/);
+    return parts.every((part) => parseFloat(part) < 6) ? match : key + parts.map((part) => parseFloat(part) < 6 ? part : `calc(${part} * var(--halcyon-gap, 1))`).join(" ");
+  });
+
+  const CARD_CSS = scaleCardGaps(`
     :host {
       ${WA3_TYPE_TOKENS_CSS}
-      display: block; color: var(--primary-text-color, CanvasText); font-family: var(--wa3-font-body); font-size: var(--wa3-fs-14); font-weight: var(--wa3-fw-body); line-height: var(--wa3-lh-normal);
+      ${WA3_ROLE_TOKENS_CSS}
+      display: block; color: var(--wa3-text-primary-role); font-family: var(--wa3-font-body-role); font-size: var(--wa3-fs-14); font-weight: var(--wa3-weight-body-role); line-height: var(--wa3-lh-normal);
     }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
     button { font: inherit; }
-    .wa3-root { display: block; container-type: inline-size; }
+    .wa3-root { display: block; container: wa3-card / inline-size; }
     .wa3-card {
-      --wa3-space-1: 4px; --wa3-space-2: 8px; --wa3-space-3: 12px; --wa3-space-4: 16px;
-      --wa3-tile-pad-y: 8px; --wa3-tile-pad-x: 8px; --wa3-tile-gap: 10px; --wa3-icon-circle: 40px;
+      --wa3-tile-pad-y: calc(8px * var(--halcyon-pad, 1)); --wa3-tile-pad-x: calc(8px * var(--halcyon-pad, 1));
+      --wa3-tile-gap: calc(10px * var(--halcyon-gap, 1)); --wa3-tile-gap-x: calc(8px * var(--halcyon-gap, 1)); --wa3-tile-gap-y: calc(8px * var(--halcyon-gap, 1)); --wa3-icon-circle: 40px;
       --wa3-card-pad: calc(22px * var(--halcyon-pad, 1));
-      display: block; width: 100%; min-width: 0; padding: var(--wa3-card-pad); overflow: hidden;
+      display: block; width: 100%; min-width: 0; padding: var(--wa3-card-pad); zoom: var(--halcyon-zoom, 1); overflow: hidden;
       background: var(--ha-card-background, var(--card-background-color, Canvas));
-      color: var(--primary-text-color, CanvasText);
+      color: var(--wa3-text-primary-role);
       border: var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--divider-color, currentColor));
-      border-radius: var(--ha-card-border-radius, 12px);
+      border-radius: var(--wa3-radius-card-role);
       box-shadow: var(--ha-card-box-shadow, none);
-      font-family: var(--wa3-font-body); font-weight: var(--wa3-fw-body);
+      font-family: var(--wa3-font-body-role); font-weight: var(--wa3-weight-body-role);
     }
     .wa3-card-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; min-width: 0; min-height: 48px; margin: 0 0 12px; }
-    .wa3-card-title { margin: 0; min-width: 0; flex: 1 1 auto; color: var(--primary-text-color, CanvasText); font-family: var(--ha-font-family-heading, var(--ha-font-family-body, inherit)); font-size: var(--ha-font-size-xl, 20px); font-weight: var(--ha-font-weight-medium, 500); line-height: var(--ha-line-height-condensed, 1.2); }
+    .wa3-card-title { margin: 0; min-width: 0; flex: 1 1 auto; color: var(--wa3-text-primary-role); font-family: var(--wa3-font-body-role); font-size: 21px; font-weight: var(--wa3-weight-strong-role); letter-spacing: -0.01em; line-height: 1.2; }
     .wa3-header-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; flex: 0 1 auto; margin-left: auto; min-width: 0; max-width: 100%; }
-    .wa3-header-shortcut { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--halcyon-surface-2, color-mix(in srgb, var(--primary-color, CanvasText) 8%, var(--card-background-color, Canvas))); color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); cursor: pointer; transition: background-color .2s ease, color .2s ease, opacity .2s ease; }
+    .wa3-header-shortcut { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: var(--wa3-circle-role); background: var(--halcyon-surface-2, color-mix(in srgb, var(--primary-color, CanvasText) 8%, var(--card-background-color, Canvas))); color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); cursor: pointer; transition: background-color .2s ease, color .2s ease, opacity .2s ease; }
     .wa3-header-shortcut .wa3-ico { width: 22px; height: 22px; --mdc-icon-size: 22px; }
     .wa3-header-shortcut .wa3-ico ha-icon, .wa3-header-shortcut .wa3-ico ha-state-icon { font-size: 22px; }
-    .wa3-header-shortcut:hover:not(:disabled) { background: color-mix(in srgb, var(--primary-color, CanvasText) 16%, var(--halcyon-surface-2, var(--card-background-color, Canvas))); color: var(--halcyon-text, var(--primary-text-color, CanvasText)); }
-    .wa3-header-shortcut[data-state="on"], .wa3-header-shortcut[data-state="on"]:hover:not(:disabled) { background: var(--hx-g, none), var(--halcyon-on, var(--primary-color, CanvasText)); color: var(--halcyon-on-ink, var(--halcyon-ink, var(--text-primary-color, CanvasText))); box-shadow: var(--halcyon-on-shadow, none); }
+    .wa3-header-shortcut:hover:not(:disabled) { background: var(--wa3-surface-raised-role); color: var(--wa3-text-primary-role); }
+    .wa3-header-shortcut[data-state="on"], .wa3-header-shortcut[data-state="on"]:hover:not(:disabled) { background: var(--wa3-active-bg-role); color: var(--wa3-active-ink-role); box-shadow: var(--wa3-active-shadow-role); }
     .wa3-header-shortcut:disabled { opacity: 0.5; cursor: not-allowed; }
-    .wa3-muted { color: var(--secondary-text-color, var(--disabled-text-color, CanvasText)); }
+    .wa3-muted { color: var(--wa3-text-muted-role); }
     .wa3-disabled { color: var(--disabled-text-color, var(--secondary-text-color, CanvasText)); }
     .wa3-ico { display: inline-flex; width: 24px; height: 24px; align-items: center; justify-content: center; flex: none; line-height: 0; vertical-align: middle; --mdc-icon-size: 24px; }
     .wa3-ico.small { width: 18px; height: 18px; --mdc-icon-size: 18px; }
@@ -2055,77 +2103,81 @@
     .wa3-ico.tiny ha-icon, .wa3-ico.tiny ha-state-icon { font-size: 15px; }
     .wa3-fallback-icon { display: inline-flex; align-items: center; justify-content: center; width: 1em; height: 1em; line-height: 0; color: currentColor; flex: none; }
     .wa3-fallback-icon svg { display: block; width: 100%; height: 100%; }
-    .wa3-icon-circle { display: inline-flex; align-items: center; justify-content: center; width: var(--wa3-icon-circle, 40px); height: auto; aspect-ratio: 1 / 1; max-width: 100%; overflow: hidden; border-radius: var(--halcyon-circle, 50%); flex: none; line-height: 0; background: var(--halcyon-surface, color-mix(in srgb, var(--halcyon-text, var(--primary-text-color, CanvasText)) 8%, transparent)); color: var(--halcyon-text-2, var(--secondary-text-color, CanvasText)); }
+    .wa3-icon-circle { display: inline-flex; align-items: center; justify-content: center; width: var(--wa3-icon-circle, 40px); height: auto; aspect-ratio: 1 / 1; max-width: 100%; overflow: hidden; border-radius: var(--wa3-circle-role); flex: none; line-height: 0; background: var(--wa3-surface-well-role); color: var(--wa3-text-secondary-role); box-shadow: var(--wa3-well-shadow-role); }
     .wa3-icon-circle .wa3-ico { width: var(--wa3-tile-icon-size, 18px); height: var(--wa3-tile-icon-size, 18px); --mdc-icon-size: var(--wa3-tile-icon-size, 18px); }
     .wa3-icon-circle .wa3-ico ha-icon, .wa3-icon-circle .wa3-ico ha-state-icon { font-size: var(--wa3-tile-icon-size, 18px); }
     .wa3-more {
-      display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 6px 8px; margin: -6px 0;
-      background: transparent; color: inherit; border: none; border-radius: var(--ha-border-radius-md, 10px); cursor: pointer; text-align: inherit;
+      display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: calc(6px * var(--halcyon-pad, 1)) calc(8px * var(--halcyon-pad, 1)); margin: -6px 0;
+      background: transparent; color: inherit; border: none; border-radius: var(--wa3-radius-control-role); cursor: pointer; text-align: inherit;
     }
-    .wa3-more:hover { background: color-mix(in srgb, var(--primary-color, CanvasText) 8%, transparent); }
+    .wa3-more:hover { background: color-mix(in srgb, var(--wa3-text-primary-role) 8%, transparent); }
     .wa3-more:disabled { cursor: default; opacity: 0.72; }
     .wa3-more:focus-visible, button:focus-visible, [tabindex]:focus-visible, ha-switch:focus-visible, ha-slider:focus-visible {
       outline: 2px solid var(--primary-color, CanvasText); outline-offset: 2px;
     }
-    .wa3-top-row { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: clamp(2px, 1.3cqw, 8px); flex-wrap: nowrap; min-width: 0; padding: 0; margin: 0 0 8px; border-bottom: 0; font-size: var(--wa3-fs-13); }
+    .wa3-top-row { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: clamp(2px, 1.3cqw, 8px); flex-wrap: wrap; row-gap: 4px; min-width: 0; padding: 0; margin: 0 0 8px; border-bottom: 0; font-size: var(--wa3-fs-13); }
     .wa3-connection-status { display: flex; align-items: center; flex: 0 0 auto; min-width: 0; }
-    .wa3-top-date-time { display: flex; align-items: center; flex: 0 1 auto; flex-wrap: nowrap; gap: clamp(2px, 1.3cqw, 8px); justify-content: flex-end; min-width: 0; max-width: 100%; margin-left: auto; }
-    .wa3-top-row .wa3-top-pill { display: inline-flex; align-items: center; gap: clamp(4px, 1.4cqw, 6px); height: 28px; min-height: 28px; min-width: 0; max-width: 100%; padding: 0 clamp(3px, 2.1cqw, 11px); margin: 0; border: 0; border-radius: calc(var(--halcyon-pill, 999px) * var(--halcyon-round, 1)); background: var(--halcyon-surface-2, color-mix(in srgb, var(--primary-color, CanvasText) 8%, var(--card-background-color, Canvas))); color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-size: clamp(var(--wa3-fs-10), 4.3cqw, var(--wa3-fs-13)); font-weight: var(--wa3-fw-body); line-height: var(--wa3-lh-condensed); white-space: nowrap; }
+    .wa3-top-date-time { display: flex; align-items: center; flex: 0 0 auto; flex-wrap: nowrap; gap: clamp(2px, 1.3cqw, 8px); justify-content: flex-end; min-width: 0; max-width: 100%; margin-left: auto; }
+    .wa3-top-row .wa3-top-pill { display: inline-flex; align-items: center; gap: clamp(4px, 1.4cqw, 6px); height: 28px; min-height: 28px; min-width: 0; max-width: 100%; padding: 0 calc(clamp(3px, 2.1cqw, 11px) * var(--halcyon-pad, 1)); margin: 0; border: 0; border-radius: var(--wa3-pill-role); background: var(--halcyon-surface-2, color-mix(in srgb, var(--primary-color, CanvasText) 8%, var(--card-background-color, Canvas))); color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-size: clamp(var(--wa3-fs-10), 4.3cqw, var(--wa3-fs-13)); font-weight: var(--wa3-weight-body-role); line-height: var(--wa3-lh-condensed); white-space: nowrap; }
     .wa3-top-pill > .wa3-ico { display: none; }
-    .wa3-top-row .wa3-top-pill:hover:not(:disabled) { background: color-mix(in srgb, var(--primary-color, CanvasText) 14%, var(--card-background-color, Canvas)); color: var(--halcyon-text, var(--primary-text-color, CanvasText)); }
+    .wa3-top-row .wa3-top-pill:hover:not(:disabled) { background: var(--wa3-surface-raised-role); color: var(--wa3-text-primary-role); }
     .wa3-top-row .wa3-top-pill:disabled { cursor: default; opacity: 0.72; }
-    .wa3-top-row .wa3-top-status { flex: 0 0 auto; margin-left: 0; padding-left: clamp(3px, 2.1cqw, 11px); padding-right: clamp(3px, 2.1cqw, 11px); font-size: clamp(var(--wa3-fs-10), 4.3cqw, var(--wa3-fs-13)); }
+    .wa3-top-row .wa3-top-status { flex: 0 0 auto; margin-left: 0; padding-left: calc(clamp(3px, 2.1cqw, 11px) * var(--halcyon-pad, 1)); padding-right: calc(clamp(3px, 2.1cqw, 11px) * var(--halcyon-pad, 1)); font-size: clamp(var(--wa3-fs-10), 4.3cqw, var(--wa3-fs-13)); }
     .wa3-top-pill .wa3-status-value { font-size: var(--wa3-fs-13); line-height: var(--wa3-lh-condensed); }
-    .wa3-top-pill > span[data-wa3-date], .wa3-top-pill > span[data-wa3-time] { flex: 0 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; line-height: var(--wa3-lh-condensed); font-variant-numeric: tabular-nums; text-align: center; }
+    .wa3-top-pill > span[data-wa3-date], .wa3-top-pill > span[data-wa3-time] { flex: 0 0 auto; overflow: visible; text-overflow: clip; white-space: nowrap; line-height: var(--wa3-lh-condensed); font-variant-numeric: tabular-nums; text-align: center; }
+    /* Reserve the width of a full date/time; unlike a fixed inline-size these are lower bounds, so text can never be clipped. */
+    .wa3-top-pill > span[data-wa3-date] { min-inline-size: 11ch; }
+    .wa3-top-pill > span[data-wa3-time] { min-inline-size: 6ch; }
     .wa3-top-pill .wa3-status-value { min-inline-size: 6.25em; text-align: center; }
     .wa3-top-status .wa3-status-value { min-inline-size: 0; font-size: inherit; }
-    .wa3-top-pill > span[data-wa3-date] { inline-size: 10.5ch; }
-    .wa3-top-pill > span[data-wa3-time] { inline-size: 5.25ch; }
     .wa3-status-dot { display: inline-block; width: clamp(4px, 1.4cqw, 6px); height: clamp(4px, 1.4cqw, 6px); flex: none; border-radius: 50%; background: var(--error-color, var(--state-icon-error-color, CanvasText)); }
-    .wa3-top-status:not(.is-offline) .wa3-status-dot { background: var(--success-color, var(--state-active-color, var(--primary-color, CanvasText))); }
-    .wa3-top-status.is-offline { color: var(--error-color, var(--primary-text-color, CanvasText)); font-weight: var(--wa3-fw-medium); }
-    .wa3-telemetry { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 134px), 1fr)); grid-auto-rows: 1fr; align-items: stretch; gap: clamp(8px, 2.2cqw, 12px); min-width: 0; margin: 8px 0 12px; }
-    .wa3-telemetry-tile { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 132px; overflow: hidden; container-type: inline-size; padding: calc(11px * var(--halcyon-pad, 1)) calc(13px * var(--halcyon-pad, 1)); border: 0; border-radius: calc(18px * var(--halcyon-round, 1)); background: var(--halcyon-surface-2, color-mix(in srgb, var(--primary-text-color, CanvasText) 6%, var(--ha-card-background, var(--card-background-color, Canvas)))); color: var(--halcyon-text, var(--primary-text-color, CanvasText)); box-shadow: none; }
+    .wa3-top-status:not(.is-offline) .wa3-status-dot { background: var(--halcyon-green, var(--success-color, var(--state-active-color, var(--primary-color, CanvasText)))); }
+    /* Halcyon Adaptive .hd .pill.on: the green status tint rather than a second accent surface. */
+    .wa3-top-row .wa3-top-pill.wa3-top-status { font-weight: var(--wa3-weight-strong-role); }
+    .wa3-top-row .wa3-top-pill.wa3-top-status:not(.is-offline) { background: color-mix(in srgb, var(--halcyon-green, var(--success-color, var(--state-active-color, var(--primary-color, CanvasText)))) 16%, transparent); color: var(--halcyon-green, var(--success-color, var(--state-active-color, var(--primary-color, CanvasText)))); }
+    .wa3-top-status.is-offline { color: var(--error-color, var(--primary-text-color, CanvasText)); font-weight: var(--wa3-weight-medium-role); }
+    .wa3-telemetry { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); grid-auto-rows: 1fr; align-items: stretch; gap: calc(clamp(8px, 2.2cqw, 12px) * var(--halcyon-gap, 1)); min-width: 0; margin: 8px 0 12px; }
+    .wa3-telemetry-tile { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 132px; overflow: hidden; container-type: inline-size; padding: calc(11px * var(--halcyon-pad, 1)) calc(13px * var(--halcyon-pad, 1)); border: 0; border-radius: calc(18px * var(--halcyon-round, 1)); background: var(--wa3-surface-tile-role); color: var(--wa3-text-primary-role); box-shadow: var(--wa3-tile-shadow-role); }
     .wa3-telemetry-name { color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-size: var(--wa3-fs-14); font-weight: calc(500 + var(--halcyon-weight-shift, 0)); line-height: var(--wa3-lh-condensed); }
     .wa3-efficiency { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: space-between; align-items: center; column-gap: clamp(4px, 2cqi, 6px); row-gap: 6px; }
     .wa3-efficiency .wa3-telemetry-name { grid-column: 1; grid-row: 1; align-self: start; }
     .wa3-efficiency-reading { grid-column: 1; grid-row: 2; align-self: end; display: inline-flex; align-items: baseline; gap: clamp(2px, 1cqi, 3px); color: var(--halcyon-text, var(--primary-text-color, CanvasText)); line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .wa3-efficiency-value { color: inherit; font-family: var(--halcyon-font-display, var(--wa3-font-heading)); font-size: clamp(var(--wa3-fs-21), 20cqi, var(--wa3-fs-32)); font-weight: calc(700 + var(--halcyon-weight-shift, 0)); line-height: 1; letter-spacing: -0.02em; }
-    .wa3-efficiency-unit { color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-size: clamp(var(--wa3-fs-12), 10cqi, var(--wa3-fs-15)); font-weight: calc(600 + var(--halcyon-weight-shift, 0)); }
+    .wa3-efficiency-value { color: inherit; font-family: var(--wa3-font-reading-role); font-size: 30px; font-weight: var(--wa3-weight-reading-role); line-height: 1.1; letter-spacing: var(--halcyon-display-spacing, -0.02em); }
+    .wa3-efficiency-unit { color: inherit; font-family: var(--wa3-font-reading-role); font-size: 15px; font-weight: calc(500 + var(--halcyon-weight-shift, 0)); opacity: 0.7; }
     .wa3-efficiency-gauge { grid-column: 2; grid-row: 1 / span 2; align-self: center; width: clamp(36px, 38cqi, 56px); aspect-ratio: 1; flex: none; color: var(--halcyon-accent, var(--primary-color, currentColor)); }
     .wa3-efficiency-gauge svg { display: block; width: 100%; height: 100%; overflow: visible; }
     .wa3-gauge-tick { fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; stroke-opacity: 0.28; }
     .wa3-gauge-tick.is-on { stroke-opacity: 1; }
     .wa3-efficiency[data-state="unavailable"] .wa3-efficiency-gauge { color: var(--state-unavailable-color, var(--disabled-text-color, var(--secondary-text-color, CanvasText))); }
     .wa3-efficiency[data-state="unavailable"] .wa3-efficiency-reading { color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); }
-    .wa3-delta-tile { appearance: none; width: 100%; height: 100%; margin: 0; gap: 6px; padding-bottom: 28px; text-align: left; cursor: pointer; transition: background-color 0.25s, color 0.25s, box-shadow 0.25s; }
-    .wa3-delta-tile[data-action="more-info"]:hover { background: var(--halcyon-surface-3, var(--halcyon-surface-2, color-mix(in srgb, var(--primary-text-color, CanvasText) 6%, var(--ha-card-background, var(--card-background-color, Canvas))))); }
+    .wa3-delta-tile { appearance: none; width: 100%; height: 100%; margin: 0; gap: 6px; padding-bottom: calc(28px * var(--halcyon-pad, 1)); text-align: left; cursor: pointer; transition: background-color 0.25s, color 0.25s, box-shadow 0.25s; }
+    .wa3-delta-tile[data-action="more-info"]:hover { background: var(--wa3-surface-raised-role); }
     .wa3-delta-tile[data-action="more-info"]:active { transform: scale(0.98); }
     .wa3-delta-tile:disabled { cursor: default; }
     .wa3-delta-top { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .wa3-delta-bubble { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: var(--halcyon-circle, 50%); color: var(--halcyon-accent, var(--primary-color, CanvasText)); background: var(--halcyon-surface, color-mix(in srgb, var(--halcyon-text, var(--primary-text-color, CanvasText)) 8%, transparent)); }
+    .wa3-delta-bubble { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: var(--wa3-circle-role); color: var(--wa3-accent-role); background: var(--wa3-surface-well-role); box-shadow: var(--wa3-well-shadow-role); }
     .wa3-delta-bubble .wa3-ico { width: 18px; height: 18px; --mdc-icon-size: 18px; }
     .wa3-delta-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-size: var(--wa3-fs-14); font-weight: calc(500 + var(--halcyon-weight-shift, 0)); line-height: var(--wa3-lh-condensed); }
-    .wa3-delta-value { position: relative; z-index: 1; display: flex; align-items: baseline; gap: 3px; color: var(--halcyon-text, var(--primary-text-color, CanvasText)); font-family: var(--halcyon-font-display, var(--wa3-font-heading)); font-size: clamp(var(--wa3-fs-22), 22cqi, var(--wa3-fs-32)); font-weight: calc(600 + var(--halcyon-weight-shift, 0)); line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .wa3-delta-value small { margin-left: 1px; color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-family: var(--halcyon-font-body, var(--wa3-font-body)); font-size: var(--wa3-fs-15); font-weight: var(--wa3-fw-medium); opacity: 0.7; }
-    .wa3-delta-tile[data-state="unavailable"] .wa3-delta-value { color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-weight: var(--wa3-fw-body); }
+    .wa3-delta-value { position: relative; z-index: 1; display: flex; align-items: baseline; gap: 3px; color: var(--halcyon-text, var(--primary-text-color, CanvasText)); font-family: var(--wa3-font-reading-role); font-size: 30px; font-weight: var(--wa3-weight-reading-role); letter-spacing: var(--halcyon-display-spacing, -0.02em); line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .wa3-delta-value small { margin-left: 1px; color: inherit; font-family: inherit; font-size: 15px; font-weight: calc(500 + var(--halcyon-weight-shift, 0)); opacity: 0.7; }
+    .wa3-delta-tile[data-state="unavailable"] .wa3-delta-value { color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); }
     .wa3-delta-graph { position: absolute; z-index: 0; left: 0; right: 0; bottom: 0; display: block; width: 100%; height: max(22px, min(38%, calc(100% - 96px))); pointer-events: none; }
     .wa3-delta-area { fill: color-mix(in srgb, var(--halcyon-accent, var(--primary-color, CanvasText)) 18%, transparent); }
     .wa3-delta-line { fill: none; stroke: var(--halcyon-accent, var(--primary-color, CanvasText)); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-    .wa3-banner { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; margin: 8px 0; border-radius: var(--ha-border-radius-md, 10px); border: 1px solid var(--divider-color, currentColor); background: color-mix(in srgb, var(--primary-color, CanvasText) 6%, var(--card-background-color, Canvas)); color: var(--primary-text-color, CanvasText); font-size: var(--wa3-fs-13); }
+    .wa3-banner { display: flex; align-items: flex-start; gap: 8px; padding: calc(8px * var(--halcyon-pad, 1)) calc(10px * var(--halcyon-pad, 1)); margin: 8px 0; border-radius: var(--wa3-radius-control-role); border: 1px solid var(--wa3-line-role); background: var(--wa3-surface-tile-role); color: var(--wa3-text-primary-role); font-size: var(--wa3-fs-13); }
     .wa3-banner.error { border-color: var(--error-color, currentColor); background: color-mix(in srgb, var(--error-color, CanvasText) 12%, var(--card-background-color, Canvas)); }
     .wa3-banner.warn { border-color: var(--warning-color, currentColor); background: color-mix(in srgb, var(--warning-color, CanvasText) 12%, var(--card-background-color, Canvas)); }
     .wa3-banner.ok { border-color: var(--success-color, currentColor); background: color-mix(in srgb, var(--success-color, CanvasText) 12%, var(--card-background-color, Canvas)); }
-    .wa3-metric { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 44px; min-height: 44px; max-width: 100%; padding: 4px 6px; background: transparent; border: none; color: inherit; cursor: pointer; text-align: left; }
+    .wa3-metric { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 44px; min-height: 44px; max-width: 100%; padding: calc(4px * var(--halcyon-pad, 1)) calc(6px * var(--halcyon-pad, 1)); background: transparent; border: none; color: inherit; cursor: pointer; text-align: left; }
     .wa3-metric:disabled { cursor: default; }
     .wa3-metric-head { display: flex; align-items: center; gap: clamp(2px, 0.65cqw, 4px); color: var(--secondary-text-color, CanvasText); font-size: clamp(var(--wa3-fs-9), 2.5cqw, var(--wa3-fs-115)); line-height: var(--wa3-lh-condensed); }
     .wa3-metric-head > span:last-child { min-width: 0; overflow-wrap: break-word; text-wrap: balance; }
     .wa3-metric-head ha-state-icon, .wa3-metric-head ha-icon { color: var(--secondary-text-color, CanvasText); }
-    .wa3-metric-value { color: var(--primary-text-color, CanvasText); font-size: clamp(var(--wa3-fs-12), 4.2cqw, var(--wa3-fs-16)); font-weight: var(--wa3-fw-bold); font-variant-numeric: tabular-nums; line-height: var(--wa3-lh-condensed); overflow-wrap: anywhere; }
-    .wa3-metric-value.unavailable { color: var(--disabled-text-color, var(--secondary-text-color, CanvasText)); font-weight: var(--wa3-fw-medium); font-size: var(--wa3-fs-13); }
-    .wa3-diagram { position: relative; min-width: 0; display: flex; justify-content: center; color: var(--secondary-text-color, CanvasText); padding: 8px 0 6px; margin: 0; }
+    .wa3-metric-value { color: var(--primary-text-color, CanvasText); font-size: clamp(var(--wa3-fs-12), 4.2cqw, var(--wa3-fs-16)); font-weight: var(--wa3-weight-bold-role); font-variant-numeric: tabular-nums; line-height: var(--wa3-lh-condensed); overflow-wrap: anywhere; }
+    .wa3-metric-value.unavailable { color: var(--disabled-text-color, var(--secondary-text-color, CanvasText)); font-weight: var(--wa3-weight-medium-role); font-size: var(--wa3-fs-13); }
+    .wa3-diagram { position: relative; min-width: 0; display: flex; justify-content: center; color: var(--secondary-text-color, CanvasText); padding: calc(8px * var(--halcyon-pad, 1)) 0 calc(6px * var(--halcyon-pad, 1)); margin: 0; }
     .wa3-diagram-stage { display: flex; justify-content: center; min-width: 0; width: 100%; }
-    .wa3-diagram-frame { position: relative; max-width: 100%; border-radius: calc(var(--ha-card-border-radius, 12px) + 6px); background: color-mix(in srgb, var(--primary-color, CanvasText) 4%, var(--ha-card-background, var(--card-background-color, Canvas))); border: 1px solid color-mix(in srgb, var(--divider-color, currentColor) 65%, transparent); }
+    .wa3-diagram-frame { position: relative; max-width: 100%; border-radius: calc(var(--wa3-radius-card-role) + calc(6px * var(--halcyon-round, 1))); background: var(--wa3-surface-tile-role); border: 1px solid var(--wa3-line-role); box-shadow: var(--wa3-tile-shadow-role); }
     .wa3-diagram-frame.has-ratio { width: min(var(--wa3-image-width, 100%), calc(var(--wa3-image-max-height, 260px) * var(--wa3-image-ratio, 1.5))); aspect-ratio: var(--wa3-image-ratio-css, 3 / 2); }
     .wa3-diagram-frame.no-ratio { width: var(--wa3-image-width, 100%); }
     .wa3-diagram-art { position: relative; z-index: 1; width: 100%; height: 100%; border-radius: inherit; overflow: hidden; }
@@ -2153,26 +2205,26 @@
     .wa3-diagram-overlay { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
     .wa3-diagram-layer { position: absolute; inset: 0; pointer-events: none; }
     .wa3-diagram-item { position: absolute; left: var(--wa3-x, 50%); top: var(--wa3-y, 50%); transform: translate(-50%, -50%) scale(var(--wa3-item-scale, 1)); pointer-events: auto; }
-    .wa3-diagram-item.wa3-metric { --wa3-metric-icon-size: clamp(12px, calc(4cqw + 3px), 18px); display: grid; grid-template-columns: auto minmax(min-content, 1fr); column-gap: clamp(2px, 0.98cqw, 4px); align-items: start; justify-items: stretch; width: max-content; max-width: min(28cqw, 132.6px); text-align: left; padding: clamp(2px, calc(4.32cqw - 14px), 4px) clamp(3px, 0.99cqw, 6px); background: color-mix(in srgb, var(--ha-card-background, var(--card-background-color, Canvas)) 86%, transparent); border: 1px solid color-mix(in srgb, var(--divider-color, currentColor) 72%, transparent); border-radius: var(--ha-border-radius-md, 10px); }
+    .wa3-diagram-item.wa3-metric { --wa3-metric-icon-size: clamp(12px, 5cqw, 18px); display: grid; grid-template-columns: auto minmax(min-content, 1fr); column-gap: clamp(2px, 0.98cqw, 4px); align-items: start; justify-items: stretch; width: max-content; max-width: min(28cqw, 132.6px); text-align: left; padding: calc(4px * var(--halcyon-pad, 1)) calc(6px * var(--halcyon-pad, 1)); background: color-mix(in srgb, var(--ha-card-background, var(--card-background-color, Canvas)) 86%, transparent); border: 1px solid color-mix(in srgb, var(--divider-color, currentColor) 72%, transparent); border-radius: var(--wa3-radius-control-role); }
     .wa3-diagram-item.wa3-metric .wa3-metric-icon { display: inline-flex; align-items: flex-start; justify-content: center; width: var(--wa3-metric-icon-size); min-width: var(--wa3-metric-icon-size); height: var(--wa3-metric-icon-size); margin-top: 1px; color: var(--secondary-text-color, CanvasText); }
     .wa3-diagram-item.wa3-metric .wa3-metric-icon .wa3-ico { width: var(--wa3-metric-icon-size); height: var(--wa3-metric-icon-size); --mdc-icon-size: var(--wa3-metric-icon-size); }
     .wa3-diagram-item.wa3-metric .wa3-metric-icon ha-icon, .wa3-diagram-item.wa3-metric .wa3-metric-icon ha-state-icon { font-size: var(--wa3-metric-icon-size); }
-    .wa3-diagram-item.wa3-metric .wa3-metric-body { display: flex; flex-direction: column; align-items: flex-start; gap: clamp(1px, calc(2.56cqw - 8px), 2px); min-width: 0; width: 100%; }
+    .wa3-diagram-item.wa3-metric .wa3-metric-body { display: flex; flex-direction: column; align-items: flex-start; gap: clamp(1px, 0.5cqw, 2px); min-width: 0; width: 100%; }
     .wa3-diagram-item.wa3-metric .wa3-metric-head { width: auto; max-width: 100%; justify-content: flex-start; text-align: left; }
     .wa3-diagram-item.wa3-metric .wa3-metric-value { width: auto; max-width: 100%; text-align: left; }
-    .wa3-fan-button { display: inline-flex; align-items: center; justify-content: center; width: max(44px, var(--wa3-item-size, 48px)); height: max(44px, var(--wa3-item-size, 48px)); min-width: 44px; min-height: 44px; padding: 0; border: 1px solid color-mix(in srgb, var(--divider-color, currentColor) 72%, transparent); border-radius: 50%; background: color-mix(in srgb, var(--card-background-color, Canvas) 86%, transparent); color: var(--state-icon-color, var(--secondary-text-color, CanvasText)); cursor: pointer; }
-    .wa3-fan-button:hover { background: color-mix(in srgb, var(--primary-color, CanvasText) 12%, var(--card-background-color, Canvas)); }
+    .wa3-fan-button { display: inline-flex; align-items: center; justify-content: center; width: max(44px, var(--wa3-item-size, 48px)); height: max(44px, var(--wa3-item-size, 48px)); min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: var(--wa3-circle-role); background: var(--wa3-surface-tile-role); color: var(--wa3-text-secondary-role); cursor: pointer; }
+    .wa3-fan-button:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
     .wa3-fan-button:disabled { cursor: default; opacity: 0.72; }
     .wa3-fan-rotor { display: inline-flex; align-items: center; justify-content: center; width: calc(var(--wa3-item-size, 48px) * 0.62); height: calc(var(--wa3-item-size, 48px) * 0.62); color: var(--state-icon-color, var(--secondary-text-color, CanvasText)); transform-origin: 50% 50%; }
     .wa3-fan-wheel { display: block; width: 100%; height: 100%; overflow: visible; }
     .wa3-fan-wheel .wa3-fan-blade { fill: currentColor; }
     .wa3-fan-wheel .wa3-fan-hub { fill: var(--card-background-color, Canvas); stroke: currentColor; stroke-width: 1.2; }
     .wa3-fan-rotor.is-spinning { animation: wa3-spin var(--wa3-fan-duration, 2s) linear infinite; transform-origin: 50% 50%; }
-    .wa3-speed-badge { display: inline-flex; align-items: center; justify-content: center; min-width: clamp(26px, 7.68cqw, 28px); min-height: clamp(26px, 7.68cqw, 28px); padding: 2px clamp(5px, 1.3cqw, 7px); border-radius: 999px; border: 1px solid color-mix(in srgb, var(--divider-color, currentColor) 72%, transparent); background: color-mix(in srgb, var(--ha-card-background, var(--card-background-color, Canvas)) 90%, transparent); color: var(--primary-text-color, CanvasText); font-size: clamp(var(--wa3-fs-11), 3.06cqw, var(--wa3-fs-12)); font-weight: var(--wa3-fw-bold); line-height: var(--wa3-lh-condensed); font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .wa3-flow-badge, .wa3-extra-telemetry { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; max-width: 38%; min-width: 44px; height: clamp(30px, 8.6cqw, 44px); min-height: clamp(30px, 8.6cqw, 44px); padding: clamp(2px, 0.82cqw, 3px) clamp(5px, 0.98cqw, 6px); border-radius: var(--ha-border-radius-md, 10px); border: 1px solid color-mix(in srgb, var(--divider-color, currentColor) 72%, transparent); background: color-mix(in srgb, var(--ha-card-background, var(--card-background-color, Canvas)) 88%, transparent); color: var(--primary-text-color, CanvasText); text-align: center; line-height: var(--wa3-lh-condensed); }
+    .wa3-speed-badge { display: inline-flex; align-items: center; justify-content: center; min-width: clamp(26px, 7.68cqw, 28px); min-height: clamp(26px, 7.68cqw, 28px); padding: calc(2px * var(--halcyon-pad, 1)) calc(clamp(5px, 1.3cqw, 7px) * var(--halcyon-pad, 1)); border-radius: var(--wa3-pill-role); border: 1px solid color-mix(in srgb, var(--divider-color, currentColor) 72%, transparent); background: color-mix(in srgb, var(--ha-card-background, var(--card-background-color, Canvas)) 90%, transparent); color: var(--primary-text-color, CanvasText); font-size: clamp(var(--wa3-fs-11), 3.06cqw, var(--wa3-fs-12)); font-weight: var(--wa3-weight-bold-role); line-height: var(--wa3-lh-condensed); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .wa3-flow-badge, .wa3-extra-telemetry { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; max-width: 38%; min-width: 44px; height: clamp(30px, 8.6cqw, 44px); min-height: clamp(30px, 8.6cqw, 44px); padding: calc(clamp(2px, 0.82cqw, 3px) * var(--halcyon-pad, 1)) calc(clamp(5px, 0.98cqw, 6px) * var(--halcyon-pad, 1)); border-radius: var(--wa3-radius-control-role); border: 1px solid color-mix(in srgb, var(--divider-color, currentColor) 72%, transparent); background: color-mix(in srgb, var(--ha-card-background, var(--card-background-color, Canvas)) 88%, transparent); color: var(--primary-text-color, CanvasText); text-align: center; line-height: var(--wa3-lh-condensed); }
     .wa3-diagram-label { transform: translate(var(--wa3-label-dx, 0px), var(--wa3-label-dy, 0px)); }
     .wa3-flow-badge .wa3-diagram-label, .wa3-extra-telemetry .wa3-diagram-label { color: var(--secondary-text-color, CanvasText); font-size: clamp(var(--wa3-fs-95), 2.61cqw, var(--wa3-fs-10)); line-height: var(--wa3-lh-condensed); }
-    .wa3-flow-badge strong, .wa3-extra-telemetry .wa3-extra-value { color: var(--primary-text-color, CanvasText); font-size: var(--wa3-fs-115); font-weight: var(--wa3-fw-bold); font-variant-numeric: tabular-nums; line-height: var(--wa3-lh-condensed); overflow-wrap: anywhere; }
+    .wa3-flow-badge strong, .wa3-extra-telemetry .wa3-extra-value { color: var(--primary-text-color, CanvasText); font-size: var(--wa3-fs-115); font-weight: var(--wa3-weight-bold-role); font-variant-numeric: tabular-nums; line-height: var(--wa3-lh-condensed); overflow-wrap: anywhere; }
     .wa3-extra-telemetry { flex-direction: row; gap: 4px; white-space: nowrap; }
     .wa3-extra-telemetry .wa3-ico.tiny { width: 14px; height: 14px; --mdc-icon-size: 14px; }
     .wa3-extra-telemetry .wa3-extra-label { color: var(--secondary-text-color, CanvasText); font-size: var(--wa3-fs-10); line-height: var(--wa3-lh-condensed); }
@@ -2180,28 +2232,28 @@
     .wa3-animations-off .wa3-flow-line { animation: none !important; }
     .wa3-animations-off .wa3-fan-rotor { animation: none !important; }
     .wa3-section { margin-top: 8px; min-width: 0; }
-    .wa3-section-head { display: flex; align-items: center; gap: 6px; padding-top: 10px; color: var(--primary-text-color, CanvasText); font-size: clamp(var(--wa3-fs-16), 5cqw, var(--wa3-fs-18)); font-weight: var(--wa3-fw-medium); line-height: var(--wa3-lh-condensed); }
+    .wa3-section-head { display: flex; align-items: center; gap: 6px; padding-top: calc(10px * var(--halcyon-pad, 1)); color: var(--wa3-text-primary-role); font-family: var(--wa3-font-body-role); font-size: 17px; font-weight: var(--wa3-weight-strong-role); line-height: var(--wa3-lh-condensed); }
     .wa3-section[data-wa3-schedule-section], .wa3-section[data-wa3-settings-section] { margin-top: 0; }
-    .wa3-section[data-wa3-schedule-section] > .wa3-section-head, .wa3-section[data-wa3-settings-section] > .wa3-section-head { padding-top: 0; margin: var(--wa3-space-4) 0; }
+    .wa3-section[data-wa3-schedule-section] > .wa3-section-head, .wa3-section[data-wa3-settings-section] > .wa3-section-head { padding-top: 0; margin: calc(16px * var(--halcyon-gap, 1)) 0; }
     .wa3-section[data-wa3-schedule-section] > .wa3-section-body, .wa3-section[data-wa3-settings-section] > .wa3-section-body { padding-top: 0; }
     .wa3-section-head .wa3-sec-ico { color: var(--secondary-text-color, CanvasText); }
     .wa3-section-title { min-width: 0; overflow-wrap: break-word; }
     .wa3-section-spacer { flex: 1 1 auto; min-width: 4px; }
-    .wa3-section-body { padding-top: 8px; min-width: 0; }
+    .wa3-section-body { padding-top: calc(8px * var(--halcyon-pad, 1)); min-width: 0; }
     .wa3-section-collapsed > .wa3-section-body { display: none; }
     .wa3-switch-wrap { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 44px; padding: 0 2px; }
     .wa3-switch-wrap ha-switch { flex: none; display: inline-block; width: 48px; height: 28px; }
-    .wa3-fallback-switch { appearance: none; -webkit-appearance: none; width: 46px; height: 26px; border-radius: 999px; border: 1px solid var(--divider-color, currentColor); background: color-mix(in srgb, var(--secondary-text-color, CanvasText) 28%, var(--card-background-color, Canvas)); position: relative; cursor: pointer; flex: none; }
-    .wa3-fallback-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--card-background-color, Canvas); border: 1px solid var(--divider-color, currentColor); transition: transform 0.18s ease; }
+    .wa3-fallback-switch { appearance: none; -webkit-appearance: none; width: 46px; height: 26px; border-radius: var(--wa3-pill-role); border: 1px solid var(--divider-color, currentColor); background: color-mix(in srgb, var(--secondary-text-color, CanvasText) 28%, var(--card-background-color, Canvas)); position: relative; cursor: pointer; flex: none; }
+    .wa3-fallback-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: var(--wa3-circle-role); background: var(--card-background-color, Canvas); border: 1px solid var(--divider-color, currentColor); transition: transform 0.18s ease; }
     .wa3-fallback-switch:checked { background: var(--primary-color, CanvasText); border-color: var(--primary-color, CanvasText); }
     .wa3-fallback-switch:checked::after { transform: translateX(20px); background: var(--text-primary-color, var(--card-background-color, Canvas)); }
     .wa3-fallback-switch:disabled { opacity: 0.5; cursor: not-allowed; }
-    .wa3-status-grid { display: grid; grid-template-columns: var(--wa3-tile-cols-template, repeat(auto-fit, minmax(min(100%, 146px), 1fr))); gap: var(--wa3-tile-gap-y, 8px) var(--wa3-tile-gap-x, 8px); align-items: var(--wa3-tile-grid-align, stretch); min-width: 0; }
+    .wa3-status-grid { display: grid; grid-template-columns: var(--wa3-tile-cols-template, repeat(auto-fit, minmax(min(100%, 146px), 1fr))); gap: var(--wa3-tile-gap-y, calc(8px * var(--halcyon-gap, 1))) var(--wa3-tile-gap-x, calc(8px * var(--halcyon-gap, 1))); align-items: var(--wa3-tile-grid-align, stretch); min-width: 0; }
     .wa3-status-tile {
-      display: flex; align-items: center; justify-content: flex-start; gap: var(--wa3-tile-gap, 10px); min-width: 0; width: 100%; height: var(--wa3-tile-height, auto); min-height: var(--wa3-tile-min-height, 56px); padding: var(--wa3-tile-pad-y, 8px) var(--wa3-tile-pad-x, 8px); container-type: inline-size;
-      background: var(--halcyon-surface-2, color-mix(in srgb, var(--primary-text-color, CanvasText) 6%, var(--ha-card-background, var(--card-background-color, Canvas))));
+      display: flex; align-items: center; justify-content: flex-start; gap: var(--wa3-tile-gap, calc(10px * var(--halcyon-gap, 1))); min-width: 0; width: 100%; height: var(--wa3-tile-height, auto); min-height: var(--wa3-tile-min-height, 56px); padding: var(--wa3-tile-pad-y, calc(8px * var(--halcyon-pad, 1))) var(--wa3-tile-pad-x, calc(8px * var(--halcyon-pad, 1))); container-type: inline-size;
+      background: var(--wa3-surface-tile-role);
       border: var(--halcyon-line-width, 1px) solid transparent; border-radius: var(--wa3-tile-radius, calc(16px * var(--halcyon-round, 1)));
-      color: var(--halcyon-text, var(--primary-text-color, CanvasText)); text-align: var(--wa3-tile-text-align, start); cursor: pointer; overflow: hidden; box-shadow: var(--halcyon-tile-shadow, none); transition: background-color 0.25s, color 0.25s, box-shadow 0.25s;
+      color: var(--wa3-text-primary-role); text-align: var(--wa3-tile-text-align, start); cursor: pointer; overflow: hidden; box-shadow: var(--wa3-tile-shadow-role); transition: background-color 0.25s, color 0.25s, box-shadow 0.25s;
     }
     .wa3-status-tile:active:not(:disabled) { transform: scale(0.98); }
     .wa3-status-tile:disabled { cursor: default; }
@@ -2211,16 +2263,8 @@
     .wa3-status-tile[data-wa3-icon-position="start"] { flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 8px; }
     .wa3-status-tile[data-wa3-icon-position="start"] .wa3-tile-head { display: flex; flex-wrap: wrap; align-items: center; column-gap: 7px; row-gap: 2px; width: 100%; min-width: 0; max-width: 100%; }
     .wa3-status-tile[data-wa3-icon-position="start"] .wa3-tile-head .wa3-tile-name { flex: 1 1 0; width: auto; min-width: min-content; max-width: 100%; }
-    .wa3-status-tile[data-wa3-icon-position="start"] .wa3-tile-copy { flex: 0 0 auto; justify-content: flex-start; width: 100%; padding-left: 3px; }
-    /* Wąski kafelek: wykorzystaj wewnętrzny padding, aby najdłuższe słowo nazwy (14 px) zmieściło się obok bańki 40 px. */
-    @container (max-width: 153px) {
-      .wa3-status-tile[data-wa3-icon-position="start"] .wa3-tile-head, .wa3-status-tile[data-wa3-icon-position="start"] .wa3-tile-copy { width: calc(100% + min(16px, max(0px, 154px - 100cqw))); max-width: calc(100% + min(16px, max(0px, 154px - 100cqw))); margin-left: calc(-0.5 * min(16px, max(0px, 154px - 100cqw))); margin-right: calc(-0.5 * min(16px, max(0px, 154px - 100cqw))); }
-      .wa3-status-tile[data-wa3-icon-position="start"] .wa3-tile-copy { padding-left: calc(3px + 0.5 * min(16px, max(0px, 154px - 100cqw))); }
-    }
-    @container (max-width: 137px) {
-      .wa3-status-tile[data-wa3-icon-position="start"] .wa3-tile-head { column-gap: clamp(0.5px, calc(100cqw - 131px), 7px); }
-    }
-    .wa3-status-tile[data-wa3-icon-position="top"] { flex-direction: column; align-items: center; justify-content: center; gap: var(--wa3-tile-gap, 6px); }
+    .wa3-status-tile[data-wa3-icon-position="start"] .wa3-tile-copy { flex: 0 0 auto; justify-content: flex-start; width: 100%; padding-left: calc(3px * var(--halcyon-pad, 1)); }
+    .wa3-status-tile[data-wa3-icon-position="top"] { flex-direction: column; align-items: center; justify-content: center; gap: var(--wa3-tile-gap, calc(6px * var(--halcyon-gap, 1))); }
     .wa3-status-tile[data-wa3-icon-position="top"] .wa3-tile-copy { flex: 0 1 auto; width: 100%; gap: var(--wa3-tile-copy-gap, 4px); }
     .wa3-status-tile[data-wa3-icon-position="end"] .wa3-icon-circle { order: 2; }
     .wa3-status-tile[data-wa3-icon-position="end"] .wa3-tile-copy { order: 1; }
@@ -2230,26 +2274,28 @@
     .wa3-status-tile[data-wa3-variant="flat"]:hover { background: color-mix(in srgb, var(--halcyon-accent, var(--primary-color, CanvasText)) 8%, transparent); }
     .wa3-status-tile[data-wa3-variant="accent"] { background: color-mix(in srgb, var(--halcyon-accent, var(--primary-color, CanvasText)) 12%, var(--halcyon-surface-2, var(--ha-card-background, var(--card-background-color, Canvas)))); border-color: color-mix(in srgb, var(--halcyon-accent, var(--primary-color, CanvasText)) 45%, transparent); }
     .wa3-status-tile[data-wa3-variant="accent"]:hover { background: color-mix(in srgb, var(--halcyon-accent, var(--primary-color, CanvasText)) 18%, var(--halcyon-surface-2, var(--ha-card-background, var(--card-background-color, Canvas)))); }
-    .wa3-status-tile[data-state="on"] { background: var(--hx-g, none), var(--halcyon-on, var(--state-active-color, var(--primary-color, CanvasText))); color: var(--halcyon-on-ink, var(--halcyon-ink, var(--text-primary-color, CanvasText))); border-color: transparent; box-shadow: var(--halcyon-on-shadow, none); }
+    .wa3-status-tile[data-state="on"] { background: var(--wa3-active-bg-role); color: var(--wa3-active-ink-role); border-color: transparent; box-shadow: var(--wa3-active-shadow-role); }
     .wa3-status-tile[data-state="on"] .wa3-icon-circle { background: color-mix(in srgb, currentColor 12%, transparent); color: inherit; }
     .wa3-status-tile[data-state="on"] .wa3-tile-name, .wa3-status-tile[data-state="on"] .wa3-tile-value, .wa3-status-tile[data-state="on"] .wa3-tile-helper, .wa3-status-tile[data-state="on"] .wa3-tile-unit { color: inherit; }
     .wa3-tile-copy { display: flex; flex-direction: column; align-items: var(--wa3-tile-copy-align, flex-start); justify-content: center; gap: var(--wa3-tile-copy-gap, 2px); min-width: 0; max-width: 100%; width: auto; flex: 1 1 auto; text-align: var(--wa3-tile-text-align, start); }
-    .wa3-tile-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; width: 100%; min-width: 0; max-width: 100%; max-height: calc(2 * 1.25em); overflow: hidden; color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-family: var(--halcyon-label-font, var(--wa3-font-body)); font-size: var(--wa3-tile-label-size, var(--ha-font-size-m, 14px)); font-weight: calc(var(--wa3-fw-medium) + var(--halcyon-weight-shift, 0)); line-height: 1.25; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: manual; text-overflow: clip; }
-    .wa3-tile-value { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: var(--wa3-tile-copy-align, flex-start); gap: 3px; width: 100%; min-width: 0; max-width: 100%; color: var(--halcyon-text, var(--primary-text-color, CanvasText)); line-height: 1.05; font-variant-numeric: tabular-nums; }
-    .wa3-tile-value-number { min-width: 0; max-width: 100%; color: inherit; font-family: var(--halcyon-num-font, var(--wa3-font-heading)); font-size: var(--wa3-tile-value-size, clamp(calc(var(--wa3-fs-xl) * 0.95), 11cqw, calc(var(--wa3-fs-xl) * 1.4))); font-weight: calc(var(--halcyon-number-weight, var(--halcyon-num-weight, var(--ha-font-weight-bold, 700))) + var(--halcyon-weight-shift, 0)); line-height: 1.05; letter-spacing: var(--halcyon-num-spacing, -0.02em); overflow-wrap: anywhere; }
-    .wa3-tile-unit { flex: none; color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-family: var(--halcyon-label-font, var(--wa3-font-body)); font-size: var(--ha-font-size-m, 14px); font-weight: calc(var(--ha-font-weight-semibold, 600) + var(--halcyon-weight-shift, 0)); line-height: 1.1; letter-spacing: var(--halcyon-label-spacing, normal); }
+    .wa3-tile-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; width: 100%; min-width: 0; max-width: 100%; max-height: calc(2 * 1.25em); overflow: hidden; color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-family: var(--wa3-font-label-role); font-size: var(--wa3-tile-label-size, var(--ha-font-size-m, 14px)); font-weight: var(--wa3-weight-medium-role); line-height: 1.25; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: manual; text-overflow: clip; }
+    .wa3-tile-value { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: var(--wa3-tile-copy-align, flex-start); gap: 3px; width: 100%; min-width: 0; max-width: 100%; color: var(--wa3-text-primary-role); line-height: 1.2; font-variant-numeric: tabular-nums; }
+    .wa3-tile-value-number { min-width: 0; max-width: 100%; color: inherit; font-family: var(--wa3-font-reading-number-role); font-size: var(--wa3-tile-value-size, 19px); font-weight: var(--wa3-weight-tile-number-role); line-height: 1.2; letter-spacing: var(--halcyon-num-spacing, -0.01em); overflow-wrap: anywhere; }
+    .wa3-tile-unit { flex: none; color: inherit; font-family: var(--wa3-font-reading-number-role); font-size: 12px; font-weight: calc(600 + var(--halcyon-weight-shift, 0)); line-height: 1.2; letter-spacing: var(--halcyon-num-spacing, -0.01em); opacity: 0.8; }
     .wa3-tile-helper { color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-size: var(--wa3-tile-helper-size, var(--wa3-fs-11)); line-height: var(--wa3-lh-condensed); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
     .wa3-tile-value.unavailable { color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); }
-    .wa3-tile-value.unavailable .wa3-tile-value-number { color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); font-weight: var(--wa3-fw-body); }
-    .wa3-extra-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: var(--wa3-space-2) 10px; }
+    .wa3-tile-value.unavailable .wa3-tile-value-number { color: var(--halcyon-muted, var(--secondary-text-color, CanvasText)); }
+    /* Halcyon Devices .dd b: tabular readings drop from 19 to 17 px when the card itself is 520 px or narrower. */
+    @container wa3-card (max-width: 520px) { .wa3-tile-value-number { font-size: var(--wa3-tile-value-narrow-size, var(--wa3-tile-value-size, 19px)); } }
+    .wa3-extra-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: calc(8px * var(--halcyon-gap, 1)) calc(10px * var(--halcyon-gap, 1)); }
     .wa3-extra-group { min-width: 0; }
     .wa3-extra-group-title { display: flex; align-items: center; gap: 4px; color: var(--secondary-text-color, CanvasText); font-size: var(--wa3-fs-11); line-height: var(--wa3-lh-condensed); margin-bottom: 4px; }
     .wa3-extra-row { display: flex; flex-wrap: wrap; gap: 6px; }
-    .wa3-extra-chip { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 4px 10px; border-radius: var(--ha-border-radius-md, 10px); border: 1px solid var(--divider-color, currentColor); background: var(--input-fill-color, color-mix(in srgb, var(--primary-color, CanvasText) 5%, var(--card-background-color, Canvas))); color: var(--primary-text-color, CanvasText); font-size: var(--wa3-fs-11); line-height: var(--wa3-lh-condensed); cursor: pointer; }
+    .wa3-extra-chip { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 44px; padding: calc(4px * var(--halcyon-pad, 1)) calc(10px * var(--halcyon-pad, 1)); border-radius: var(--wa3-pill-role); border: 0; background: var(--wa3-surface-tile-role); color: var(--wa3-text-primary-role); font-size: var(--wa3-fs-11); font-weight: var(--wa3-weight-emphasis-role); line-height: var(--wa3-lh-condensed); cursor: pointer; }
     .wa3-extra-chip .wa3-ico { width: 18px; height: 18px; --mdc-icon-size: 18px; }
-    .wa3-extra-chip strong { font-weight: var(--wa3-fw-bold); }
-    .wa3-schedule-board { --wa3-schedule-head-bg: color-mix(in srgb, var(--primary-color, CanvasText) 10%, var(--card-background-color, Canvas)); display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow: visible; border: none; border-radius: 0; background: transparent; }
-    .wa3-schedule-nav { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; width: 100%; min-width: 0; margin: 0; padding: 4px 0; border: none; border-radius: 0; background: transparent; overflow: visible; }
+    .wa3-extra-chip strong { font-weight: var(--wa3-weight-bold-role); }
+    .wa3-schedule-board { container-type: inline-size; --wa3-schedule-head-bg: var(--wa3-surface-raised-role); display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow: visible; border: none; border-radius: 0; background: transparent; }
+    .wa3-schedule-nav { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; width: 100%; min-width: 0; margin: 0; padding: calc(4px * var(--halcyon-pad, 1)) 0; border: none; border-radius: 0; background: transparent; overflow: visible; }
     .wa3-days { display: grid; grid-template-columns: minmax(2px, 1fr) repeat(7, minmax(0, 44px) minmax(2px, 1fr)); justify-items: center; align-items: center; column-gap: 0; row-gap: 0; width: 100%; min-width: 0; margin: 0; padding: 0; }
     .wa3-days > .wa3-day:nth-child(1) { grid-column: 2; }
     .wa3-days > .wa3-day:nth-child(2) { grid-column: 4; }
@@ -2258,21 +2304,21 @@
     .wa3-days > .wa3-day:nth-child(5) { grid-column: 10; }
     .wa3-days > .wa3-day:nth-child(6) { grid-column: 12; }
     .wa3-days > .wa3-day:nth-child(7) { grid-column: 14; }
-    .wa3-day { position: relative; width: 100%; min-width: 0; max-width: none; height: auto; aspect-ratio: 1 / 1; margin: 0; padding: 0; border-radius: 50%; border: 1px solid var(--divider-color, currentColor); background: var(--input-fill-color, color-mix(in srgb, var(--primary-color, CanvasText) 8%, var(--card-background-color, Canvas))); color: var(--primary-text-color, CanvasText); font-size: clamp(var(--wa3-fs-11), 3.5cqw, var(--wa3-fs-13)); font-weight: var(--wa3-fw-bold); line-height: var(--wa3-lh-condensed); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: clamp(1px, 0.82cqw, 3px); }
-    .wa3-day:hover { background: color-mix(in srgb, var(--primary-color, CanvasText) 14%, var(--card-background-color, Canvas)); }
-    .wa3-day[aria-selected="true"] { background: var(--hx-g, none), var(--halcyon-on, var(--state-active-color, var(--primary-color, CanvasText))); border-color: transparent; color: var(--halcyon-on-ink, var(--halcyon-ink, var(--text-primary-color, var(--card-background-color, Canvas)))); box-shadow: var(--halcyon-on-shadow, none); }
-    .wa3-day.is-today::after { content: ""; position: absolute; left: 50%; bottom: -4px; width: 8px; height: 2px; border-radius: 999px; background: var(--primary-color, CanvasText); transform: translateX(-50%); pointer-events: none; }
+    .wa3-day { position: relative; width: 100%; min-width: 0; max-width: none; height: auto; aspect-ratio: 1 / 1; margin: 0; padding: 0; border-radius: var(--wa3-circle-role); border: 0; background: var(--wa3-surface-tile-role); color: var(--wa3-text-primary-role); font-size: var(--wa3-fs-13); font-weight: var(--wa3-weight-emphasis-role); line-height: var(--wa3-lh-condensed); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: clamp(1px, 0.82cqw, 3px); }
+    .wa3-day:hover { background: var(--wa3-surface-raised-role); }
+    .wa3-day[aria-selected="true"] { background: var(--wa3-active-bg-role); border-color: transparent; color: var(--wa3-active-ink-role); box-shadow: var(--wa3-active-shadow-role); }
+    .wa3-day.is-today::after { content: ""; position: absolute; left: 50%; bottom: -4px; width: 8px; height: 2px; border-radius: var(--wa3-pill-role); background: var(--wa3-accent-role); transform: translateX(-50%); pointer-events: none; }
     .wa3-day:focus-visible { outline-offset: 2px; }
     .wa3-day:disabled { opacity: 0.55; cursor: not-allowed; }
-    .wa3-schedule-board > .wa3-empty, .wa3-schedule-board > .wa3-banner, .wa3-schedule-panel > .wa3-banner { margin: 8px; }
-    .wa3-schedule-error { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding: 6px 10px; border-radius: var(--ha-border-radius-md, 10px); border: 1px solid color-mix(in srgb, var(--error-color, currentColor) 55%, transparent); background: color-mix(in srgb, var(--error-color, CanvasText) 8%, var(--card-background-color, Canvas)); color: var(--error-color, CanvasText); font-size: var(--wa3-fs-125); line-height: var(--wa3-lh-normal); }
+    .wa3-schedule-board > .wa3-empty, .wa3-schedule-board > .wa3-banner, .wa3-schedule-panel > .wa3-banner { margin: calc(8px * var(--halcyon-pad, 1)); }
+    .wa3-schedule-error { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding: calc(6px * var(--halcyon-pad, 1)) calc(10px * var(--halcyon-pad, 1)); border-radius: var(--wa3-radius-control-role); border: 1px solid color-mix(in srgb, var(--error-color, currentColor) 55%, transparent); background: color-mix(in srgb, var(--error-color, CanvasText) 8%, var(--card-background-color, Canvas)); color: var(--error-color, CanvasText); font-size: var(--wa3-fs-125); line-height: var(--wa3-lh-normal); }
     .wa3-schedule-panel { min-width: 0; }
-    .wa3-schedule-wrap { border: 1px solid color-mix(in srgb, var(--primary-color, CanvasText) 22%, var(--divider-color, currentColor)); border-radius: var(--ha-card-border-radius, 12px); background: var(--card-background-color, Canvas); overflow: hidden; }
-    .wa3-schedule-table { width: 100%; border-collapse: collapse; table-layout: fixed; background: transparent; color: var(--primary-text-color, CanvasText); }
+    .wa3-schedule-wrap { border: 1px solid var(--wa3-line-role); border-radius: var(--wa3-radius-card-role); background: var(--wa3-surface-tile-role); box-shadow: var(--wa3-tile-shadow-role); color: var(--wa3-text-primary-role); overflow: hidden; }
+    .wa3-schedule-table { width: 100%; border-collapse: collapse; table-layout: fixed; background: transparent; color: var(--wa3-text-primary-role); }
     .wa3-schedule-table col.wa3-col-period { width: 50%; }
     .wa3-schedule-table col.wa3-col-speed { width: 25%; }
     .wa3-schedule-table col.wa3-col-temp { width: 25%; }
-    .wa3-schedule-table thead th { background: var(--wa3-schedule-head-bg, color-mix(in srgb, var(--primary-color, CanvasText) 10%, var(--card-background-color, Canvas))); color: var(--primary-text-color, CanvasText); padding: clamp(8px, calc(11.6px - 0.9cqw), 10px) clamp(2px, 0.65cqw, 4px); text-align: center; font-weight: var(--wa3-fw-bold); font-size: clamp(var(--wa3-fs-105), 3.5cqw, var(--wa3-fs-15)); line-height: var(--wa3-lh-condensed); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wa3-schedule-table thead th { background: var(--wa3-schedule-head-bg); color: var(--wa3-text-primary-role); padding: calc(8px * var(--halcyon-pad, 1)) calc(4px * var(--halcyon-pad, 1)); text-align: center; font-weight: var(--wa3-weight-emphasis-role); font-size: var(--wa3-fs-15); line-height: var(--wa3-lh-condensed); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .wa3-schedule-table tbody td { padding: 0; border: 0; vertical-align: middle; }
     .wa3-schedule-table tbody .wa3-schedule-cell { width: 100%; }
     .wa3-schedule-table tbody td:last-child .wa3-schedule-cell { border-right: none; }
@@ -2281,61 +2327,75 @@
     .wa3-schedule-table th, .wa3-schedule-table td { min-width: 0; overflow: hidden; }
     .wa3-schedule-cell { max-width: 100%; margin: 0; }
     .wa3-sr-only { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; }
-    .wa3-settings-note { margin-top: var(--wa3-space-2); font-size: var(--wa3-fs-12); }
+    .wa3-settings-note { margin-top: calc(8px * var(--halcyon-gap, 1)); font-size: var(--wa3-fs-12); }
     .wa3-schedule-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; width: 100%; }
-    .wa3-schedule-th { background: color-mix(in srgb, var(--primary-color, CanvasText) 14%, var(--card-background-color, Canvas)); color: var(--primary-text-color, CanvasText); padding: 10px 6px; text-align: center; font-weight: var(--wa3-fw-bold); font-size: clamp(var(--wa3-fs-11), 3.5cqw, var(--wa3-fs-15)); line-height: var(--wa3-lh-condensed); }
+    .wa3-schedule-th { background: var(--wa3-surface-raised-role); color: var(--wa3-text-primary-role); padding: calc(8px * var(--halcyon-pad, 1)) calc(4px * var(--halcyon-pad, 1)); text-align: center; font-weight: var(--wa3-weight-emphasis-role); font-size: var(--wa3-fs-15); line-height: var(--wa3-lh-condensed); }
     .wa3-schedule-row { display: contents; }
-    .wa3-schedule-cell { min-width: 0; min-height: 44px; padding: clamp(10px, 3.3cqw, 12px) clamp(3px, 1.35cqw, 6px); border: none; border-top: 1px solid color-mix(in srgb, var(--primary-color, CanvasText) 16%, var(--divider-color, currentColor)); border-right: 1px solid color-mix(in srgb, var(--primary-color, CanvasText) 16%, var(--divider-color, currentColor)); background: color-mix(in srgb, var(--primary-color, CanvasText) 3%, var(--card-background-color, Canvas)); color: var(--primary-text-color, CanvasText); font-size: clamp(var(--wa3-fs-105), 3.6cqw, var(--wa3-fs-15)); font-weight: var(--wa3-fw-bold); line-height: var(--wa3-lh-condensed); text-align: center; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: clamp(2px, 0.82cqw, 4px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wa3-schedule-cell { min-width: 0; min-height: 44px; padding: calc(12px * var(--halcyon-pad, 1)) calc(6px * var(--halcyon-pad, 1)); border: none; border-top: 1px solid var(--wa3-line-role); border-right: 1px solid var(--wa3-line-role); background: transparent; color: var(--wa3-text-primary-role); font-size: var(--wa3-fs-15); font-weight: var(--wa3-weight-emphasis-role); line-height: var(--wa3-lh-condensed); text-align: center; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: clamp(2px, 0.82cqw, 4px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .wa3-schedule-cell:nth-child(3n) { border-right: none; }
-    .wa3-schedule-cell:hover:not(:disabled) { background: color-mix(in srgb, var(--primary-color, CanvasText) 10%, var(--card-background-color, Canvas)); }
+    .wa3-schedule-cell:hover:not(:disabled) { background: var(--wa3-surface-raised-role); }
     .wa3-schedule-cell:disabled { cursor: not-allowed; color: var(--disabled-text-color, var(--secondary-text-color, CanvasText)); }
-    .wa3-settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: var(--wa3-space-2); }
-    .wa3-setting-tile { display: flex; flex-direction: column; gap: var(--wa3-space-2); min-width: 0; padding: var(--wa3-space-3); border-radius: var(--ha-card-border-radius, 12px); border: 1px solid var(--divider-color, currentColor); background: color-mix(in srgb, var(--primary-color, CanvasText) 5%, var(--card-background-color, Canvas)); }
+    /* Both states are driven by the schedule board's own inline-size, not the viewport. */
+    @container (max-width: 307px) {
+      .wa3-days { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: calc(4px * var(--halcyon-gap, 1)); row-gap: calc(6px * var(--halcyon-gap, 1)); width: 100%; max-width: calc(176px + 12px * var(--halcyon-gap, 1)); margin-inline: auto; }
+      .wa3-days > .wa3-day { flex: 0 0 min(44px, calc(25% - calc(4px * var(--halcyon-gap, 1)) * 0.75)); width: auto; height: auto; aspect-ratio: 1 / 1; }
+    }
+    @container (max-width: 260px) {
+      .wa3-schedule-table, .wa3-schedule-table tbody { display: block; width: 100%; }
+      .wa3-schedule-table colgroup, .wa3-schedule-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .wa3-schedule-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+      .wa3-schedule-table tbody td { display: block; min-width: 0; overflow: visible; }
+      .wa3-schedule-table tbody td:first-child { grid-column: 1 / -1; }
+      .wa3-schedule-table tbody td:first-child .wa3-schedule-cell { border-right: none; }
+      .wa3-schedule-cell[data-wa3-cell-label]::before { content: attr(data-wa3-cell-label); flex: none; color: var(--wa3-text-muted-role); font-size: var(--wa3-fs-10); font-weight: var(--wa3-weight-medium-role); }
+    }
+    .wa3-settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: calc(8px * var(--halcyon-gap, 1)); }
+    .wa3-setting-tile { display: flex; flex-direction: column; gap: calc(8px * var(--halcyon-gap, 1)); min-width: 0; padding: calc(12px * var(--halcyon-pad, 1)); border-radius: calc(20px * var(--halcyon-round, 1)); border: 0; background: var(--wa3-surface-tile-role); color: var(--wa3-text-primary-role); box-shadow: var(--wa3-tile-shadow-role); }
     .wa3-setting-number { appearance: none; -webkit-appearance: none; width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; }
-    .wa3-setting-number:hover:not(:disabled) { background: color-mix(in srgb, var(--primary-color, CanvasText) 10%, var(--card-background-color, Canvas)); }
+    .wa3-setting-number:hover:not(:disabled) { background: var(--wa3-surface-raised-role); }
     .wa3-setting-number:disabled { cursor: not-allowed; opacity: 0.62; }
-    .wa3-setting-top { display: flex; align-items: center; gap: var(--wa3-space-3); min-width: 0; flex: 1 1 auto; }
-    .wa3-setting-icon-btn { flex: none; width: 44px; height: 44px; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; line-height: 0; border-radius: 50%; border: 1px solid transparent; background: var(--input-fill-color, color-mix(in srgb, var(--primary-color, CanvasText) 8%, var(--card-background-color, Canvas))); color: var(--state-icon-color, var(--secondary-text-color, CanvasText)); cursor: pointer; padding: 0; }
+    .wa3-setting-top { display: flex; align-items: center; gap: calc(12px * var(--halcyon-gap, 1)); min-width: 0; flex: 1 1 auto; }
+    .wa3-setting-icon-btn { flex: none; width: 44px; height: 44px; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; line-height: 0; border-radius: var(--wa3-circle-role); border: 0; background: var(--wa3-surface-well-role); color: var(--wa3-text-secondary-role); box-shadow: var(--wa3-well-shadow-role); cursor: pointer; padding: 0; }
     .wa3-setting-icon-btn .wa3-ico { margin: 0; flex: none; }
-    .wa3-setting-icon-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--primary-color, CanvasText) 14%, var(--card-background-color, Canvas)); }
-    .wa3-setting-tile[data-state="on"], .wa3-setting-tile[data-active="true"] { background: var(--hx-g, none), var(--halcyon-on, var(--state-active-color, var(--primary-color, CanvasText))); color: var(--halcyon-on-ink, var(--halcyon-ink, var(--text-primary-color, CanvasText))); border-color: transparent; box-shadow: var(--halcyon-on-shadow, none); }
-    .wa3-setting-number[data-active="true"]:hover:not(:disabled) { background: var(--hx-g, none), var(--halcyon-on, var(--state-active-color, var(--primary-color, CanvasText))); }
+    .wa3-setting-icon-btn:hover:not(:disabled) { background: var(--wa3-surface-raised-role); color: var(--wa3-text-primary-role); }
+    .wa3-setting-tile[data-state="on"], .wa3-setting-tile[data-active="true"] { background: var(--wa3-active-bg-role); color: var(--wa3-active-ink-role); border-color: transparent; box-shadow: var(--wa3-active-shadow-role); }
+    .wa3-setting-number[data-active="true"]:hover:not(:disabled) { background: var(--wa3-active-bg-role); }
     .wa3-setting-tile[data-state="on"] .wa3-setting-name, .wa3-setting-tile[data-state="on"] .wa3-setting-value, .wa3-setting-tile[data-active="true"] .wa3-setting-name, .wa3-setting-tile[data-active="true"] .wa3-setting-value { color: inherit; }
     .wa3-setting-icon-btn[aria-pressed="true"], .wa3-setting-icon-btn[aria-checked="true"], .wa3-setting-tile[data-state="on"] .wa3-setting-icon-btn, .wa3-setting-tile[data-active="true"] .wa3-setting-icon-btn { background: color-mix(in srgb, currentColor 12%, transparent); color: inherit; }
     .wa3-setting-icon-btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .wa3-setting-info-btn { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0; background: transparent; border: none; color: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
     .wa3-setting-info-btn:disabled { cursor: default; }
-    .wa3-setting-name { color: var(--primary-text-color, CanvasText); font-size: var(--wa3-fs-14); line-height: var(--wa3-lh-condensed); overflow-wrap: break-word; }
-    .wa3-setting-value { color: var(--secondary-text-color, CanvasText); font-size: var(--wa3-fs-12); line-height: var(--wa3-lh-condensed); overflow-wrap: anywhere; }
-    .wa3-setting-value.unavailable { color: var(--disabled-text-color, var(--secondary-text-color, CanvasText)); }
+    .wa3-setting-name { color: var(--wa3-text-primary-role); font-size: var(--wa3-fs-14); line-height: var(--wa3-lh-condensed); overflow-wrap: break-word; }
+    .wa3-setting-value { color: var(--wa3-text-muted-role); font-size: var(--wa3-fs-12); line-height: var(--wa3-lh-condensed); overflow-wrap: anywhere; }
+    .wa3-setting-value.unavailable { color: var(--wa3-text-muted-role); opacity: 0.72; }
     .wa3-setting-number .wa3-setting-info-btn { cursor: inherit; }
     .wa3-custom-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 8px 6px; }
-    .wa3-custom-tile { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 10px; border-radius: var(--ha-card-border-radius, 12px); border: 1px solid var(--divider-color, currentColor); background: color-mix(in srgb, var(--primary-color, CanvasText) 5%, var(--card-background-color, Canvas)); color: var(--primary-text-color, CanvasText); text-align: left; cursor: pointer; }
-    .wa3-custom-tile.variant-outlined { background: transparent; border-color: var(--primary-color, CanvasText); }
-    .wa3-custom-tile.variant-elevated { box-shadow: var(--ha-card-box-shadow, none); background: var(--card-background-color, Canvas); }
-    .wa3-custom-tile.variant-flat { background: transparent; border-color: transparent; }
-    .wa3-custom-head { display: flex; align-items: center; gap: 5px; color: var(--secondary-text-color, CanvasText); font-size: var(--wa3-fs-12); line-height: var(--wa3-lh-condensed); }
-    .wa3-custom-value { color: var(--primary-text-color, CanvasText); font-size: var(--wa3-fs-21); font-weight: var(--wa3-fw-bold); line-height: var(--wa3-lh-condensed); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-    .wa3-custom-helper { color: var(--secondary-text-color, CanvasText); font-size: var(--wa3-fs-11); line-height: var(--wa3-lh-condensed); }
+    .wa3-custom-tile { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: calc(10px * var(--halcyon-pad, 1)); border-radius: calc(20px * var(--halcyon-round, 1)); border: 0; background: var(--wa3-surface-tile-role); color: var(--wa3-text-primary-role); box-shadow: var(--wa3-tile-shadow-role); text-align: left; cursor: pointer; }
+    .wa3-custom-tile.variant-outlined { background: transparent; border: 1px solid var(--wa3-accent-role); box-shadow: none; }
+    .wa3-custom-tile.variant-elevated { background: var(--wa3-surface-raised-role); box-shadow: var(--wa3-tile-shadow-role); }
+    .wa3-custom-tile.variant-flat { background: transparent; border-color: transparent; box-shadow: none; }
+    .wa3-custom-head { display: flex; align-items: center; gap: 5px; color: var(--wa3-text-muted-role); font-size: var(--wa3-fs-12); line-height: var(--wa3-lh-condensed); }
+    .wa3-custom-value { color: var(--wa3-text-primary-role); font-family: var(--wa3-font-reading-role); font-size: var(--wa3-fs-21); font-weight: var(--wa3-weight-reading-role); line-height: 1.1; letter-spacing: var(--halcyon-display-spacing, -0.02em); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .wa3-custom-helper { color: var(--wa3-text-muted-role); font-size: var(--wa3-fs-11); line-height: var(--wa3-lh-condensed); }
     .wa3-error-list { display: grid; gap: 6px; }
-    .wa3-error-item { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px; border-radius: var(--ha-border-radius-md, 10px); border: 1px solid var(--error-color, currentColor); background: color-mix(in srgb, var(--error-color, CanvasText) 10%, var(--card-background-color, Canvas)); color: var(--primary-text-color, CanvasText); text-align: left; cursor: pointer; }
+    .wa3-error-item { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: calc(6px * var(--halcyon-pad, 1)) calc(10px * var(--halcyon-pad, 1)); border-radius: var(--wa3-radius-control-role); border: 1px solid var(--error-color, currentColor); background: color-mix(in srgb, var(--error-color, CanvasText) 10%, var(--card-background-color, Canvas)); color: var(--primary-text-color, CanvasText); text-align: left; cursor: pointer; }
     .wa3-error-item ha-state-icon, .wa3-error-item ha-icon, .wa3-error-item .wa3-fallback-icon { color: var(--state-icon-error-color, var(--error-color, CanvasText)); }
     .wa3-diagnostics-section { margin-top: 10px; min-width: 0; }
     .wa3-diagnostics {
-      --wa3-diag-bg: var(--halcyon-surface-2, color-mix(in srgb, var(--primary-text-color, CanvasText) 6%, var(--ha-card-background, var(--card-background-color, Canvas))));
-      --wa3-diag-hover: var(--halcyon-surface-3, color-mix(in srgb, var(--primary-text-color, CanvasText) 12%, var(--ha-card-background, var(--card-background-color, Canvas))));
-      --wa3-diag-rule: var(--halcyon-line, var(--divider-color, color-mix(in srgb, var(--primary-text-color, CanvasText) 14%, transparent)));
-      --wa3-diag-muted: var(--halcyon-muted, var(--secondary-text-color, CanvasText));
-      --wa3-diag-value: var(--halcyon-text, var(--primary-text-color, CanvasText));
-      --wa3-diag-strong: var(--halcyon-strong, var(--halcyon-text, var(--primary-text-color, CanvasText)));
-      --wa3-diag-chevron-bg: var(--halcyon-surface-3, color-mix(in srgb, var(--primary-text-color, CanvasText) 12%, var(--ha-card-background, var(--card-background-color, Canvas))));
-      --wa3-diag-well-bg: var(--halcyon-surface, color-mix(in srgb, var(--halcyon-text, var(--primary-text-color, CanvasText)) 8%, transparent));
-      --wa3-diag-well-ink: var(--halcyon-text-2, var(--secondary-text-color, CanvasText));
+      --wa3-diag-bg: var(--wa3-surface-tile-role);
+      --wa3-diag-hover: var(--wa3-surface-raised-role);
+      --wa3-diag-rule: var(--wa3-line-role);
+      --wa3-diag-muted: var(--wa3-text-muted-role);
+      --wa3-diag-value: var(--wa3-text-primary-role);
+      --wa3-diag-strong: var(--wa3-text-strong-role);
+      --wa3-diag-chevron-bg: var(--wa3-surface-raised-role);
+      --wa3-diag-well-bg: var(--wa3-surface-well-role);
+      --wa3-diag-well-ink: var(--wa3-text-secondary-role);
       --wa3-diag-radius: calc(18px * var(--halcyon-round, 1));
       --wa3-diag-radius-sm: calc(var(--wa3-diag-radius) * 0.55);
-      --wa3-diag-shadow: var(--halcyon-tile-shadow, none);
-      --wa3-diag-well-shadow: var(--halcyon-well-shadow, var(--halcyon-tile-shadow, none));
-      --wa3-diag-focus: var(--halcyon-accent, var(--primary-color, CanvasText));
+      --wa3-diag-shadow: var(--wa3-tile-shadow-role);
+      --wa3-diag-well-shadow: var(--wa3-well-shadow-role);
+      --wa3-diag-focus: var(--wa3-accent-role);
       min-width: 0; border-radius: var(--wa3-diag-radius); background: var(--wa3-diag-bg); box-shadow: var(--wa3-diag-shadow);
     }
     .wa3-diag-summary {
@@ -2343,34 +2403,34 @@
       padding: calc(10px * var(--halcyon-pad, 1)) calc(12px * var(--halcyon-pad, 1));
       border: 0; border-radius: var(--wa3-diag-radius);
       background: var(--wa3-diag-bg); color: var(--wa3-diag-strong);
-      font-family: var(--wa3-font-body); font-size: var(--wa3-fs-16); font-weight: calc(600 + var(--halcyon-weight-shift, 0)); line-height: var(--wa3-lh-condensed);
+      font-family: var(--wa3-font-body-role); font-size: var(--wa3-fs-16); font-weight: var(--wa3-weight-emphasis-role); line-height: var(--wa3-lh-condensed);
       list-style: none; cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease;
     }
     .wa3-diag-summary:hover { background: var(--wa3-diag-hover); }
     .wa3-diag-summary::-webkit-details-marker { display: none; }
     .wa3-diag-summary:focus-visible { outline: 2px solid var(--wa3-diag-focus); outline-offset: 2px; }
     .wa3-diag-summary-title { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-    .wa3-diag-chevron { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; margin-left: auto; border-radius: var(--halcyon-circle, 50%); background: var(--wa3-diag-chevron-bg); color: var(--wa3-diag-strong); box-shadow: var(--wa3-diag-well-shadow); line-height: 0; transition: transform 0.2s ease; }
+    .wa3-diag-chevron { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; margin-left: auto; border-radius: var(--wa3-circle-role); background: var(--wa3-diag-chevron-bg); color: var(--wa3-diag-strong); box-shadow: var(--wa3-diag-well-shadow); line-height: 0; transition: transform 0.2s ease; }
     .wa3-diagnostics[open] > .wa3-diag-summary { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
     .wa3-diagnostics[open] > .wa3-diag-summary .wa3-diag-chevron { transform: rotate(180deg); }
     .wa3-diag-body { min-width: 0; }
     .wa3-diagnostics[open] > .wa3-diag-body { animation: wa3-diag-reveal 0.22s ease-out; }
     .wa3-diag-well { background: var(--wa3-diag-well-bg); color: var(--wa3-diag-well-ink); box-shadow: var(--wa3-diag-well-shadow); }
-    .wa3-diag-panel { min-width: 0; padding: calc(13px * var(--halcyon-pad, 1)) calc(10px * var(--halcyon-pad, 1)) calc(11px * var(--halcyon-pad, 1)); border: 0; border-radius: 0 0 var(--wa3-diag-radius) var(--wa3-diag-radius); background: var(--wa3-diag-bg); color: var(--wa3-diag-muted); font-family: var(--wa3-font-body); font-size: var(--wa3-fs-12); line-height: 1.45; overflow: hidden; }
+    .wa3-diag-panel { min-width: 0; padding: calc(13px * var(--halcyon-pad, 1)) calc(10px * var(--halcyon-pad, 1)) calc(11px * var(--halcyon-pad, 1)); border: 0; border-radius: 0 0 var(--wa3-diag-radius) var(--wa3-diag-radius); background: var(--wa3-diag-bg); color: var(--wa3-diag-muted); font-family: var(--wa3-font-body-role); font-size: var(--wa3-fs-12); line-height: 1.45; overflow: hidden; }
     .wa3-diag-group { min-width: 0; }
     .wa3-diag-group + .wa3-diag-group { margin-top: calc(11px * var(--halcyon-gap, 1)); padding-top: calc(10px * var(--halcyon-gap, 1)); border-top: 1px solid var(--wa3-diag-rule); }
-    .wa3-diag-group-title { margin: 0 0 6px; padding: 0 calc(6px * var(--halcyon-pad, 1)); color: var(--wa3-diag-strong); font-family: var(--halcyon-label-font, var(--wa3-font-body)); font-size: var(--wa3-fs-10); font-weight: calc(600 + var(--halcyon-weight-shift, 0)); line-height: var(--wa3-lh-condensed); letter-spacing: var(--halcyon-label-spacing, normal); text-transform: var(--halcyon-label-case, none); overflow-wrap: anywhere; }
+    .wa3-diag-group-title { margin: 0 0 6px; padding: 0 calc(6px * var(--halcyon-pad, 1)); color: var(--wa3-diag-strong); font-family: var(--wa3-font-label-role); font-size: var(--wa3-fs-10); font-weight: var(--wa3-weight-emphasis-role); line-height: var(--wa3-lh-condensed); letter-spacing: var(--halcyon-label-spacing, normal); text-transform: var(--halcyon-label-case, none); overflow-wrap: anywhere; }
     .wa3-diag-rows { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
     .wa3-diag-row { display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: 100%; min-width: 0; margin: 0; padding: calc(4px * var(--halcyon-pad, 1)) calc(6px * var(--halcyon-pad, 1)); border: 0; border-radius: var(--wa3-diag-radius-sm); background: transparent; color: var(--wa3-diag-muted); font: inherit; line-height: inherit; text-align: left; }
-    .wa3-diag-key { display: block; width: 100%; max-width: 100%; min-width: 0; color: var(--wa3-diag-muted); font-family: var(--halcyon-label-font, var(--wa3-font-body)); font-size: var(--wa3-fs-10); font-weight: calc(var(--wa3-fw-medium) + var(--halcyon-weight-shift, 0)); line-height: 1.45; letter-spacing: var(--halcyon-label-spacing, normal); text-transform: uppercase; overflow-wrap: anywhere; }
-    .wa3-diag-value { display: block; width: 100%; max-width: 100%; min-width: 0; color: var(--wa3-diag-value); font-family: var(--halcyon-num-font, var(--wa3-font-body)); font-size: var(--wa3-fs-12); font-weight: var(--halcyon-num-weight, var(--wa3-fw-bold)); font-variant-numeric: tabular-nums; line-height: 1.45; letter-spacing: var(--halcyon-num-spacing, normal); overflow-wrap: anywhere; white-space: normal; }
-    .wa3-diag-row[data-tone="danger"] .wa3-diag-value { color: var(--wa3-diag-strong); font-weight: calc(600 + var(--halcyon-weight-shift, 0)); }
+    .wa3-diag-key { display: block; width: 100%; max-width: 100%; min-width: 0; color: var(--wa3-diag-muted); font-family: var(--wa3-font-label-role); font-size: var(--wa3-fs-10); font-weight: var(--wa3-weight-medium-role); line-height: 1.45; letter-spacing: var(--halcyon-label-spacing, normal); text-transform: uppercase; overflow-wrap: anywhere; }
+    .wa3-diag-value { display: block; width: 100%; max-width: 100%; min-width: 0; color: var(--wa3-diag-value); font-family: var(--wa3-font-meta-number-role); font-size: var(--wa3-fs-12); font-weight: calc(var(--halcyon-num-weight, var(--wa3-fw-bold)) + var(--halcyon-weight-shift, 0)); font-variant-numeric: tabular-nums; line-height: 1.45; letter-spacing: var(--halcyon-num-spacing, normal); overflow-wrap: anywhere; white-space: normal; }
+    .wa3-diag-row[data-tone="danger"] .wa3-diag-value { color: var(--wa3-diag-strong); font-weight: var(--wa3-weight-emphasis-role); }
     .wa3-diag-row[data-tone="ok"] .wa3-diag-value { color: var(--success-color, var(--state-active-color, var(--wa3-diag-value))); }
     .wa3-diag-row[data-tone="warn"] .wa3-diag-value { color: var(--warning-color, var(--wa3-diag-value)); }
-    .wa3-diag-row[data-tone="muted"] .wa3-diag-value { color: var(--wa3-diag-muted); font-weight: var(--wa3-fw-body); }
-    .wa3-diag-row[data-empty="true"] .wa3-diag-value { color: var(--wa3-diag-muted); font-weight: var(--wa3-fw-body); }
-    .wa3-empty { padding: 8px 0; color: var(--secondary-text-color, CanvasText); font-size: var(--wa3-fs-13); }
-    .wa3-fatal { padding: 12px; border: 1px solid var(--error-color, currentColor); border-radius: var(--ha-card-border-radius, 12px); background: color-mix(in srgb, var(--error-color, CanvasText) 12%, var(--card-background-color, Canvas)); color: var(--primary-text-color, CanvasText); }
+    .wa3-diag-row[data-tone="muted"] .wa3-diag-value { color: var(--wa3-diag-muted); font-weight: var(--wa3-weight-body-role); }
+    .wa3-diag-row[data-empty="true"] .wa3-diag-value { color: var(--wa3-diag-muted); font-weight: var(--wa3-weight-body-role); }
+    .wa3-empty { padding: calc(8px * var(--halcyon-pad, 1)) 0; color: var(--secondary-text-color, CanvasText); font-size: var(--wa3-fs-13); }
+    .wa3-fatal { padding: calc(12px * var(--halcyon-pad, 1)); border: 1px solid var(--error-color, currentColor); border-radius: var(--wa3-radius-card-role); background: color-mix(in srgb, var(--error-color, CanvasText) 12%, var(--card-background-color, Canvas)); color: var(--primary-text-color, CanvasText); }
     .wa3-fatal ul { margin: 6px 0 0; padding-left: 18px; }
     @keyframes wa3-diag-reveal { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
     @keyframes wa3-flow-dash { to { stroke-dashoffset: -32; } }
@@ -2378,75 +2438,78 @@
     @media (prefers-reduced-motion: reduce) {
       .wa3-root *, .wa3-root *::before, .wa3-root *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
     }
-  `;
+  `);
 
-  const MODAL_CSS = `
+  const MODAL_CSS = scaleCardGaps(`
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
     button { font: inherit; }
     .wa3-modal-content {
       ${WA3_TYPE_TOKENS_CSS}
-      display: flex; flex-direction: column; gap: 18px; padding: 16px 4px 8px; color: var(--primary-text-color, CanvasText); font-family: var(--wa3-font-body); font-size: var(--wa3-fs-14); font-weight: var(--wa3-fw-body); line-height: var(--wa3-lh-normal); text-align: center;
+      ${WA3_ROLE_TOKENS_CSS}
+      display: flex; flex-direction: column; gap: 18px; padding: calc(16px * var(--halcyon-pad, 1)) calc(4px * var(--halcyon-pad, 1)) calc(8px * var(--halcyon-pad, 1)); color: var(--primary-text-color, CanvasText); font-family: var(--wa3-font-body-role); font-size: var(--wa3-fs-14); font-weight: var(--wa3-weight-body-role); line-height: var(--wa3-lh-normal); text-align: center;
     }
-    .wa3-modal-value { color: var(--primary-text-color, CanvasText); font-size: var(--wa3-fs-32); font-weight: var(--wa3-fw-bold); line-height: var(--wa3-lh-condensed); font-variant-numeric: tabular-nums; text-align: center; overflow-wrap: anywhere; }
+    .wa3-modal-value { color: var(--wa3-text-primary-role); font-family: var(--wa3-font-reading-role); font-size: var(--wa3-fs-32); font-weight: var(--wa3-weight-reading-role); line-height: 1.1; letter-spacing: var(--halcyon-display-spacing, -0.02em); font-variant-numeric: tabular-nums; text-align: center; overflow-wrap: anywhere; }
     .wa3-modal-number-field { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--secondary-text-color, CanvasText); font-size: var(--wa3-fs-13); line-height: var(--wa3-lh-condensed); }
-    .wa3-modal-number { width: 116px; min-height: 44px; padding: 6px 10px; border: 1px solid var(--divider-color, currentColor); border-radius: var(--ha-border-radius-md, 10px); background: var(--input-fill-color, color-mix(in srgb, var(--primary-color, CanvasText) 6%, var(--card-background-color, Canvas))); color: var(--primary-text-color, CanvasText); font: inherit; font-size: var(--wa3-fs-16); font-weight: var(--wa3-fw-bold); line-height: var(--wa3-lh-condensed); text-align: center; font-variant-numeric: tabular-nums; }
+    .wa3-modal-number { width: 116px; min-height: 44px; padding: calc(6px * var(--halcyon-pad, 1)) calc(10px * var(--halcyon-pad, 1)); border: 1px solid var(--divider-color, currentColor); border-radius: var(--wa3-radius-control-role); background: var(--input-fill-color, color-mix(in srgb, var(--primary-color, CanvasText) 6%, var(--card-background-color, Canvas))); color: var(--primary-text-color, CanvasText); font: inherit; font-size: var(--wa3-fs-16); font-weight: var(--wa3-weight-bold-role); line-height: var(--wa3-lh-condensed); text-align: center; font-variant-numeric: tabular-nums; }
     .wa3-modal-number:focus-visible { outline: 2px solid var(--primary-color, CanvasText); outline-offset: 2px; }
     .wa3-time-fields { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; max-width: 240px; min-width: 0; margin: 0 auto; }
-    .wa3-time-field { flex: 1 1 0; width: 0; max-width: 92px; min-width: 0; height: 56px; display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 1px; padding: 5px 10px; border: 1px solid var(--divider-color, currentColor); border-radius: var(--ha-border-radius-md, 10px); background: var(--input-fill-color, color-mix(in srgb, var(--primary-color, CanvasText) 6%, var(--card-background-color, Canvas))); color: var(--primary-text-color, CanvasText); cursor: text; }
+    .wa3-time-field { flex: 1 1 0; width: 0; max-width: 92px; min-width: 0; height: 56px; display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 1px; padding: calc(5px * var(--halcyon-pad, 1)) calc(10px * var(--halcyon-pad, 1)); border: 1px solid var(--divider-color, currentColor); border-radius: var(--wa3-radius-control-role); background: var(--input-fill-color, color-mix(in srgb, var(--primary-color, CanvasText) 6%, var(--card-background-color, Canvas))); color: var(--primary-text-color, CanvasText); cursor: text; }
     .wa3-time-field:focus-within { outline: 2px solid var(--primary-color, CanvasText); outline-offset: 2px; }
     .wa3-time-field.is-invalid { border-color: var(--error-color, CanvasText); }
-    .wa3-time-label { color: var(--secondary-text-color, CanvasText); font-size: var(--wa3-fs-11); font-weight: var(--wa3-fw-medium); line-height: var(--wa3-lh-condensed); pointer-events: none; }
-    .wa3-time-input { display: block; width: 100%; min-width: 0; height: 28px; padding: 0; margin: 0; border: 0; outline: 0; background: transparent; color: var(--primary-text-color, CanvasText); font: inherit; font-size: var(--wa3-fs-20); font-weight: var(--wa3-fw-bold); line-height: 28px; text-align: left; font-variant-numeric: tabular-nums; appearance: textfield; -moz-appearance: textfield; }
+    .wa3-time-label { color: var(--secondary-text-color, CanvasText); font-size: var(--wa3-fs-11); font-weight: var(--wa3-weight-medium-role); line-height: var(--wa3-lh-condensed); pointer-events: none; }
+    .wa3-time-input { display: block; width: 100%; min-width: 0; height: 28px; padding: 0; margin: 0; border: 0; outline: 0; background: transparent; color: var(--primary-text-color, CanvasText); font: inherit; font-size: var(--wa3-fs-20); font-weight: var(--wa3-weight-bold-role); line-height: 28px; text-align: left; font-variant-numeric: tabular-nums; appearance: textfield; -moz-appearance: textfield; }
     .wa3-time-input::-webkit-inner-spin-button, .wa3-time-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-    .wa3-time-separator { flex: none; width: 12px; text-align: center; color: var(--primary-text-color, CanvasText); font-size: var(--wa3-fs-22); font-weight: var(--wa3-fw-bold); line-height: 1; }
-    .wa3-modal-slider { display: flex; justify-content: center; align-items: center; min-height: 240px; padding: 8px 0; }
+    .wa3-time-separator { flex: none; width: 12px; text-align: center; color: var(--primary-text-color, CanvasText); font-size: var(--wa3-fs-22); font-weight: var(--wa3-weight-bold-role); line-height: 1; }
+    .wa3-modal-slider { display: flex; justify-content: center; align-items: center; min-height: 240px; padding: calc(8px * var(--halcyon-pad, 1)) 0; }
     .wa3-modal-slider ha-slider { width: 100px; height: 240px; }
     .wa3-modal-slider input[type="range"].wa3-vrange { writing-mode: vertical-lr; direction: rtl; width: 56px; height: 240px; min-height: 240px; accent-color: var(--primary-color, CanvasText); cursor: pointer; }
-    .wa3-modal-timeline { padding: 4px 0; }
-    .wa3-vslider-area { display: flex; justify-content: center; align-items: center; gap: 12px; min-height: 240px; padding: 8px 0; }
+    .wa3-modal-timeline { padding: calc(4px * var(--halcyon-pad, 1)) 0; }
+    .wa3-vslider-area { display: flex; justify-content: center; align-items: center; gap: 12px; min-height: 240px; padding: calc(8px * var(--halcyon-pad, 1)) 0; }
     .wa3-vslider-wrap { display: flex; justify-content: center; align-items: center; height: 240px; }
     .wa3-vslider, ha-slider.wa3-vslider { width: 100px; height: 240px; }
     input.wa3-vrange { writing-mode: vertical-lr; direction: rtl; width: 56px; height: 240px; min-height: 240px; accent-color: var(--primary-color, CanvasText); cursor: pointer; }
     .wa3-vslider-scale { display: flex; flex-direction: column; justify-content: space-between; height: 240px; color: var(--secondary-text-color, CanvasText); font-size: var(--wa3-fs-12); font-variant-numeric: tabular-nums; }
-    .wa3-period-area { padding: 4px 0; }
+    .wa3-period-area { padding: calc(4px * var(--halcyon-pad, 1)) 0; }
     .wa3-modal-close:focus-visible { outline: 2px solid var(--primary-color, CanvasText); outline-offset: 2px; }
     .wa3-modal-error { color: var(--error-color, CanvasText); font-size: var(--wa3-fs-13); text-align: center; min-height: 18px; }
     .wa3-modal-fallback {
       ${WA3_TYPE_TOKENS_CSS}
-      font-family: var(--wa3-font-body); font-size: var(--wa3-fs-14); font-weight: var(--wa3-fw-body); line-height: var(--wa3-lh-normal);
-      position: fixed; inset: 0; z-index: 2147483000; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--primary-background-color, Canvas) 72%, transparent); }
-    .wa3-modal-panel { width: min(100%, 400px); max-height: calc(100vh - 32px); overflow: auto; background: var(--card-background-color, Canvas); color: var(--primary-text-color, CanvasText); border: 1px solid var(--ha-card-border-color, var(--divider-color, currentColor)); border-radius: var(--ha-card-border-radius, 20px); box-shadow: var(--ha-card-box-shadow, none); padding: 18px; position: relative; }
+      ${WA3_ROLE_TOKENS_CSS}
+      font-family: var(--wa3-font-body-role); font-size: var(--wa3-fs-14); font-weight: var(--wa3-weight-body-role); line-height: var(--wa3-lh-normal);
+      position: fixed; inset: 0; z-index: 2147483000; display: flex; align-items: center; justify-content: center; padding: calc(16px * var(--halcyon-pad, 1)); background: color-mix(in srgb, var(--primary-background-color, Canvas) 72%, transparent); }
+    .wa3-modal-panel { width: min(100%, 400px); max-height: calc(100vh - 32px); overflow: auto; background: var(--wa3-surface-dialog-role); color: var(--wa3-text-primary-role); border: 1px solid var(--wa3-line-role); border-radius: var(--ha-dialog-border-radius, var(--wa3-radius-card-role)); box-shadow: var(--ha-card-box-shadow, none); padding: calc(18px * var(--halcyon-pad, 1)); position: relative; }
     .wa3-modal-head { display: flex; align-items: flex-start; gap: 10px; padding-right: 36px; text-align: left; }
     .wa3-modal-head-text { min-width: 0; }
     .wa3-modal-subtitle { color: var(--secondary-text-color, CanvasText); font-size: var(--wa3-fs-13); line-height: var(--wa3-lh-normal); }
-    .wa3-modal-title { color: var(--primary-text-color, CanvasText); font-family: var(--wa3-font-heading); font-size: var(--wa3-fs-22); font-weight: var(--wa3-fw-medium); line-height: var(--wa3-lh-condensed); }
-    .wa3-modal-close { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; display: grid; place-items: center; border: none; border-radius: 50%; background: transparent; color: var(--primary-text-color, CanvasText); cursor: pointer; font-size: 22px; line-height: 1; }
-    .wa3-modal-close:hover { background: color-mix(in srgb, var(--primary-color, CanvasText) 10%, transparent); }
+    .wa3-modal-title { color: var(--wa3-text-primary-role); font-family: var(--wa3-font-heading-role); font-size: var(--wa3-fs-22); font-weight: var(--wa3-weight-strong-role); line-height: var(--wa3-lh-condensed); letter-spacing: var(--halcyon-display-spacing, -0.02em); }
+    .wa3-modal-close { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; display: grid; place-items: center; border: none; border-radius: var(--wa3-circle-role); background: transparent; color: var(--primary-text-color, CanvasText); cursor: pointer; font-size: 22px; line-height: 1; }
+    .wa3-modal-close:hover { background: color-mix(in srgb, var(--wa3-text-primary-role) 10%, transparent); }
     @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
-  `;
+  `);
 
-  const PERIOD_CSS = `
+  const PERIOD_CSS = scaleCardGaps(`
     :host {
       ${WA3_TYPE_TOKENS_CSS}
-      display: block; color: var(--primary-text-color, CanvasText); font-family: var(--wa3-font-body); font-size: var(--wa3-fs-12); font-weight: var(--wa3-fw-body); line-height: var(--wa3-lh-normal);
+      ${WA3_ROLE_TOKENS_CSS}
+      display: block; color: var(--primary-text-color, CanvasText); font-family: var(--wa3-font-body-role); font-size: var(--wa3-fs-12); font-weight: var(--wa3-weight-body-role); line-height: var(--wa3-lh-normal);
     }
     * { box-sizing: border-box; }
-    .wrap { padding: 0 16px; }
+    .wrap { padding: 0 calc(16px * var(--halcyon-pad, 1)); }
     .labels { position: relative; height: 34px; color: var(--secondary-text-color, CanvasText); font-size: var(--wa3-fs-12); }
     .label { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
     .tick { position: absolute; top: 18px; width: 1px; height: 10px; background: var(--divider-color, currentColor); }
     .timeline { position: relative; height: 52px; touch-action: none; user-select: none; --wa3-pct-start: 0%; --wa3-pct-end: 100%; }
-    .track { position: absolute; left: 0; right: 0; top: 22px; height: 8px; border-radius: 4px; background: var(--divider-color, currentColor); }
-    .range { position: absolute; top: 22px; height: 8px; border-radius: 4px; background: var(--primary-color, CanvasText); left: var(--wa3-pct-start); width: calc(var(--wa3-pct-end) - var(--wa3-pct-start)); }
-    .handle { position: absolute; top: 14px; width: 24px; height: 24px; margin-left: -12px; border: 2px solid var(--primary-text-color, CanvasText); border-radius: 50%; background: var(--primary-color, CanvasText); touch-action: none; cursor: grab; padding: 0; }
+    .track { position: absolute; left: 0; right: 0; top: 22px; height: 8px; border-radius: calc(4px * var(--halcyon-round, 1)); background: var(--divider-color, currentColor); }
+    .range { position: absolute; top: 22px; height: 8px; border-radius: calc(4px * var(--halcyon-round, 1)); background: var(--primary-color, CanvasText); left: var(--wa3-pct-start); width: calc(var(--wa3-pct-end) - var(--wa3-pct-start)); }
+    .handle { position: absolute; top: 14px; width: 24px; height: 24px; margin-left: -12px; border: 2px solid var(--primary-text-color, CanvasText); border-radius: var(--wa3-circle-role); background: var(--primary-color, CanvasText); touch-action: none; cursor: grab; padding: 0; }
     .handle:active { cursor: grabbing; }
     .handle:focus-visible { outline: 2px solid var(--primary-color, CanvasText); outline-offset: 3px; }
     .handle.disabled { background: var(--disabled-text-color, CanvasText); border-color: var(--disabled-text-color, CanvasText); cursor: not-allowed; }
     .handle::after { content: ""; position: absolute; inset: -10px; }
     .handle.end { background: var(--primary-color, CanvasText); }
     @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
-  `;
+  `);
 
   // ---------------------------------------------------------------------------
   // UI helpers: native components with safe HTML fallbacks
@@ -3807,7 +3870,9 @@
 
     _tileGridTemplate(columns, autoFit, minWidth) {
       if (columns !== "auto") return `repeat(${columns}, minmax(0, 1fr))`;
-      return `repeat(${autoFit ? "auto-fit" : "auto-fill"}, minmax(min(100%, ${minWidth}px), 1fr))`;
+      // The default 146 px column is expressed in the card's root type scale, so larger HA fonts also enlarge the minimum column.
+      const minWidthCss = minWidth === 146 ? `${(146 / 14).toFixed(12)}em` : `${minWidth}px`;
+      return `repeat(${autoFit ? "auto-fit" : "auto-fill"}, minmax(min(100%, ${minWidthCss}), 1fr))`;
     }
 
     _functionTilesResponsiveCss(cfg) {
@@ -3825,20 +3890,23 @@
       const ft = model.config.function_tiles;
       const layout = ft.layout;
       const app = ft.appearance;
+      const defaults = defaultFunctionTilesConfig();
       const copyAlign = app.content_align === "start" ? "flex-start" : (app.content_align === "end" ? "flex-end" : "center");
       const themedFontSize = (value) => `calc(var(--ha-font-size-m, 14px) * ${Number((value / 14).toFixed(6))})`;
-      const labelSizeCss = app.label_size === defaultFunctionTilesConfig().appearance.label_size ? "var(--ha-font-size-m, 14px)" : themedFontSize(app.label_size);
-      const valueSizeCss = app.value_size === defaultFunctionTilesConfig().appearance.value_size
-        ? "clamp(calc(var(--wa3-fs-xl) * 0.95), 11cqw, calc(var(--wa3-fs-xl) * 1.4))"
-        : themedFontSize(app.value_size);
+      // Defaults belong to the theme's spacing system. Explicit non-default px overrides stay literal.
+      const themedLength = (value, fallback, token) => value === fallback ? `calc(${fallback}px * var(${token}, 1))` : `${value}px`;
+      const labelSizeCss = app.label_size === defaults.appearance.label_size ? "var(--ha-font-size-m, 14px)" : themedFontSize(app.label_size);
+      // Default compact readings use Halcyon Devices .dd b sizes: 19 px, and 17 px through the named card query at <=520 px.
+      // An explicit non-default appearance.value_size remains a literal user override, as before.
+      const valueSizeCss = app.value_size === defaults.appearance.value_size ? "19px" : themedFontSize(app.value_size);
       const styleParts = [
         `--wa3-tile-cols-template:${this._tileGridTemplate(layout.columns, layout.auto_fit, layout.min_width)};`,
-        `--wa3-tile-gap-x:${layout.gap_x}px;`, `--wa3-tile-gap-y:${layout.gap_y}px;`,
+        `--wa3-tile-gap-x:${themedLength(layout.gap_x, defaults.layout.gap_x, "--halcyon-gap")};`, `--wa3-tile-gap-y:${themedLength(layout.gap_y, defaults.layout.gap_y, "--halcyon-gap")};`,
         `--wa3-tile-grid-align:${layout.align};`, `--wa3-tile-min-width:${layout.min_width}px;`,
         `--wa3-tile-height:${app.height === "auto" ? "auto" : `${app.height}px`};`,
-        `--wa3-tile-min-height:${app.min_height}px;`, `--wa3-tile-pad-x:${app.padding_x}px;`, `--wa3-tile-pad-y:${app.padding_y}px;`,
+        `--wa3-tile-min-height:${app.min_height}px;`, `--wa3-tile-pad-x:${themedLength(app.padding_x, defaults.appearance.padding_x, "--halcyon-pad")};`, `--wa3-tile-pad-y:${themedLength(app.padding_y, defaults.appearance.padding_y, "--halcyon-pad")};`,
         `--wa3-icon-circle:${app.icon_container_size}px;`, `--wa3-tile-icon-size:${app.icon_size}px;`,
-        `--wa3-tile-label-size:${labelSizeCss};`, `--wa3-tile-value-size:${valueSizeCss};`, `--wa3-tile-helper-size:${themedFontSize(app.helper_size)};`,
+        `--wa3-tile-label-size:${labelSizeCss};`, `--wa3-tile-value-size:${valueSizeCss};`, `${app.value_size === defaults.appearance.value_size ? "--wa3-tile-value-narrow-size:17px;" : ""}` + `--wa3-tile-helper-size:${themedFontSize(app.helper_size)};`,
         `--wa3-tile-copy-align:${copyAlign};`, `--wa3-tile-text-align:${app.content_align};`,
       ];
       if (app.border_radius !== null && app.border_radius !== undefined) styleParts.push(`--wa3-tile-radius:${app.border_radius}px;`);
@@ -3971,11 +4039,11 @@
           const end = zone < 5 ? baseDay.starts[zone + 1] : DAY_END;
           const speed = baseDay.zones[zone].speed;
           const temp = baseDay.zones[zone].comfortTemp;
-          const cell = (field, text, aria) => `<button type="button" class="wa3-schedule-cell" data-action="edit-schedule" data-field="${field}" data-zone="${zone}" data-day="${selected}" data-wa3-schedule-cell="${field}" aria-label="${esc(aria)}" ${canEdit ? "" : "disabled"} data-focus="schedule-${selected}-${zone}-${field}" ${canEdit ? "" : "aria-disabled=\"true\""}>${esc(text)}</button>`;
+          const cell = (field, text, aria, compactLabel = "") => `<button type="button" class="wa3-schedule-cell" data-action="edit-schedule" data-field="${field}" data-zone="${zone}" data-day="${selected}" data-wa3-schedule-cell="${field}"${compactLabel ? ` data-wa3-cell-label="${compactLabel}"` : ""} aria-label="${esc(aria)}" ${canEdit ? "" : "disabled"} data-focus="schedule-${selected}-${zone}-${field}" ${canEdit ? "" : "aria-disabled=\"true\""}>${esc(text)}</button>`;
           const periodText = `${minutesToClockDisplay(start, tf)} → ${minutesToClockDisplay(end, tf)}`;
           const speedText = `${speed}`;
           const tempText = `${temp}°C`;
-          return `<tr data-wa3-schedule-row="${zone}" data-wa3-schedule-zone="${zone}"><td>${cell("time", periodText, `Okres ${zone}, godziny ${periodText.replace("→", "do")}. Zmień okres.`)}</td><td>${cell("speed", speedText, `Okres ${zone}, bieg ${speed}. Zmień bieg.`)}</td><td>${cell("temp", tempText, `Okres ${zone}, temperatura ${temp} stopni Celsjusza. Zmień temperaturę.`)}</td></tr>`;
+          return `<tr data-wa3-schedule-row="${zone}" data-wa3-schedule-zone="${zone}"><td>${cell("time", periodText, `Okres ${zone}, godziny ${periodText.replace("→", "do")}. Zmień okres.`)}</td><td>${cell("speed", speedText, `Okres ${zone}, bieg ${speed}. Zmień bieg.`, "Bieg")}</td><td>${cell("temp", tempText, `Okres ${zone}, temperatura ${temp} stopni Celsjusza. Zmień temperaturę.`, "Temp.")}</td></tr>`;
         }).join("");
         panel = `<div id="wa3-schedule-panel" role="tabpanel" class="wa3-schedule-panel" data-wa3-schedule-day="${selected}">
           <div class="wa3-schedule-wrap"><table class="wa3-schedule-table" data-wa3-schedule-table><colgroup><col class="wa3-col-period"><col class="wa3-col-speed"><col class="wa3-col-temp"></colgroup><thead><tr><th scope="col">Okres</th><th scope="col">Bieg</th><th scope="col">Temp.</th></tr></thead><tbody>${rows}</tbody></table></div>
@@ -4935,12 +5003,13 @@
   const EDITOR_CSS = `
     :host {
       ${WA3_TYPE_TOKENS_CSS}
-      display: block; color: var(--primary-text-color, CanvasText); font-family: var(--wa3-font-body); font-weight: var(--wa3-fw-body);
+      ${WA3_ROLE_TOKENS_CSS}
+      display: block; color: var(--primary-text-color, CanvasText); font-family: var(--wa3-font-body-role); font-weight: var(--wa3-weight-body-role);
     }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
-    .wa3-ed { display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid var(--divider-color, currentColor); border-radius: var(--ha-card-border-radius, 12px); background: var(--card-background-color, Canvas); min-width: 0; }
-    .wa3-ed h3 { margin: 0; font-family: var(--ha-font-family-heading, inherit); font-size: var(--wa3-fs-16); font-weight: var(--wa3-fw-bold); }
+    .wa3-ed { display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid var(--divider-color, currentColor); border-radius: var(--wa3-radius-card-role); background: var(--card-background-color, Canvas); min-width: 0; }
+    .wa3-ed h3 { margin: 0; font-family: var(--ha-font-family-heading, inherit); font-size: var(--wa3-fs-16); font-weight: var(--wa3-weight-bold-role); }
     .wa3-ed p { margin: 0; color: var(--secondary-text-color, currentColor); font-size: var(--wa3-fs-13); }
     .wa3-ed label, .wa3-ed .wa3-ed-field { display: flex; flex-direction: column; gap: 4px; font-size: var(--wa3-fs-13); color: var(--secondary-text-color, currentColor); min-width: 0; }
     .wa3-ed input[type="text"], .wa3-ed input[type="number"], .wa3-ed input[type="url"], .wa3-ed select, .wa3-ed textarea { width: 100%; min-width: 0; font: inherit; color: var(--primary-text-color, CanvasText); background: var(--input-fill-color, transparent); border: 1px solid var(--divider-color, currentColor); border-radius: 8px; padding: 8px 10px; }
@@ -4955,11 +5024,11 @@
     .wa3-ed-checks label, .wa3-ed label.wa3-ed-check { flex-direction: row; align-items: center; gap: 8px; color: var(--primary-text-color, CanvasText); font-size: var(--wa3-fs-13); min-width: 0; }
     .wa3-ed-check span { min-width: 0; overflow-wrap: anywhere; }
     .wa3-ed-sections { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-    .wa3-ed details.wa3-ed-section, .wa3-ed details.wa3-ed-item { border: 1px solid var(--divider-color, currentColor); border-radius: var(--ha-border-radius-md, 10px); background: color-mix(in srgb, var(--primary-color, CanvasText) 3%, var(--card-background-color, Canvas)); min-width: 0; }
-    .wa3-ed summary { cursor: pointer; padding: 10px 12px; font-weight: var(--wa3-fw-bold); font-size: var(--wa3-fs-135); color: var(--primary-text-color, CanvasText); line-height: var(--wa3-lh-condensed); overflow-wrap: anywhere; }
+    .wa3-ed details.wa3-ed-section, .wa3-ed details.wa3-ed-item { border: 1px solid var(--divider-color, currentColor); border-radius: var(--wa3-radius-control-role); background: color-mix(in srgb, var(--primary-color, CanvasText) 3%, var(--card-background-color, Canvas)); min-width: 0; }
+    .wa3-ed summary { cursor: pointer; padding: 10px 12px; font-weight: var(--wa3-weight-bold-role); font-size: var(--wa3-fs-135); color: var(--primary-text-color, CanvasText); line-height: var(--wa3-lh-condensed); overflow-wrap: anywhere; }
     .wa3-ed details[open] > summary { border-bottom: 1px solid var(--divider-color, currentColor); }
     .wa3-ed-section-body { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; min-width: 0; }
-    .wa3-ed-item > summary { padding: 8px 10px; font-weight: var(--wa3-fw-medium); font-size: var(--wa3-fs-13); }
+    .wa3-ed-item > summary { padding: 8px 10px; font-weight: var(--wa3-weight-medium-role); font-size: var(--wa3-fs-13); }
     .wa3-ed-item .wa3-ed-section-body { padding: 8px 10px; }
     .wa3-ed-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 8px 12px; align-items: start; min-width: 0; }
     .wa3-ed-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -4968,13 +5037,13 @@
     .wa3-ed button:disabled { opacity: 0.5; cursor: not-allowed; }
     .wa3-ed-graphic-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-width: 0; }
     .wa3-ed-graphic-file-row { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; min-width: 0; }
-    .wa3-ed-graphic-name { color: var(--primary-text-color, CanvasText); font-size: var(--wa3-fs-13); font-weight: var(--wa3-fw-medium); overflow-wrap: anywhere; }
+    .wa3-ed-graphic-name { color: var(--primary-text-color, CanvasText); font-size: var(--wa3-fs-13); font-weight: var(--wa3-weight-medium-role); overflow-wrap: anywhere; }
     .wa3-ed-graphic-status { color: var(--success-color, var(--primary-text-color, CanvasText)); font-size: var(--wa3-fs-12); line-height: var(--wa3-lh-normal); overflow-wrap: anywhere; }
     .wa3-ed-note { color: var(--secondary-text-color, currentColor); font-size: var(--wa3-fs-12); line-height: var(--wa3-lh-normal); overflow-wrap: anywhere; }
     .wa3-ed-error { color: var(--error-color, currentColor); font-size: var(--wa3-fs-13); }
     .wa3-ed-badge-row { display: flex; flex-wrap: wrap; gap: 6px; }
-    .wa3-ed-badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--divider-color, currentColor); color: var(--secondary-text-color, currentColor); font-size: var(--wa3-fs-11); overflow-wrap: anywhere; }
-    .wa3-ed-graphic-box { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; border: 1px dashed var(--divider-color, currentColor); border-radius: var(--ha-border-radius-md, 10px); background: color-mix(in srgb, var(--primary-color, CanvasText) 3%, var(--card-background-color, Canvas)); min-width: 0; }
+    .wa3-ed-badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: var(--wa3-pill-role); border: 1px solid var(--divider-color, currentColor); color: var(--secondary-text-color, currentColor); font-size: var(--wa3-fs-11); overflow-wrap: anywhere; }
+    .wa3-ed-graphic-box { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; border: 1px dashed var(--divider-color, currentColor); border-radius: var(--wa3-radius-control-role); background: color-mix(in srgb, var(--primary-color, CanvasText) 3%, var(--card-background-color, Canvas)); min-width: 0; }
     .wa3-ed-graphic-img { display: block; max-width: 100%; max-height: 150px; object-fit: contain; border-radius: 8px; }
     .wa3-ed-graphic-svg { display: block; width: 160px; max-width: 100%; height: auto; color: var(--secondary-text-color, CanvasText); }
     .wa3-ed-graphic-caption { color: var(--secondary-text-color, currentColor); font-size: var(--wa3-fs-12); text-align: center; overflow-wrap: anywhere; max-width: 100%; }

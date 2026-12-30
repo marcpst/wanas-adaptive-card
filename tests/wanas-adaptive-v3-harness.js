@@ -157,8 +157,11 @@
     },
   };
 
+  // Test-only snapshot generated from Halcyon v1.15.2 themes/halcyon.yaml (all 11 profiles, every shipped mode).
+  const HALCYON_PROFILE_THEMES = window.__HALCYON_THEMES_V1152__ || {};
+
   function applyTheme(name) {
-    const theme = THEMES[name] || HALCYON_THEMES[name];
+    const theme = THEMES[name] || HALCYON_THEMES[name] || HALCYON_PROFILE_THEMES[name];
     if (!theme) throw new Error("Nieznany motyw testowy: " + name);
     const root = document.documentElement;
     for (const key of Array.from(root.style)) if (key.startsWith("--")) root.style.removeProperty(key);
@@ -510,7 +513,8 @@
 
   window.__WA3_TEST__ = {
     api: {
-      themes: Object.keys(THEMES), THEMES, halcyonThemes: Object.keys(HALCYON_THEMES), HALCYON_THEMES, applyTheme, makeHass, baseStates, resetRecorders, loadCard, mountEditor,
+      themes: Object.keys(THEMES), THEMES, halcyonThemes: Object.keys(HALCYON_THEMES), HALCYON_THEMES,
+      halcyonProfileThemes: Object.keys(HALCYON_PROFILE_THEMES), HALCYON_PROFILE_THEMES, applyTheme, makeHass, baseStates, resetRecorders, loadCard, mountEditor,
       waitFrames, waitMs, waitFor, q, qa, modalHost, modalRoot, modalQuery, modalQueryAll, deepActive, isVisible, closeModalByCancel,
       defineNativeStubs, stage, clone, id, internals: I,
       setStageWidth(width) { stage.style.width = width + "px"; stage.style.maxWidth = width + "px"; },

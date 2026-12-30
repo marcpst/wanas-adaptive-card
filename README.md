@@ -24,6 +24,19 @@ The screenshots below show the card in Home Assistant with the [Halcyon theme](h
 - **Visual editor** — configure the card, diagram layout, animations, tile visibility and appearance without writing YAML.
 - **Theme support** — uses Home Assistant theme tokens, optionally adapts to Halcyon theme tokens, and has standard fallbacks.
 
+### Theme and layout architecture
+
+The card owns its visual role contract in `WA3_ROLE_TOKENS_CSS` (`src/wanas-adaptive-card.js`). A role reads an inherited Halcyon token when one is present; otherwise it resolves to a Home Assistant token or a native numeric fallback. Halcyon is not imported, detected at runtime or required, and no runtime or test dependency is added to the published card.
+
+- **Typography** — card and section titles, status pills, large sensor readings, compact tile readings and their units follow the corresponding native Halcyon roles. The large efficiency/ΔT readings use `number-font → display font` at `30 px`, `number-weight → 600 + --halcyon-weight-shift`, line-height `1.1` and `display-spacing`. Compact tile readings use `number-font → num-font → body font`, `number-weight → num-weight → 650 + --halcyon-weight-shift`, line-height `1.2` and `num-spacing`. Units inherit their reading's colour and follow the native `15 px / 500 + shift / opacity .7` or `12 px / 600 + shift / opacity .8` roles. Neutral labels, helper text and ordinary controls continue to use Home Assistant's typographic scale with the Halcyon weight shift and font roles; function-tile labels retain natural word wrapping.
+- **Responsive scale** — the card root is the named inline-size container `wa3-card`. Compact readings are `19 px` on wide cards and switch to `17 px` when that container is at most `520 px`, like Halcyon's compact `.dd b` scale. The top status/date/time row keeps each pill intact and moves the date/time pair together below the status when the container is too narrow; it does not use ellipsis or split a date. Telemetry uses `auto-fit` with a content-driven `160 px` minimum, so the two large tiles stack when needed. Schedule days and periods use their own unnamed inline-size containers. The ventilator diagram retains its existing native Home Assistant responsive overrides.
+- **Geometry** — card and surface padding, tile gaps and radii, icon wells, panels and matching controls use inherited `--halcyon-pad`, `--halcyon-gap`, `--halcyon-round`, `--halcyon-circle` and `--halcyon-pill` in place of fixed values. The root follows `--halcyon-zoom`. Modern and standard Home Assistant therefore keep the accepted proportions while profiles with other token values change geometry. Explicit px overrides in appearance configuration remain literal user choices; legacy controls that do not yet have a native Halcyon counterpart keep their Home Assistant sizing and the weight shift.
+- **Surfaces and effects** — tile, raised, well and dialog roles read `surface-2`, `surface-3`, `surface`/`dialog`, while text, accent, line, tile-shadow, well-shadow and active `on` / `on-ink` / `on-shadow` roles use their semantic Halcyon tokens with Home Assistant fallbacks. The optional `--hx-g` sheen is applied only where a component has a native active state. Neutral cards, banners and controls no longer use accent tints as decoration; semantic warning/error/success colours remain limited to those states.
+
+The 3.8.15 validation uses a test-only snapshot of the 11 shipped profiles and 21 profile/mode variants from Halcyon v1.15.2 (`961c90edac31cedf4b092dc1ff33e53cfea7b8a5`). It contains token values, not Halcyon runtime code. The card remains independent of the theme and functional without it.
+
+Configuration schema, public card options and Home Assistant service/entity contracts are unchanged.
+
 ## Requirements
 
 - Home Assistant. The card is tested with Home Assistant 2026.12.2.
@@ -40,7 +53,7 @@ The screenshots below show the card in Home Assistant with the [Halcyon theme](h
 
 1. Install and configure the original WANAS Home Assistant Integration first.
 2. On Home Assistant 2026.11 or newer, open **Settings → Marketplace**, choose **Add from link**, and paste `https://github.com/marcpst/wanas-adaptive-card` (category **Dashboard** / plugin if asked). Once the card is in the default catalog, you can find it by searching for **WANAS Adaptive Card**.
-   On older Home Assistant versions with HACS, open HACS → **Custom repositories**, add the same URL with category **Dashboard**, then install **WANAS Adaptive Card** 3.8.14.
+   On older Home Assistant versions with HACS, open HACS → **Custom repositories**, add the same URL with category **Dashboard**, then install **WANAS Adaptive Card** 3.8.15.
 3. Reload your browser page. A Home Assistant restart is normally not needed for a static card.
 4. Edit a dashboard, choose **Add card**, and search for **WANAS Adaptive**. Alternatively, add a Manual card with the YAML from [Configuration](#configuration).
 
@@ -48,7 +61,7 @@ The screenshots below show the card in Home Assistant with the [Halcyon theme](h
 
 1. Download `dist/wanas-adaptive-card.js` from the [latest release](https://github.com/marcpst/wanas-adaptive-card/releases/latest).
 2. Copy it to `/config/www/wanas-adaptive-card/wanas-adaptive-card.js`.
-3. In Home Assistant open **Settings → Dashboards → Resources**, add a **JavaScript module** with URL `/local/wanas-adaptive-card/wanas-adaptive-card.js?v=3.8.14`.
+3. In Home Assistant open **Settings → Dashboards → Resources**, add a **JavaScript module** with URL `/local/wanas-adaptive-card/wanas-adaptive-card.js?v=3.8.15`.
 4. Reload your browser and add a Manual card with the YAML below.
 
 <!-- ha-marketplace:exclude-end -->

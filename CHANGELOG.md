@@ -2,6 +2,30 @@
 
 All notable changes to WANAS Adaptive Card are documented here.
 
+## [3.8.15] — 2026-12-30
+
+**Visual architecture and Halcyon compatibility**
+
+### Changed
+
+- Integrates the card's visual layer with Halcyon v1.15.2 through inherited CSS roles and tokens for typography, surfaces, geometry and active states. Halcyon is neither imported nor detected at runtime; standard Home Assistant tokens and native fallbacks remain in use when it is absent. No runtime dependency was added.
+- Organizes typography and visual hierarchy with real Halcyon numeric tokens and weight shifts: large readings follow `number-font → display font` and `number-weight → 600 + --halcyon-weight-shift`, while compact tiles follow `number-font → num-font → body font` and `number-weight → num-weight → 650 + --halcyon-weight-shift`. Reading and unit sizes, line heights, tracking, unavailable states, titles, section headings, status pills and metadata now use consistent semantic roles instead of universal fixed weights or ad-hoc overrides.
+- Scales geometry, spacing and corner radii with `--halcyon-pad`, `--halcyon-gap`, `--halcyon-round`, `--halcyon-circle`, `--halcyon-pill` and `--halcyon-zoom`. Cards, tiles, panels, controls and active states consume semantic surface, text, accent, line, shadow and `on` / `on-ink` / `on-shadow` roles; neutral components no longer use decorative accent tints, and the `--hx-g` sheen is limited to matching active states.
+- Uses local inline-size containers and natural content flow instead of viewport-driven compensations. The named `wa3-card` container switches compact readings from `19 px` to `17 px` at `520 px`; telemetry uses a content-driven `auto-fit` minimum; metadata keeps dates and times intact and wraps the pair together; tiles and schedule days/periods reflow without ellipsis, word splitting or value–gauge collisions.
+- Keeps the existing diagram responsiveness and functional UI, including header navigation, settings, schedule, diagnostics and modals. Request/response behaviour and public card interfaces are unchanged.
+
+### Compatibility
+
+- No changes to the micpub backend/integration, Modbus communication, entities, services, controls, fan/device logic, schedule logic or settings persistence.
+- Configuration schema remains `SCHEMA_VERSION = 4`; existing configuration and public card API remain compatible.
+- Halcyon remains optional. Without the theme the card uses standard Home Assistant fallbacks. No production HAOS deployment is part of this release.
+
+### Tests
+
+- Added the test-only snapshot of Halcyon v1.15.2 (`961c90edac31cedf4b092dc1ff33e53cfea7b8a5`) with all 11 profiles and 21 profile/mode variants; it contains token values, not Halcyon runtime code.
+- Browser regressions verify computed native roles for every variant across container widths `240, 280, 320, 360, 390, 480, 610, 768` and `900 px`, plus continuous width changes without reload, custom tokens and fonts, large/fallback fonts, standard HA light/dark, geometry, wrapping, overflow and functional interactions.
+- `npm run check`: 1332 Node assertions PASS. `npm run test:browser`: 10285 assertions PASS in 40 groups; no JavaScript/console errors, service calls, WebSocket calls or network attempts.
+
 ## [3.8.14] — 2026-12-29
 
 **Adjust metric value left inset**
