@@ -2,6 +2,14 @@
 
 All notable changes to WANAS Adaptive Card are documented here.
 
+## [3.8.22] — 2027-01-01
+
+### Saved legacy gap defaults now match PowerWalker spacing
+
+- **Fixed production mismatch despite the correct canonical token.** Version 3.8.21 correctly defined `--wa3-grid-gap: calc(12px * var(--halcyon-gap, 1))`, but saved dashboard configurations still containing the old built-in `function_tiles.layout.gap_x: 8` / `gap_y: 8` were treated as custom overrides and emitted inline `--wa3-grid-gap: 8px`. That bypassed Halcyon scaling and produced real gaps of 8 px versus 12 px in PowerWalker 3.3.2 (and 16.797 / 13.797 px versus 8 px in Minimal Light / Tactile Dark).
+- **Legacy default pair inherits the canonical token.** `_renderHtml()` now recognises `8`/`8` as the old saved default pair, not a custom spacing choice, and emits no inline gap override. Such configurations receive the same `calc(12px * var(--halcyon-gap, 1))` behavior as new defaults. Other explicit equal overrides (for example `16/16`), asymmetric legacy values (for example `14/10`) and zero gaps remain compatible; the internal icon-to-copy `--wa3-tile-gap` is untouched.
+- **Regression coverage and measured parity.** Extended Chromium/Playwright coverage for saved `8/8` configurations across all six themes and widths 360/390/640/1440 px, comparing real DOM edges with PowerWalker 3.3.2. Default and legacy-saved layouts now produce 12 px in Modern/HA, 16.797 px in Minimal Light and 13.797 px in Tactile Dark with identical X/Y; no runtime logic, entities, integration, schedule or control behavior changed.
+
 ## [3.8.21] — 2027-01-01
 
 ### Unified external tile gap at 12 px

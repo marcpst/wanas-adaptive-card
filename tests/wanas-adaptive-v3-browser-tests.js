@@ -162,7 +162,7 @@
     const panel = q(card, "[data-wa3-diag-panel]");
     check(!!panel && details.open && api.isVisible(panel), `${label}: diagnostics panel opens`);
     const rows = qa(card, ".wa3-diag-row").filter((row) => text(row).length > 0);
-    check(rows.length >= 20 && text(panel).includes("Wersja karty") && text(panel).includes("3.8.21"), `${label}: diagnostics rows and card version are visible`);
+    check(rows.length >= 20 && text(panel).includes("Wersja karty") && text(panel).includes("3.8.22"), `${label}: diagnostics rows and card version are visible`);
     check(panel.scrollWidth <= Math.ceil(panel.clientWidth) + 1, `${label}: diagnostics panel has no hidden horizontal overflow`);
   }
   async function closeModal(card) {
@@ -381,9 +381,9 @@
     await group("initialization and navigation", async () => {
       api.applyTheme("default-light");
       const { card } = await fresh(baseConfig({ name: "Rekuperacja" }));
-      eq(window.WanasAdaptiveV3Card.version, "3.8.21", "public version");
+      eq(window.WanasAdaptiveV3Card.version, "3.8.22", "public version");
       eq(window.WanasAdaptiveV3Card.schemaVersion, 4, "public schema version");
-      eq(card.dataset.wa3Version, "3.8.21", "card version dataset");
+      eq(card.dataset.wa3Version, "3.8.22", "card version dataset");
       check(!!customElements.get("wanas-adaptive-v3-card") && !!customElements.get("wanas-adaptive-v3-card-editor"), "card and editor are registered");
       check(api.isVisible(q(card, ".wa3-top-row")) && qa(card, ".wa3-top-pill").length === 3, "status/date/time pills render");
       check(!!q(card, '[data-wa3-header-shortcut="cooler_mode"]') && !!q(card, '[data-wa3-header-shortcut="fireplace_mode"]'), "Cooling and Fireplace shortcuts render");
@@ -515,7 +515,7 @@
       eq(value("device-name"), "Wanas 355V XF (mock)", "device name from registry");
       eq(value("manufacturer"), "Wanas", "manufacturer from registry");
       eq(value("model"), "Display V2", "model from registry");
-      eq(value("card-version"), "3.8.21", "diagnostics card version");
+      eq(value("card-version"), "3.8.22", "diagnostics card version");
       eq(value("connection"), "Połączono", "connection status from entity");
       check(value("summary-message").includes("Komunikacja działa poprawnie"), "healthy diagnostics summary");
 
@@ -528,7 +528,7 @@
       check(api.isVisible(q(card, ".wa3-card")) && qa(card, ".wa3-status-tile").length === 6, "card remains rendered with unavailable/unknown/missing data");
       const filterTile = q(card, '[data-wa3-function="filter_wear_status"]');
       check(filterTile.classList.contains("wa3-status-tile") && /unavailable|unknown|missing/.test(filterTile.dataset.state || "") && text(filterTile).length > 0, "missing entity degrades to an unavailable tile");
-      check(q(card, ".wa3-diag-summary") && value("card-version") === "3.8.21", "diagnostics remains available after state degradation");
+      check(q(card, ".wa3-diag-summary") && value("card-version") === "3.8.22", "diagnostics remains available after state degradation");
       noHorizontalOverflow(card, "degraded data");
       eq(test.jsErrors.length + test.consoleErrors.length, 0, "degraded states do not produce runtime errors");
     });
@@ -642,6 +642,20 @@
             assertUnifiedSpacing(card, `${label} settings`, { x: gapX, y: gapY });
             eq(test.jsErrors.length + test.consoleErrors.length + test.networkAttempts.length, 0, `${label}: no runtime, console or network errors`);
           }
+        }
+      }
+      for (const [themeName, nominalGap] of themes) {
+        for (const width of widths) {
+          cleanup(); api.applyTheme(themeName);
+          const config = await fullScenarioConfig(); config.function_tiles = { layout: { gap_x: 8, gap_y: 8 } };
+          const { card } = await fresh(config, fullSensorOptions);
+          api.setStageWidth(width + 32); await api.waitFrames(3);
+          const label = `legacy saved default gaps 8/8 ${themeName} ${width}px`;
+          assertUnifiedSpacing(card, label, { x: nominalGap, y: nominalGap });
+          const cardEl = q(card, ".wa3-card");
+          check(!(cardEl.getAttribute("style") || "").includes("--wa3-grid-gap"), `${label}: legacy 8/8 inherits the canonical CSS token`);
+          check(!getComputedStyle(cardEl).getPropertyValue("--wa3-compat-gap-x").trim(), `${label}: no compatibility override is emitted`);
+          eq(test.jsErrors.length + test.consoleErrors.length + test.networkAttempts.length, 0, `${label}: no runtime, console or network errors`);
         }
       }
       for (const themeName of ["default-light", "default-dark"]) {

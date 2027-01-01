@@ -1,4 +1,4 @@
-/* WANAS Adaptive Card 3.8.21
+/* WANAS Adaptive Card 3.8.22
  * Independent Lovelace card for WANAS 355V XF, built from scratch for Home Assistant 2026.12.2.
  * Theme tokens only, native HA components with HTML fallbacks, mock-only tests.
  * No imports, no network, no direct Modbus, no automatic device writes.
@@ -7,7 +7,7 @@
 (function () {
   "use strict";
 
-  const VERSION = "3.8.21";
+  const VERSION = "3.8.22";
   const SCHEMA_VERSION = 4;
   const CARD_TYPE = "wanas-adaptive-v3-card";
   const EDITOR_TYPE = "wanas-adaptive-v3-card-editor";
@@ -3565,7 +3565,10 @@
       const ftConfig = model.config.function_tiles || defaultFunctionTilesConfig();
       const ftGapDefaults = defaultFunctionTilesConfig().layout;
       const configGapX = ftConfig.layout.gap_x; const configGapY = ftConfig.layout.gap_y;
-      const tileGapStyle = configGapX === ftGapDefaults.gap_x && configGapY === ftGapDefaults.gap_y ? ""
+      // Saved 8/8 layout values were the old built-in default, not a custom override: let them inherit the canonical 12px Halcyon-scaled token.
+      const legacyDefaultGap = configGapX === 8 && configGapY === 8;
+      const canonicalGap = legacyDefaultGap || (configGapX === ftGapDefaults.gap_x && configGapY === ftGapDefaults.gap_y);
+      const tileGapStyle = canonicalGap ? ""
         : configGapX === configGapY ? `--wa3-grid-gap:${configGapX}px;`
         : `--wa3-grid-gap:${configGapY}px;--wa3-compat-gap-x:${configGapX}px;`;
       const parts = [];
