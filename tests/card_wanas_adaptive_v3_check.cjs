@@ -70,7 +70,7 @@ const cfg = (extra = {}) => Object.assign({ type: "custom:wanas-adaptive-v3-card
 const model = (hass, extra = {}) => I.buildModel(hass, I.normalizeConfig(cfg(extra)));
 
 // --- package/runtime surface -----------------------------------------------------
-eq(api.version, "3.8.20", "public card version");
+eq(api.version, "3.8.21", "public card version");
 eq(api.schemaVersion, 4, "public schema version");
 eq(I.CARD_TYPE, "wanas-adaptive-v3-card", "stable custom element name");
 eq(I.EDITOR_TYPE, "wanas-adaptive-v3-card-editor", "stable editor element name");
@@ -152,7 +152,7 @@ eq(degraded.functionTiles.find((tile) => tile.key === "filter_wear_status").stat
 const missing = model(makeHass({ remove: [fixtureId("filter_wear_status"), fixtureId("party_mode")] }));
 check(missing.functionTiles.find((tile) => tile.key === "filter_wear_status").state === "missing" && missing.settings.find((setting) => setting.key === "party_mode").stateAttr === "missing", "missing entities degrade independently");
 const diag = model(makeHass({ deviceMeta: { manufacturer: "Wanas", model: "Display V2", sw_version: "0.2.1" } }), { sections: { diagnostics: true }, diagnostics: { stale_after_minutes: 7 } });
-eq(diag.diagnostics.software.cardVersion, "3.8.20", "diagnostics exposes card version");
+eq(diag.diagnostics.software.cardVersion, "3.8.21", "diagnostics exposes card version");
 eq(diag.diagnostics.deviceInfo.model, "Display V2", "diagnostics reads device registry metadata");
 check(diag.diagnostics.summary && diag.diagnostics.entities.length >= 30 && diag.diagnostics.communication.status === "OK", "diagnostics builds communication, entity and summary information");
 const diagDegraded = model(makeHass({ set: { [fixtureId("outdoor_temp")]: "unavailable" }, remove: [fixtureId("filter_wear_status")] }), { sections: { diagnostics: true } });
