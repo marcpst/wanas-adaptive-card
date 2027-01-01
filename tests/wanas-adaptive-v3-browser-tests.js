@@ -162,7 +162,7 @@
     const panel = q(card, "[data-wa3-diag-panel]");
     check(!!panel && details.open && api.isVisible(panel), `${label}: diagnostics panel opens`);
     const rows = qa(card, ".wa3-diag-row").filter((row) => text(row).length > 0);
-    check(rows.length >= 20 && text(panel).includes("Wersja karty") && text(panel).includes("3.8.19"), `${label}: diagnostics rows and card version are visible`);
+    check(rows.length >= 20 && text(panel).includes("Wersja karty") && text(panel).includes("3.8.20"), `${label}: diagnostics rows and card version are visible`);
     check(panel.scrollWidth <= Math.ceil(panel.clientWidth) + 1, `${label}: diagnostics panel has no hidden horizontal overflow`);
   }
   async function closeModal(card) {
@@ -378,9 +378,9 @@
     await group("initialization and navigation", async () => {
       api.applyTheme("default-light");
       const { card } = await fresh(baseConfig({ name: "Rekuperacja" }));
-      eq(window.WanasAdaptiveV3Card.version, "3.8.19", "public version");
+      eq(window.WanasAdaptiveV3Card.version, "3.8.20", "public version");
       eq(window.WanasAdaptiveV3Card.schemaVersion, 4, "public schema version");
-      eq(card.dataset.wa3Version, "3.8.19", "card version dataset");
+      eq(card.dataset.wa3Version, "3.8.20", "card version dataset");
       check(!!customElements.get("wanas-adaptive-v3-card") && !!customElements.get("wanas-adaptive-v3-card-editor"), "card and editor are registered");
       check(api.isVisible(q(card, ".wa3-top-row")) && qa(card, ".wa3-top-pill").length === 3, "status/date/time pills render");
       check(!!q(card, '[data-wa3-header-shortcut="cooler_mode"]') && !!q(card, '[data-wa3-header-shortcut="fireplace_mode"]'), "Cooling and Fireplace shortcuts render");
@@ -512,7 +512,7 @@
       eq(value("device-name"), "Wanas 355V XF (mock)", "device name from registry");
       eq(value("manufacturer"), "Wanas", "manufacturer from registry");
       eq(value("model"), "Display V2", "model from registry");
-      eq(value("card-version"), "3.8.19", "diagnostics card version");
+      eq(value("card-version"), "3.8.20", "diagnostics card version");
       eq(value("connection"), "Połączono", "connection status from entity");
       check(value("summary-message").includes("Komunikacja działa poprawnie"), "healthy diagnostics summary");
 
@@ -525,7 +525,7 @@
       check(api.isVisible(q(card, ".wa3-card")) && qa(card, ".wa3-status-tile").length === 6, "card remains rendered with unavailable/unknown/missing data");
       const filterTile = q(card, '[data-wa3-function="filter_wear_status"]');
       check(filterTile.classList.contains("wa3-status-tile") && /unavailable|unknown|missing/.test(filterTile.dataset.state || "") && text(filterTile).length > 0, "missing entity degrades to an unavailable tile");
-      check(q(card, ".wa3-diag-summary") && value("card-version") === "3.8.19", "diagnostics remains available after state degradation");
+      check(q(card, ".wa3-diag-summary") && value("card-version") === "3.8.20", "diagnostics remains available after state degradation");
       noHorizontalOverflow(card, "degraded data");
       eq(test.jsErrors.length + test.consoleErrors.length, 0, "degraded states do not produce runtime errors");
     });
@@ -668,47 +668,98 @@
 
     await group("visual: diagram-to-tile gap matches the shared row gap", async () => {
       const widths = [360, 390, 640, 1440];
-      const themes = ["halcyon-v1152-modern-dark", "halcyon-v1152-modern-light", "default-light", "default-dark"];
+      const themeMatrix = [
+        ["halcyon-v1152-modern-dark", 8], ["halcyon-v1152-modern-light", 8],
+        ["halcyon-v1152-minimal-light", 11.2], ["halcyon-v1152-tactile-dark", 9.2],
+        ["default-light", 8], ["default-dark", 8],
+      ];
       const sameGap = (actual, expected) => approx(actual, expected, 0.15);
-      const assertDiagramGap = (card, label, expectedGap = null) => {
+      const rowsOf = (elements) => {
+        const entries = elements.map((element) => element.getBoundingClientRect()).filter((rect) => rect.width > 0 && rect.height > 0).sort((a, b) => a.top - b.top || a.left - b.left);
+        const rows = [];
+        for (const rect of entries) {
+          let row = rows.find((candidate) => Math.abs(candidate[0].top - rect.top) <= 2);
+          if (!row) { row = []; rows.push(row); }
+          row.push(rect);
+        }
+        return rows.map((row) => ({ top: Math.min(...row.map((rect) => rect.top)), bottom: Math.max(...row.map((rect) => rect.bottom)), count: row.length })).sort((a, b) => a.top - b.top);
+      };
+      const assertDiagramRhythm = (card, label, options = {}) => {
+        const { expectedGap = null, expectWrapped = false, expectCustom = false } = options;
         const frame = q(card, "[data-wa3-diagram-frame]"); const wrap = q(card, "[data-wa3-diagram]"); const section = q(card, "[data-wa3-diagram-section]");
-        const telemetry = q(card, ".wa3-telemetry"); const telemetryTiles = qa(card, ".wa3-telemetry-tile").filter(api.isVisible); const functionTiles = qa(card, ".wa3-status-tile").filter(api.isVisible);
-        check(!!frame && !!wrap && !!section && !!telemetry && telemetryTiles.length === 2 && functionTiles.length === 6, `${label}: diagram, telemetry and function tiles render`);
-        if (!frame || !wrap || !section || !telemetry || telemetryTiles.length !== 2 || functionTiles.length !== 6) return null;
-        const wrapStyle = getComputedStyle(wrap); const telemetryStyle = getComputedStyle(telemetry); const statusStyle = getComputedStyle(q(card, ".wa3-status-grid"));
+        const content = q(card, ".wa3-content"); const topRow = q(card, ".wa3-top-row"); const telemetry = q(card, ".wa3-telemetry"); const grid = q(card, ".wa3-status-grid");
+        const telemetryTiles = qa(card, ".wa3-telemetry-tile").filter(api.isVisible); const functionTiles = qa(card, ".wa3-status-tile").filter(api.isVisible); const customTiles = qa(card, ".wa3-custom-tile").filter(api.isVisible);
+        check(!!frame && !!wrap && !!section && !!content && !!topRow && !!telemetry && !!grid && telemetryTiles.length === 2 && functionTiles.length === 6, `${label}: diagram, telemetry and function tiles render`);
+        if (!frame || !wrap || !section || !content || !topRow || !telemetry || !grid || telemetryTiles.length !== 2 || functionTiles.length !== 6) return null;
+        const wrapStyle = getComputedStyle(wrap); const sectionStyle = getComputedStyle(section); const telemetryStyle = getComputedStyle(telemetry); const statusStyle = getComputedStyle(grid);
         const gapY = parseFloat(telemetryStyle.rowGap); const statusGapY = parseFloat(statusStyle.rowGap);
         check(Number.isFinite(gapY) && gapY > 0 && sameGap(statusGapY, gapY), `${label}: shared row gap resolves (${gapY}/${statusGapY})`);
-        if (expectedGap !== null) check(sameGap(gapY, expectedGap), `${label}: configured row gap ${gapY.toFixed(2)} != ${expectedGap}px`);
+        if (expectedGap !== null) check(sameGap(gapY, expectedGap), `${label}: theme row gap ${gapY.toFixed(2)} != ${expectedGap}px`);
         const frameRect = frame.getBoundingClientRect(); const wrapRect = wrap.getBoundingClientRect(); const sectionRect = section.getBoundingClientRect();
-        const firstRowTop = Math.min(...telemetryTiles.map((tile) => tile.getBoundingClientRect().top));
-        const diagramToRow = firstRowTop - frameRect.bottom;
-        check(sameGap(parseFloat(wrapStyle.paddingBottom), 0), `${label}: diagram wrapper bottom padding ${wrapStyle.paddingBottom} != 0px`);
+        check(sameGap(parseFloat(wrapStyle.paddingTop), 0) && sameGap(parseFloat(wrapStyle.paddingBottom), 0), `${label}: diagram wrapper has no vertical padding (${wrapStyle.paddingTop}/${wrapStyle.paddingBottom})`);
         check(sameGap(parseFloat(wrapStyle.marginTop), 0) && sameGap(parseFloat(wrapStyle.marginBottom), 0), `${label}: diagram wrapper has no vertical margins`);
-        check(sameGap(wrapRect.bottom - frameRect.bottom, 0) && sameGap(sectionRect.bottom - frameRect.bottom, 0), `${label}: no hidden space below the diagram frame (${(wrapRect.bottom - frameRect.bottom).toFixed(3)}/${(sectionRect.bottom - frameRect.bottom).toFixed(3)})`);
-        check(sameGap(parseFloat(telemetryStyle.paddingTop), 0) && sameGap(parseFloat(telemetryStyle.marginTop), 0), `${label}: telemetry grid adds no top padding or margin`);
-        check(sameGap(diagramToRow, gapY), `${label}: diagram frame to first tile row ${diagramToRow.toFixed(2)}px != row gap ${gapY.toFixed(2)}px`);
-        const telemetryRows = boxGaps(telemetryTiles).vertical; const functionRows = boxGaps(functionTiles).vertical;
-        if (telemetryRows.length) check(telemetryRows.every((gap) => sameGap(gap, gapY) && sameGap(gap, diagramToRow)), `${label}: telemetry first-to-second row ${telemetryRows.map((gap) => gap.toFixed(2)).join(",")} != diagram gap ${diagramToRow.toFixed(2)}px`);
-        if (functionRows.length) check(functionRows.every((gap) => sameGap(gap, gapY) && sameGap(gap, diagramToRow)), `${label}: compact first-to-second row ${functionRows.map((gap) => gap.toFixed(2)).join(",")} != diagram gap ${diagramToRow.toFixed(2)}px`);
-        return { diagramToRow, gapY, telemetryRows, functionRows };
+        check(sameGap(parseFloat(sectionStyle.paddingTop), 0) && sameGap(parseFloat(sectionStyle.paddingBottom), 0) && sameGap(parseFloat(sectionStyle.marginTop), 0) && sameGap(parseFloat(sectionStyle.marginBottom), 0), `${label}: diagram section adds no vertical padding or margins`);
+        check(sameGap(frameRect.top - wrapRect.top, 0) && sameGap(wrapRect.bottom - frameRect.bottom, 0) && sameGap(frameRect.top - sectionRect.top, 0) && sameGap(sectionRect.bottom - frameRect.bottom, 0), `${label}: diagram frame is flush with its layout container (${(frameRect.top - wrapRect.top).toFixed(3)}/${(wrapRect.bottom - frameRect.bottom).toFixed(3)})`);
+        check(sameGap(parseFloat(telemetryStyle.paddingTop), 0) && sameGap(parseFloat(telemetryStyle.paddingBottom), 0) && sameGap(parseFloat(telemetryStyle.marginTop), 0) && sameGap(parseFloat(telemetryStyle.marginBottom), 0), `${label}: telemetry grid adds no outer padding or margins`);
+        const telemetryRows = rowsOf(telemetryTiles); const functionRows = rowsOf(functionTiles);
+        if (expectWrapped) check(telemetryRows.length >= 2, `${label}: telemetry wraps into multiple rows (${telemetryRows.length})`);
+        if (expectCustom) check(customTiles.length === 4, `${label}: four conditional custom tiles render (${customTiles.length})`);
+        const bands = telemetryRows.concat(functionRows).sort((a, b) => a.top - b.top);
+        const rowGaps = bands.slice(1).map((band, index) => band.top - bands[index].bottom);
+        const A = bands[0].top - frameRect.bottom; const B = rowGaps[0]; const C = rowGaps[1];
+        check(sameGap(A, gapY), `${label}: A diagram → first row ${A.toFixed(2)}px != ${gapY.toFixed(2)}px`);
+        if (rowGaps.length) check(rowGaps.every((gap) => sameGap(gap, gapY)), `${label}: consecutive tile-row gaps ${rowGaps.map((gap) => gap.toFixed(2)).join(",")} != ${gapY.toFixed(2)}px`);
+        if (bands.length >= 3) check(sameGap(A, B) && sameGap(B, C), `${label}: A/B/C rhythm ${A.toFixed(2)}/${B.toFixed(2)}/${C.toFixed(2)} differs`);
+        const blocks = visibleDirectChildren(content); const diagramIndex = blocks.indexOf(section);
+        if (diagramIndex > 0) {
+          const previous = blocks[diagramIndex - 1].getBoundingClientRect();
+          check(sameGap(frameRect.top - previous.bottom, gapY), `${label}: preceding block → diagram frame ${(frameRect.top - previous.bottom).toFixed(2)}px != ${gapY.toFixed(2)}px`);
+        } else if (diagramIndex === 0) {
+          check(sameGap(frameRect.top - topRow.getBoundingClientRect().bottom, gapY), `${label}: top row → diagram frame ${(frameRect.top - topRow.getBoundingClientRect().bottom).toFixed(2)}px != ${gapY.toFixed(2)}px`);
+        }
+        return { gapY, A, B, C, bands, rowGaps, telemetryRows, functionRows };
       };
-      for (const themeName of themes) {
+      const offlineOptions = { ...fullSensorOptions, byKey: { ...fullSensorOptions.byKey, connection_status: "off", extract_fan_error: "on" } };
+      const hiddenConfig = (wide) => baseConfig({ name: "Rekuperacja", sections: { diagnostics: false, extraSensors: false, customTiles: false }, ...(wide ? { function_tiles: { layout: { columns: 2 } } } : {}) });
+      const columnConfig = async (wide) => { const config = await fullScenarioConfig(); if (wide) config.function_tiles = { layout: { columns: 2 } }; return config; };
+      for (const [themeName, nominalGap] of themeMatrix) {
         for (const width of widths) {
+          const baseLabel = `${themeName} ${width}px`;
           cleanup(); api.applyTheme(themeName);
           const { card } = await fresh(await fullScenarioConfig(), fullSensorOptions);
           api.setStageWidth(width + 32); await api.waitFrames(3);
-          const label = `${themeName} ${width}px`;
-          const metrics = assertDiagramGap(card, label);
-          if (metrics && !metrics.telemetryRows.length && !metrics.functionRows.length) {
-            // At 1440 px both default grids fit in one row; force three compact columns to measure an actual second row.
+          const standard = assertDiagramRhythm(card, `${baseLabel} standard`, { expectedGap: nominalGap, expectWrapped: width === 360, expectCustom: true });
+          if (width === 1440) {
+            check(!!standard && standard.bands.length === 2, `${baseLabel}: default wide grids occupy one tile row each`);
             cleanup(); api.applyTheme(themeName);
-            const splitConfig = await fullScenarioConfig(); splitConfig.function_tiles = { layout: { columns: 3 } };
-            const { card: splitCard } = await fresh(splitConfig, fullSensorOptions);
+            const { card: splitCard } = await fresh(await columnConfig(true), fullSensorOptions);
             api.setStageWidth(width + 32); await api.waitFrames(3);
-            const splitRows = boxGaps(qa(splitCard, ".wa3-status-tile").filter(api.isVisible)).vertical;
-            check(splitRows.length >= 1 && splitRows.every((gap) => sameGap(gap, metrics.diagramToRow)), `${label}: rendered first-to-second compact tile row ${splitRows.map((gap) => gap.toFixed(2)).join(",")} != diagram gap ${metrics.diagramToRow.toFixed(2)}px`);
+            const split = assertDiagramRhythm(splitCard, `${baseLabel} three compact rows`, { expectedGap: nominalGap });
+            check(!!split && split.bands.length >= 4 && sameGap(split.A, split.B) && sameGap(split.B, split.C) && sameGap(split.C, split.gapY), `${baseLabel}: rendered A/B/C ${split ? [split.A, split.B, split.C].map((gap) => gap.toFixed(2)).join("/") : "missing"} != ${nominalGap}px`);
+          } else {
+            check(!!standard && standard.bands.length >= 3 && sameGap(standard.A, standard.B) && sameGap(standard.B, standard.C), `${baseLabel}: rendered A/B/C match the shared gap`);
           }
-          eq(test.jsErrors.length + test.consoleErrors.length + test.networkAttempts.length, 0, `${label}: no runtime, console or network errors`);
+          eq(test.jsErrors.length + test.consoleErrors.length + test.networkAttempts.length, 0, `${baseLabel} standard: no runtime, console or network errors`);
+
+          cleanup(); api.applyTheme(themeName);
+          const { card: hiddenCard } = await fresh(hiddenConfig(width === 1440), fullSensorOptions);
+          api.setStageWidth(width + 32); await api.waitFrames(3);
+          check(!q(hiddenCard, "[data-wa3-custom-tiles]") && !q(hiddenCard, "[data-wa3-extra-sensors]") && !q(hiddenCard, "[data-wa3-diagnostics]"), `${baseLabel}: hidden sections are absent`);
+          assertDiagramRhythm(hiddenCard, `${baseLabel} hidden sections`, { expectedGap: nominalGap });
+
+          cleanup(); api.applyTheme(themeName);
+          const { card: diagCard } = await fresh(await columnConfig(width === 1440), fullSensorOptions);
+          api.setStageWidth(width + 32); await api.waitFrames(3);
+          const summary = q(diagCard, ".wa3-diag-summary"); if (summary) { summary.click(); await api.waitFrames(3); }
+          check(!!q(diagCard, "[data-wa3-diag-panel]") && api.isVisible(q(diagCard, "[data-wa3-diag-panel]")), `${baseLabel}: diagnostics panel opens`);
+          assertDiagramRhythm(diagCard, `${baseLabel} diagnostics`, { expectedGap: nominalGap });
+
+          cleanup(); api.applyTheme(themeName);
+          const { card: offlineCard } = await fresh(await columnConfig(width === 1440), offlineOptions);
+          api.setStageWidth(width + 32); await api.waitFrames(3);
+          check(!!q(offlineCard, ".wa3-banner.warn") && !!q(offlineCard, "[data-wa3-errors]"), `${baseLabel}: offline banner and error section render`);
+          assertDiagramRhythm(offlineCard, `${baseLabel} offline`, { expectedGap: nominalGap });
+          eq(test.jsErrors.length + test.consoleErrors.length + test.networkAttempts.length, 0, `${baseLabel}: no runtime, console or network errors`);
         }
       }
       for (const themeName of ["halcyon-v1152-modern-dark", "halcyon-v1152-modern-light"]) {
@@ -717,8 +768,8 @@
         const { card } = await fresh(config, fullSensorOptions);
         api.setStageWidth(422); await api.waitFrames(3);
         const label = `${themeName} 390px configured 12/12px`;
-        const metrics = assertDiagramGap(card, label, 12);
-        check(!!metrics && metrics.functionRows.length >= 1 && metrics.functionRows.every((gap) => sameGap(gap, 12)), `${label}: rendered compact first-to-second row != 12px`);
+        const metrics = assertDiagramRhythm(card, label, { expectedGap: 12, expectCustom: true });
+        check(!!metrics && metrics.bands.length >= 3 && sameGap(metrics.A, metrics.B) && sameGap(metrics.B, metrics.C) && sameGap(metrics.C, 12), `${label}: rendered A/B/C !== 12px`);
         eq(test.jsErrors.length + test.consoleErrors.length + test.networkAttempts.length, 0, `${label}: no runtime, console or network errors`);
       }
     });
