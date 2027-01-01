@@ -1,4 +1,4 @@
-/* WANAS Adaptive Card 3.8.18
+/* WANAS Adaptive Card 3.8.19
  * Independent Lovelace card for WANAS 355V XF, built from scratch for Home Assistant 2026.12.2.
  * Theme tokens only, native HA components with HTML fallbacks, mock-only tests.
  * No imports, no network, no direct Modbus, no automatic device writes.
@@ -7,7 +7,7 @@
 (function () {
   "use strict";
 
-  const VERSION = "3.8.18";
+  const VERSION = "3.8.19";
   const SCHEMA_VERSION = 4;
   const CARD_TYPE = "wanas-adaptive-v3-card";
   const EDITOR_TYPE = "wanas-adaptive-v3-card-editor";
@@ -2174,7 +2174,7 @@
     .wa3-metric-head ha-state-icon, .wa3-metric-head ha-icon { color: var(--secondary-text-color, CanvasText); }
     .wa3-metric-value { color: var(--primary-text-color, CanvasText); font-size: clamp(var(--wa3-fs-12), 4.2cqw, var(--wa3-fs-16)); font-weight: var(--wa3-weight-bold-role); font-variant-numeric: tabular-nums; line-height: var(--wa3-lh-condensed); overflow-wrap: anywhere; }
     .wa3-metric-value.unavailable { color: var(--disabled-text-color, var(--secondary-text-color, CanvasText)); font-weight: var(--wa3-weight-medium-role); font-size: var(--wa3-fs-13); }
-    .wa3-diagram { position: relative; min-width: 0; display: flex; justify-content: center; color: var(--secondary-text-color, CanvasText); padding: calc(8px * var(--halcyon-pad, 1)) 0 calc(6px * var(--halcyon-pad, 1)); margin: 0; }
+    .wa3-diagram { position: relative; min-width: 0; display: flex; justify-content: center; color: var(--secondary-text-color, CanvasText); padding: calc(8px * var(--halcyon-pad, 1)) 0 0; margin: 0; }
     .wa3-diagram-stage { display: flex; justify-content: center; min-width: 0; width: 100%; }
     .wa3-diagram-frame { position: relative; max-width: 100%; border-radius: calc(var(--wa3-radius-card-role) + calc(6px * var(--halcyon-round, 1))); background: var(--wa3-surface-tile-role); border: 1px solid var(--wa3-line-role); box-shadow: var(--wa3-tile-shadow-role); }
     .wa3-diagram-frame.has-ratio { width: min(var(--wa3-image-width, 100%), calc(var(--wa3-image-max-height, 260px) * var(--wa3-image-ratio, 1.5))); aspect-ratio: var(--wa3-image-ratio-css, 3 / 2); }

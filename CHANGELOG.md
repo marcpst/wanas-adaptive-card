@@ -2,6 +2,16 @@
 
 All notable changes to WANAS Adaptive Card are documented here.
 
+## [3.8.19] — 2027-01-01
+
+**Diagram-to-tile gap now matches the shared tile row gap**
+
+### Fixed
+
+- **Removed the extra 6 px below the unit diagram.** `.wa3-diagram` kept `padding-bottom: calc(6px * var(--halcyon-pad, 1))` inside the diagram section, so the visible `.wa3-diagram-frame` sat 14 px above the first telemetry row: 6 px of wrapper padding plus the 8 px `.wa3-content` gap from `--wa3-tile-gap-y`. The wrapper now has zero bottom padding and the parent grid owns the whole gap, giving the same 8 px as between tile rows. With configured `gap_x`/`gap_y: 12/12` the visual gap changes from 18 px to 12 px.
+- **Measured across widths and themes.** Real Chromium DOM-edge measurements at 360, 390, 640 and 1440 px on Halcyon Modern Dark/Light and default HA light/dark confirm diagram frame to first tile row equals the tile row gap. The diagram frame dimensions, top padding, tile dimensions, all other section gaps, typography, colours, radii, icons, internal tile padding and integration/control logic remain unchanged.
+- **Regression coverage.** Added browser assertions for zero diagram-wrapper bottom padding, zero hidden space below the frame, no telemetry top padding/margin, and equality of the diagram-to-first-row gap with actual first-to-second row gaps (including a rendered three-column configuration at 1440 px where the default grids occupy one row).
+
 ## [3.8.18] — 2027-01-01
 
 **One shared tile-gap architecture across all WANAS tile groups**
