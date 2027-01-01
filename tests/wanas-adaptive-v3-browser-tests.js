@@ -162,7 +162,7 @@
     const panel = q(card, "[data-wa3-diag-panel]");
     check(!!panel && details.open && api.isVisible(panel), `${label}: diagnostics panel opens`);
     const rows = qa(card, ".wa3-diag-row").filter((row) => text(row).length > 0);
-    check(rows.length >= 20 && text(panel).includes("Wersja karty") && text(panel).includes("3.8.17"), `${label}: diagnostics rows and card version are visible`);
+    check(rows.length >= 20 && text(panel).includes("Wersja karty") && text(panel).includes("3.8.18"), `${label}: diagnostics rows and card version are visible`);
     check(panel.scrollWidth <= Math.ceil(panel.clientWidth) + 1, `${label}: diagnostics panel has no hidden horizontal overflow`);
   }
   async function closeModal(card) {
@@ -217,68 +217,109 @@
     }
     return { horizontal, vertical };
   }
-  function assertGapValues(gaps, expected, label, allowEmpty = true) {
-    if (!allowEmpty) check(gaps.length > 0, `${label}: expected at least one measured gap`);
-    check(gaps.every((gap) => approx(gap, expected)), `${label}: gaps ${gaps.map((gap) => gap.toFixed(2)).join(",") || "none"} match ${expected.toFixed(2)}px`);
-  }
-  function assertGridSpacing(card, selector, expected, label, childSelector) {
-    const grids = qa(card, selector).filter((grid) => api.isVisible(grid));
-    for (const grid of grids) {
-      const style = getComputedStyle(grid);
-      const rowGap = parseFloat(style.rowGap); const columnGap = parseFloat(style.columnGap);
-      check(approx(rowGap, expected) && approx(columnGap, expected), `${label} ${selector}: gap ${style.rowGap}/${style.columnGap} uses unified ${expected.toFixed(2)}px token`);
-      const items = Array.from(grid.children).filter((child) => child.matches(childSelector) && api.isVisible(child));
-      if (!items.length) continue;
-      const gaps = boxGaps(items);
-      assertGapValues(gaps.horizontal, expected, `${label} ${selector} horizontal`);
-      assertGapValues(gaps.vertical, expected, `${label} ${selector} vertical`);
-    }
-  }
-  function assertUnifiedSpacing(card, label) {
+  function assertUnifiedSpacing(card, label, expectedGaps = null) {
     const root = q(card, ".wa3-root"); const cardEl = q(card, ".wa3-card");
-    check(!!root && !!cardEl && api.isVisible(cardEl), `${label}: card rendered for spacing audit`);
-    const probe = q(card, ".wa3-telemetry");
-    const expected = parseFloat(getComputedStyle(probe).columnGap);
-    check(Number.isFinite(expected) && expected >= 8, `${label}: unified gap token resolves (${expected})`);
-    const blocks = Array.from(cardEl.children).filter((element) => !element.classList.contains("wa3-card-header") && api.isVisible(element));
+    const content = q(card, ".wa3-content"); const topRow = q(card, ".wa3-top-row"); const header = q(card, ".wa3-card-header");
+    const telemetry = q(card, ".wa3-telemetry");
+    check(!!root && !!cardEl && !!content && !!topRow && !!telemetry && api.isVisible(cardEl), `${label}: card content and telemetry exist`);
+    if (!cardEl || !content || !topRow || !telemetry) return;
+    const issues = [];
+    const expect = (condition, message) => { if (!condition) issues.push(message); };
+    const zeroMargins = (element, name) => {
+      const style = getComputedStyle(element);
+      for (const side of ["marginTop", "marginRight", "marginBottom", "marginLeft"]) {
+        expect(approx(parseFloat(style[side]), 0), `${name} ${side}=${style[side]}`);
+      }
+    };
+    const gapValues = (gaps, expected, name) => {
+      expect(gaps.every((gap) => approx(gap, expected)), `${name} gaps ${gaps.map((gap) => gap.toFixed(2)).join(",") || "none"} != ${expected.toFixed(2)}px`);
+    };
+    const gridSpacing = (selector, childSelector) => {
+      for (const grid of qa(card, selector).filter((item) => api.isVisible(item))) {
+        const style = getComputedStyle(grid);
+        expect(approx(parseFloat(style.rowGap), gapY) && approx(parseFloat(style.columnGap), gapX), `${selector} gap ${style.rowGap}/${style.columnGap} != ${gapY.toFixed(2)}/${gapX.toFixed(2)}px`);
+        const items = Array.from(grid.children).filter((child) => child.matches(childSelector) && api.isVisible(child));
+        if (!items.length) continue;
+        const gaps = boxGaps(items);
+        gapValues(gaps.horizontal, gapX, `${selector} horizontal`);
+        gapValues(gaps.vertical, gapY, `${selector} vertical`);
+      }
+    };
+    const ts = getComputedStyle(telemetry);
+    const gapX = parseFloat(ts.columnGap); const gapY = parseFloat(ts.rowGap);
+    check(Number.isFinite(gapX) && Number.isFinite(gapY) && gapX >= 0 && gapY >= 0, `${label}: tile gaps resolve (${gapX}/${gapY})`);
+    if (expectedGaps) check(approx(gapX, expectedGaps.x) && approx(gapY, expectedGaps.y), `${label}: configured tile gaps ${gapX.toFixed(2)}/${gapY.toFixed(2)} != ${expectedGaps.x}/${expectedGaps.y}px`);
+    const cs = getComputedStyle(content);
+    expect(cs.display === "grid" && approx(parseFloat(cs.rowGap), gapY) && approx(parseFloat(cs.columnGap), gapY), `.wa3-content display/gap ${cs.display}/${cs.gap} != grid/${gapY.toFixed(2)}px`);
+    expect(approx(parseFloat(getComputedStyle(topRow).marginBottom), gapY), `top row margin-bottom ${getComputedStyle(topRow).marginBottom} != ${gapY.toFixed(2)}px`);
+    if (header) expect(approx(parseFloat(getComputedStyle(header).marginBottom), 12), `header margin-bottom must stay 12px`);
+    const blocks = Array.from(content.children).filter((element) => api.isVisible(element));
+    if (blocks[0]) expect(approx(blocks[0].getBoundingClientRect().top - topRow.getBoundingClientRect().bottom, gapY), `top row to first content gap != ${gapY.toFixed(2)}px`);
+    for (const block of blocks) zeroMargins(block, `content ${block.className || block.tagName}`);
     for (let index = 1; index < blocks.length; index += 1) {
       const gap = blocks[index].getBoundingClientRect().top - blocks[index - 1].getBoundingClientRect().bottom;
-      check(approx(gap, expected), `${label}: vertical gap before ${blocks[index].className || blocks[index].tagName} = ${gap.toFixed(2)}px (expected ${expected.toFixed(2)}px)`);
+      expect(approx(gap, gapY), `content gap before ${blocks[index].className || blocks[index].tagName} = ${gap.toFixed(2)}px != ${gapY.toFixed(2)}px`);
     }
     for (const section of qa(card, ".wa3-section").filter((item) => api.isVisible(item))) {
+      const ss = getComputedStyle(section);
+      expect(ss.display === "flex" && ss.flexDirection === "column" && approx(parseFloat(ss.rowGap), gapY), `section ${section.className} flex/gap ${ss.display}/${ss.gap} != column/${gapY.toFixed(2)}px`);
+      zeroMargins(section, `section ${section.className}`);
       const head = section.querySelector(":scope > .wa3-section-head"); const body = section.querySelector(":scope > .wa3-section-body");
       if (!head || !body || !api.isVisible(head) || !api.isVisible(body)) continue;
       const headStyle = getComputedStyle(head); const bodyStyle = getComputedStyle(body);
-      check(approx(parseFloat(headStyle.paddingTop), 0), `${label}: section head has no extra top padding`);
-      check(approx(parseFloat(bodyStyle.paddingTop), expected), `${label}: section body top gap uses unified token`);
-      const first = visibleDirectChildren(body)[0];
-      if (first) {
-        const gap = first.getBoundingClientRect().top - head.getBoundingClientRect().bottom;
-        check(approx(gap, expected), `${label}: ${section.className}: head-to-content gap ${gap.toFixed(2)}px matches ${expected.toFixed(2)}px`);
+      expect(approx(parseFloat(headStyle.paddingTop), 0) && approx(parseFloat(headStyle.marginTop), 0) && approx(parseFloat(headStyle.marginBottom), 0), `section head ${section.className} has extra padding/margins`);
+      expect(approx(parseFloat(bodyStyle.paddingTop), 0), `section body ${section.className} has extra top padding`);
+      zeroMargins(body, `section body ${section.className}`);
+      expect(bodyStyle.display === "flex" && bodyStyle.flexDirection === "column" && approx(parseFloat(bodyStyle.rowGap), gapY), `section body ${section.className} flex/gap ${bodyStyle.display}/${bodyStyle.gap} != column/${gapY.toFixed(2)}px`);
+      const headToBody = body.getBoundingClientRect().top - head.getBoundingClientRect().bottom;
+      expect(approx(headToBody, gapY), `section ${section.className} head-to-body ${headToBody.toFixed(2)}px != ${gapY.toFixed(2)}px`);
+      const bodyKids = visibleDirectChildren(body);
+      for (const child of bodyKids) zeroMargins(child, `section body child ${child.className || child.tagName}`);
+      for (let index = 1; index < bodyKids.length; index += 1) {
+        const gap = bodyKids[index].getBoundingClientRect().top - bodyKids[index - 1].getBoundingClientRect().bottom;
+        expect(approx(gap, gapY), `section body child gap ${gap.toFixed(2)}px != ${gapY.toFixed(2)}px`);
+      }
+      if (bodyKids[0]) {
+        const gap = bodyKids[0].getBoundingClientRect().top - head.getBoundingClientRect().bottom;
+        expect(approx(gap, gapY), `section ${section.className} head-to-content ${gap.toFixed(2)}px != ${gapY.toFixed(2)}px`);
       }
     }
-    assertGridSpacing(card, ".wa3-telemetry", expected, label, ".wa3-telemetry-tile");
-    assertGridSpacing(card, ".wa3-status-grid", expected, label, ".wa3-status-tile");
-    assertGridSpacing(card, ".wa3-settings-grid", expected, label, "[data-wa3-setting]");
-    assertGridSpacing(card, ".wa3-custom-grid", expected, label, ".wa3-custom-tile");
-    assertGridSpacing(card, ".wa3-extra-groups", expected, label, ".wa3-extra-group");
-    assertGridSpacing(card, ".wa3-extra-row", expected, label, ".wa3-extra-chip");
-    assertGridSpacing(card, ".wa3-error-list", expected, label, ".wa3-error-item");
+    gridSpacing(".wa3-telemetry", ".wa3-telemetry-tile");
+    gridSpacing(".wa3-status-grid", ".wa3-status-tile");
+    gridSpacing(".wa3-settings-grid", "[data-wa3-setting]");
+    gridSpacing(".wa3-custom-grid", ".wa3-custom-tile");
+    gridSpacing(".wa3-extra-groups", ".wa3-extra-group");
+    gridSpacing(".wa3-extra-row", ".wa3-extra-chip");
+    gridSpacing(".wa3-error-list", ".wa3-error-item");
     const diagnostics = q(card, "[data-wa3-diag-panel]");
     if (diagnostics && api.isVisible(diagnostics)) {
+      const ds = getComputedStyle(diagnostics);
+      expect(ds.display === "flex" && ds.flexDirection === "column" && approx(parseFloat(ds.rowGap), gapY), `diagnostics panel gap ${ds.gap} != ${gapY.toFixed(2)}px`);
       const groups = visibleDirectChildren(diagnostics, ".wa3-diag-group");
-      assertGapValues(boxGaps(groups).vertical, expected, `${label} diagnostics group spacing`);
-      for (let index = 1; index < groups.length; index += 1) {
-        const style = getComputedStyle(groups[index]);
-        check(approx(parseFloat(style.marginTop), expected) && approx(parseFloat(style.paddingTop), expected), `${label}: diagnostic group separation uses unified token`);
+      gapValues(boxGaps(groups).vertical, gapY, "diagnostics group");
+      for (const group of groups) {
+        zeroMargins(group, "diagnostic group");
+        const gs = getComputedStyle(group);
+        expect(gs.display === "flex" && gs.flexDirection === "column" && approx(parseFloat(gs.rowGap), gapY), `diagnostic group gap ${gs.gap} != ${gapY.toFixed(2)}px`);
+        const title = group.querySelector(":scope > .wa3-diag-group-title"); const rows = group.querySelector(":scope > .wa3-diag-rows");
+        if (title) zeroMargins(title, "diagnostic title");
+        if (rows) {
+          const rs = getComputedStyle(rows);
+          expect(rs.display === "flex" && rs.flexDirection === "column" && approx(parseFloat(rs.rowGap), gapY), `diagnostic rows gap ${rs.gap} != ${gapY.toFixed(2)}px`);
+          const rowItems = visibleDirectChildren(rows, ".wa3-diag-row");
+          for (const row of rowItems) zeroMargins(row, "diagnostic row");
+          gapValues(boxGaps(rowItems).vertical, gapY, "diagnostic row");
+          if (title && rowItems[0]) expect(approx(rowItems[0].getBoundingClientRect().top - title.getBoundingClientRect().bottom, gapY), "diagnostic title-to-rows gap mismatch");
+        }
       }
     }
+    check(issues.length === 0, `${label}: spacing issues (${issues.length}): ${issues.slice(0, 5).join(" | ")}`);
     noHorizontalOverflow(card, label);
-    const topPills = qa(card, ".wa3-top-pill").filter((pill) => api.isVisible(pill));
-    for (const pill of topPills) {
+    const contained = qa(card, ".wa3-top-pill").filter((pill) => api.isVisible(pill)).every((pill) => {
       const r = pill.getBoundingClientRect(); const row = pill.closest(".wa3-top-row").getBoundingClientRect();
-      check(r.left >= row.left - 1 && r.right <= row.right + 1, `${label}: top pill ${text(pill)} stays inside the top row`);
-    }
+      return r.left >= row.left - 1 && r.right <= row.right + 1;
+    });
+    check(contained, `${label}: top pills stay inside the top row`);
   }
   function assertConnectionPill(card, label, expectedState = "on") {
     const pill = q(card, ".wa3-top-status"); const dot = pill && pill.querySelector(".wa3-status-dot"); const value = pill && pill.querySelector(".wa3-status-value");
@@ -337,9 +378,9 @@
     await group("initialization and navigation", async () => {
       api.applyTheme("default-light");
       const { card } = await fresh(baseConfig({ name: "Rekuperacja" }));
-      eq(window.WanasAdaptiveV3Card.version, "3.8.17", "public version");
+      eq(window.WanasAdaptiveV3Card.version, "3.8.18", "public version");
       eq(window.WanasAdaptiveV3Card.schemaVersion, 4, "public schema version");
-      eq(card.dataset.wa3Version, "3.8.17", "card version dataset");
+      eq(card.dataset.wa3Version, "3.8.18", "card version dataset");
       check(!!customElements.get("wanas-adaptive-v3-card") && !!customElements.get("wanas-adaptive-v3-card-editor"), "card and editor are registered");
       check(api.isVisible(q(card, ".wa3-top-row")) && qa(card, ".wa3-top-pill").length === 3, "status/date/time pills render");
       check(!!q(card, '[data-wa3-header-shortcut="cooler_mode"]') && !!q(card, '[data-wa3-header-shortcut="fireplace_mode"]'), "Cooling and Fireplace shortcuts render");
@@ -471,7 +512,7 @@
       eq(value("device-name"), "Wanas 355V XF (mock)", "device name from registry");
       eq(value("manufacturer"), "Wanas", "manufacturer from registry");
       eq(value("model"), "Display V2", "model from registry");
-      eq(value("card-version"), "3.8.17", "diagnostics card version");
+      eq(value("card-version"), "3.8.18", "diagnostics card version");
       eq(value("connection"), "Połączono", "connection status from entity");
       check(value("summary-message").includes("Komunikacja działa poprawnie"), "healthy diagnostics summary");
 
@@ -484,7 +525,7 @@
       check(api.isVisible(q(card, ".wa3-card")) && qa(card, ".wa3-status-tile").length === 6, "card remains rendered with unavailable/unknown/missing data");
       const filterTile = q(card, '[data-wa3-function="filter_wear_status"]');
       check(filterTile.classList.contains("wa3-status-tile") && /unavailable|unknown|missing/.test(filterTile.dataset.state || "") && text(filterTile).length > 0, "missing entity degrades to an unavailable tile");
-      check(q(card, ".wa3-diag-summary") && value("card-version") === "3.8.17", "diagnostics remains available after state degradation");
+      check(q(card, ".wa3-diag-summary") && value("card-version") === "3.8.18", "diagnostics remains available after state degradation");
       noHorizontalOverflow(card, "degraded data");
       eq(test.jsErrors.length + test.consoleErrors.length, 0, "degraded states do not produce runtime errors");
     });
@@ -554,35 +595,51 @@
 
     await group("visual: unified tile spacing and neutral connected status pill", async () => {
       const widths = [360, 390, 640, 1440];
-      for (const themeName of ["default-light", "default-dark"]) {
+      const themes = [
+        ["default-light", 8], ["default-dark", 8],
+        ["halcyon-v1152-modern-light", 8], ["halcyon-v1152-modern-dark", 8],
+        ["halcyon-v1152-minimal-light", 11.2], ["halcyon-v1152-tactile-dark", 9.2],
+      ];
+      for (const [themeName, nominalGap] of themes) {
         for (const width of widths) {
           cleanup(); api.applyTheme(themeName);
           const { card } = await fresh(await fullScenarioConfig(), fullSensorOptions);
           api.setStageWidth(width + 32); await api.waitFrames(3);
           const label = `${themeName} ${width}px`;
-          assertUnifiedSpacing(card, `${label} main`);
+          assertUnifiedSpacing(card, `${label} main`, { x: nominalGap, y: nominalGap });
           assertConnectionPill(card, `${label} main`, "on");
-          await openSection(card, "settings");
-          assertUnifiedSpacing(card, `${label} settings`);
-          await openSection(card, "settings");
-          await openSection(card, "schedule");
-          assertUnifiedSpacing(card, `${label} schedule`);
-          await openSection(card, "schedule");
+          if (width === 360 && themeName === "default-light") {
+            const telemetry = q(card, ".wa3-telemetry");
+            const gaps = boxGaps(Array.from(telemetry.children).filter((tile) => api.isVisible(tile)));
+            check(gaps.vertical.length >= 1 && gaps.vertical.every((gap) => approx(gap, 8)), "wrapped telemetry rows keep the 8px tile gap");
+          }
+          for (const view of ["settings", "schedule"]) {
+            await openSection(card, view);
+            assertUnifiedSpacing(card, `${label} ${view}`, { x: nominalGap, y: nominalGap });
+            await openSection(card, view);
+          }
           const summary = q(card, ".wa3-diag-summary");
           if (summary) { summary.click(); await api.waitFrames(3); }
           check(!!q(card, "[data-wa3-diag-panel]") && api.isVisible(q(card, "[data-wa3-diag-panel]")), `${label}: diagnostics panel opens for spacing check`);
-          assertUnifiedSpacing(card, `${label} diagnostics`);
+          assertUnifiedSpacing(card, `${label} diagnostics`, { x: nominalGap, y: nominalGap });
           eq(test.jsErrors.length + test.consoleErrors.length + test.networkAttempts.length, 0, `${label}: no runtime, console or network errors`);
         }
       }
-      for (const themeName of ["halcyon-v1152-modern-light", "halcyon-v1152-modern-dark", "halcyon-v1152-minimal-light", "halcyon-v1152-tactile-dark"]) {
-        cleanup(); api.applyTheme(themeName);
-        const { card } = await fresh(await fullScenarioConfig(), fullSensorOptions);
-        api.setStageWidth(422); await api.waitFrames(3);
-        const label = `${themeName.replace("halcyon-v1152-", "")} 390px`;
-        assertUnifiedSpacing(card, label);
-        assertConnectionPill(card, label, "on");
-        eq(test.jsErrors.length + test.consoleErrors.length + test.networkAttempts.length, 0, `${label}: no runtime, console or network errors`);
+      for (const [gapX, gapY] of [[12, 12], [14, 10], [0, 0]]) {
+        for (const width of [360, 390, 640, 1440].filter((value) => gapX === 12 || value === 390 || value === 640)) {
+          for (const themeName of gapX === 12 ? ["default-light", "halcyon-v1152-modern-dark"] : ["default-light"]) {
+            cleanup(); api.applyTheme(themeName);
+            const config = await fullScenarioConfig();
+            config.function_tiles = { layout: { gap_x: gapX, gap_y: gapY } };
+            const { card } = await fresh(config, fullSensorOptions);
+            api.setStageWidth(width + 32); await api.waitFrames(3);
+            const label = `custom gaps ${gapX}/${gapY} ${themeName} ${width}px`;
+            assertUnifiedSpacing(card, `${label} main`, { x: gapX, y: gapY });
+            await openSection(card, "settings");
+            assertUnifiedSpacing(card, `${label} settings`, { x: gapX, y: gapY });
+            eq(test.jsErrors.length + test.consoleErrors.length + test.networkAttempts.length, 0, `${label}: no runtime, console or network errors`);
+          }
+        }
       }
       for (const themeName of ["default-light", "default-dark"]) {
         for (const state of ["off", "unavailable", "unknown", "missing"]) {
@@ -591,7 +648,7 @@
           const { card } = await fresh(await fullScenarioConfig(), options);
           api.setStageWidth(422); await api.waitFrames(3);
           const label = `${themeName} 390px connection ${state}`;
-          assertUnifiedSpacing(card, label);
+          assertUnifiedSpacing(card, label, { x: 8, y: 8 });
           assertConnectionPill(card, label, state);
           eq(test.jsErrors.length + test.consoleErrors.length + test.networkAttempts.length, 0, `${label}: no runtime, console or network errors`);
         }
@@ -601,12 +658,12 @@
       const { card: conditionalCard } = await fresh(await fullScenarioConfig(), conditionOptions);
       api.setStageWidth(422); await api.waitFrames(3);
       check(!!q(conditionalCard, ".wa3-banner.warn") && !!q(conditionalCard, "[data-wa3-errors]"), "conditional offline banner and error section render");
-      assertUnifiedSpacing(conditionalCard, "conditional banner and errors 390px");
+      assertUnifiedSpacing(conditionalCard, "conditional banner and errors 390px", { x: 8, y: 8 });
       cleanup(); api.applyTheme("default-light");
       const { card: reducedCard } = await fresh(baseConfig({ name: "Rekuperacja", sections: { diagnostics: false, extraSensors: false, customTiles: false } }));
       api.setStageWidth(392); await api.waitFrames(3);
       check(qa(reducedCard, ".wa3-status-tile").length === 6 && !q(reducedCard, "[data-wa3-extra-sensors]") && !q(reducedCard, "[data-wa3-custom-tiles]"), "conditionally hidden sections are absent");
-      assertUnifiedSpacing(reducedCard, "hidden sections 360px");
+      assertUnifiedSpacing(reducedCard, "hidden sections 360px", { x: 8, y: 8 });
     });
 
     eq(test.jsErrors.length, 0, "no JavaScript errors during browser suite");

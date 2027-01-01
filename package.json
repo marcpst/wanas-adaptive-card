@@ -1,6 +1,6 @@
 {
   "name": "wanas-adaptive-card",
-  "version": "3.8.17",
+  "version": "3.8.18",
   "private": true,
   "description": "WANAS Adaptive Card — independent Lovelace card for WANAS ventilation units in Home Assistant",
   "license": "MIT",

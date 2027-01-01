@@ -2,6 +2,16 @@
 
 All notable changes to WANAS Adaptive Card are documented here.
 
+## [3.8.18] — 2027-01-01
+
+**One shared tile-gap architecture across all WANAS tile groups**
+
+### Fixed
+
+- **Configured tile gaps now apply to the whole card, not only function tiles.** Version 3.8.17 used a separate `--wa3-layout-gap` token for most containers while `function_tiles.layout.gap_x`/`gap_y` still overrode only `.wa3-status-grid`. With a real configuration such as `gap_x: 12` / `gap_y: 12`, function tiles used 12 px while telemetry, custom, settings, extra-sensor and diagnostic grids used 8 px, and top-level group transitions stayed at 8 px. The existing `--wa3-tile-gap-x`/`--wa3-tile-gap-y` tokens are now set once on `.wa3-card` from the normalised `function_tiles.layout` values; default `8`/`8` remains `calc(8px * var(--halcyon-gap, 1))`, while explicit values (for example `12/12` or `14/10`) are preserved and inherited by every grid.
+- **Container `gap` replaces collapsing child margins and extra padding.** Added the `.wa3-content` grid that owns the vertical gap between the top row and every main block (banners, errors, diagram, telemetry, function tiles, extra sensors, schedule/settings, custom tiles and diagnostics). Sections and their bodies are flex columns using the same vertical gap, all tile grids use `row-gap: gap_y` and `column-gap: gap_x`, and child margins/paddings were removed from sections, banners, schedule messages, settings notes and diagnostic panels/groups/rows. This eliminates double spacing such as the former diagnostic group `margin-top` + `padding-top` pair and mixed 8/10/12/16 px transitions.
+- **Compatibility and hierarchy.** `.wa3-card` keeps the 12 px header-to-pills hierarchy and the 8–6 px dot/pill internals unchanged. `SCHEMA_VERSION = 4`, the public elements, the connected status pill from 3.8.17, tile dimensions, typography, colours, radii, internal tile padding and all integration/control logic remain unchanged; no backend, Modbus, entity, service or configuration change is included.
+
 ## [3.8.17] — 2027-01-01
 
 **Unified tile spacing and neutral connected status pill**
