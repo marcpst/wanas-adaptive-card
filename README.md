@@ -52,7 +52,7 @@ Home Assistant must already have the WANAS integration configured. Install one J
 
 1. Install and configure the original WANAS Home Assistant Integration first.
 2. On Home Assistant 2026.11 or newer, open **Settings → Marketplace**, choose **Add from link**, and paste `https://github.com/marcpst/wanas-adaptive-card` (category **Dashboard** / plugin if asked). If the card is available in your catalog, search for **WANAS Adaptive Card** instead.
-   On older Home Assistant versions with HACS, open HACS → **Custom repositories**, add the same URL with category **Dashboard**, then install **WANAS Adaptive Card** 3.8.20.
+   On older Home Assistant versions with HACS, open HACS → **Custom repositories**, add the same URL with category **Dashboard**, then install **WANAS Adaptive Card** 3.8.21.
 3. Reload the browser page. A Home Assistant restart is normally not needed for a static card.
 4. Edit a dashboard, choose **Add card**, and search for **WANAS Adaptive**. Alternatively add a Manual card using the YAML below.
 
@@ -60,12 +60,12 @@ Home Assistant must already have the WANAS integration configured. Install one J
 
 1. Download `wanas-adaptive-card.js` from the [latest GitHub Release](https://github.com/marcpst/wanas-adaptive-card/releases/latest). The published release asset is the card's `dist/wanas-adaptive-card.js` file and its name is `wanas-adaptive-card.js`.
 2. Copy it into your Home Assistant configuration, for example `/config/www/wanas-adaptive-card/wanas-adaptive-card.js`.
-3. Open **Settings → Dashboards → Resources** and add a **JavaScript module** with URL `/local/wanas-adaptive-card/wanas-adaptive-card.js?v=3.8.20`.
+3. Open **Settings → Dashboards → Resources** and add a **JavaScript module** with URL `/local/wanas-adaptive-card/wanas-adaptive-card.js?v=3.8.21`.
 4. Reload the browser and add a Manual card.
 
 ### Updating
 
-Install the newer release through the same method you used before. For a manual installation, replace the JS file and increment the resource query string, for example `?v=3.8.20` → `?v=3.8.21`, then hard-refresh the browser. The version query avoids a stale cached module.
+Install the newer release through the same method you used before. For a manual installation, replace the JS file and increment the resource query string, for example `?v=3.8.21` → `?v=3.8.22`, then hard-refresh the browser. The version query avoids a stale cached module.
 
 ## Configuration
 
@@ -123,7 +123,7 @@ Select **Save** in the dashboard editor to keep card settings. Header pills and 
 
 ### Tile spacing
 
-The existing `function_tiles.layout.gap_x` and `gap_y` settings (default `8`/`8` px) define one shared tile rhythm for the card: horizontal gaps use `gap_x`, vertical gaps use `gap_y`, and the same values space telemetry, function, settings and custom tiles as well as group transitions and section content. Default `8`/`8` scales with `--halcyon-gap`; explicit pixel values are preserved. The card uses a single content grid and flex-column section containers with `gap`, so no tile or section child margins are added or collapsed on top of the configured value.
+The default layout uses one shared CSS token, `--wa3-grid-gap: calc(12px * var(--halcyon-gap, 1))`, for both horizontal and vertical external spacing across telemetry, function, settings, custom tiles, group transitions and section content. It follows the Power Outages base of 12 px and scales with Halcyon; standard Home Assistant uses the local fallback `1`. The existing `function_tiles.layout.gap_x` and `gap_y` settings (default `12`/`12`) remain accepted for compatibility: explicit equal values use one literal gap, while legacy configurations with different horizontal and vertical values retain their separate overrides. Container `gap` owns the spacing, with no tile/section child margins or alias `--wa3-layout-gap`.
 
 ### Diagnostics
 
@@ -135,7 +135,7 @@ The panel groups device information, communication, versions, entity availabilit
 
 - **Independent frontend:** the card has its own role contract in `WA3_ROLE_TOKENS_CSS`; Halcyon is optional and never a runtime package dependency. See [Optional Halcyon integration](#optional-halcyon-integration).
 - **Stable configuration:** `SCHEMA_VERSION = 4` and the public card/editor elements are unchanged. Existing schema 4 configuration remains compatible; older schemas are migrated in memory by the editor.
-- **Functional boundary:** version **3.8.15** changed only the frontend visual layer and presentation behaviour. It did not change the micpub backend/integration, Modbus communication, entity identifiers, services, ventilation/cooling/fireplace control, schedule logic or settings persistence. Version **3.8.16** updates tests, CI and documentation only apart from its version identifier. Version **3.8.17** changes only presentation: it makes the connected status pill neutral with a green status dot only. Version **3.8.18** corrects tile spacing architecture: the existing `function_tiles.layout.gap_x`/`gap_y` settings now define one shared horizontal/vertical tile rhythm for every tile grid and group transition, with spacing managed by container gaps instead of child margins; it does not change logic, controls, entities, services or integration boundaries. Version **3.8.19** removes only the extra bottom padding below the unit diagram so its visible frame sits at the same shared row gap as adjacent tiles; it does not resize the diagram or change other spacing, logic, controls, entities, services or integration boundaries. Version **3.8.20** removes the remaining outer wrapper padding around the diagram as well, so `.wa3-content` owns vertical spacing on both sides of the frame using the same shared gap token as every tile grid; it does not resize the diagram or change logic, controls, entities, services or integration boundaries.
+- **Functional boundary:** version **3.8.15** changed only the frontend visual layer and presentation behaviour. It did not change the micpub backend/integration, Modbus communication, entity identifiers, services, ventilation/cooling/fireplace control, schedule logic or settings persistence. Version **3.8.16** updates tests, CI and documentation only apart from its version identifier. Version **3.8.17** changes only presentation: it makes the connected status pill neutral with a green status dot only. Version **3.8.18** corrects tile spacing architecture: the existing `function_tiles.layout.gap_x`/`gap_y` settings now define one shared horizontal/vertical tile rhythm for every tile grid and group transition, with spacing managed by container gaps instead of child margins; it does not change logic, controls, entities, services or integration boundaries. Version **3.8.19** removes only the extra bottom padding below the unit diagram so its visible frame sits at the same shared row gap as adjacent tiles; it does not resize the diagram or change other spacing, logic, controls, entities, services or integration boundaries. Version **3.8.20** removes the remaining outer wrapper padding around the diagram as well, so `.wa3-content` owns vertical spacing on both sides of the frame using the same shared gap token as every tile grid; it does not resize the diagram or change logic, controls, entities, services or integration boundaries. Version **3.8.21** unifies the default external tile rhythm with Power Outages: one `--wa3-grid-gap` token at a 12 px base scaled by `--halcyon-gap`, with legacy `gap_x`/`gap_y` configuration compatibility preserved; it changes no integration, control, entity, service or schedule logic.
 - **No direct device access:** the card uses Home Assistant states and calls existing integration services through the frontend. It has no fetch/WebSocket device transport, CDN import or bundled backend.
 - **Local responsiveness:** layout adapts to the card's own inline-size containers and content flow; it does not depend on a particular operating system or exact font metrics.
 

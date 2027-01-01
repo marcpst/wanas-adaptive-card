@@ -2,6 +2,14 @@
 
 All notable changes to WANAS Adaptive Card are documented here.
 
+## [3.8.21] — 2027-01-01
+
+### Unified external tile gap at 12 px
+
+- Replaced the split external `--wa3-tile-gap-x` / `--wa3-tile-gap-y` values with one canonical `--wa3-grid-gap: calc(12px * var(--halcyon-gap, 1))` on `.wa3-card`. Default `function_tiles.layout.gap_x/gap_y` are now `12`/`12`; `.wa3-content`, sections/bodies, telemetry, function tiles, settings, custom, extra, errors, schedule and diagnostics all consume the same token for horizontal and vertical spacing.
+- Existing configuration stays compatible: canonical defaults inherit the Halcyon scale, explicit equal overrides use one literal value, and legacy asymmetric `gap_x`/`gap_y` values retain separate horizontal/vertical overrides through a compatibility fallback. The internal icon-to-copy `--wa3-tile-gap` and the removed `--wa3-layout-gap` alias are unchanged/not restored.
+- Card version: `3.8.21`. `SCHEMA_VERSION = 4`, public elements, micpub integration, entities, Modbus, schedules, controls and card behaviour remain unchanged. The new canonical gap base is 12 px; Halcyon scales it through `--halcyon-gap` and standard Home Assistant uses fallback `1`.
+
 ## [3.8.20] — 2027-01-01
 
 **Diagram wrapper no longer adds spacing outside the shared container gap**

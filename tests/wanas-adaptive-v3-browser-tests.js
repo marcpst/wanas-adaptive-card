@@ -162,7 +162,7 @@
     const panel = q(card, "[data-wa3-diag-panel]");
     check(!!panel && details.open && api.isVisible(panel), `${label}: diagnostics panel opens`);
     const rows = qa(card, ".wa3-diag-row").filter((row) => text(row).length > 0);
-    check(rows.length >= 20 && text(panel).includes("Wersja karty") && text(panel).includes("3.8.20"), `${label}: diagnostics rows and card version are visible`);
+    check(rows.length >= 20 && text(panel).includes("Wersja karty") && text(panel).includes("3.8.21"), `${label}: diagnostics rows and card version are visible`);
     check(panel.scrollWidth <= Math.ceil(panel.clientWidth) + 1, `${label}: diagnostics panel has no hidden horizontal overflow`);
   }
   async function closeModal(card) {
@@ -248,6 +248,9 @@
     const ts = getComputedStyle(telemetry);
     const gapX = parseFloat(ts.columnGap); const gapY = parseFloat(ts.rowGap);
     check(Number.isFinite(gapX) && Number.isFinite(gapY) && gapX >= 0 && gapY >= 0, `${label}: tile gaps resolve (${gapX}/${gapY})`);
+    const rootStyle = getComputedStyle(cardEl);
+    check(rootStyle.getPropertyValue("--wa3-grid-gap").trim().length > 0, `${label}: canonical --wa3-grid-gap token is defined`);
+    check(!rootStyle.getPropertyValue("--wa3-tile-gap-x").trim() && !rootStyle.getPropertyValue("--wa3-tile-gap-y").trim(), `${label}: split legacy tile-gap X/Y tokens are removed`);
     if (expectedGaps) check(approx(gapX, expectedGaps.x) && approx(gapY, expectedGaps.y), `${label}: configured tile gaps ${gapX.toFixed(2)}/${gapY.toFixed(2)} != ${expectedGaps.x}/${expectedGaps.y}px`);
     const cs = getComputedStyle(content);
     expect(cs.display === "grid" && approx(parseFloat(cs.rowGap), gapY) && approx(parseFloat(cs.columnGap), gapY), `.wa3-content display/gap ${cs.display}/${cs.gap} != grid/${gapY.toFixed(2)}px`);
@@ -378,9 +381,9 @@
     await group("initialization and navigation", async () => {
       api.applyTheme("default-light");
       const { card } = await fresh(baseConfig({ name: "Rekuperacja" }));
-      eq(window.WanasAdaptiveV3Card.version, "3.8.20", "public version");
+      eq(window.WanasAdaptiveV3Card.version, "3.8.21", "public version");
       eq(window.WanasAdaptiveV3Card.schemaVersion, 4, "public schema version");
-      eq(card.dataset.wa3Version, "3.8.20", "card version dataset");
+      eq(card.dataset.wa3Version, "3.8.21", "card version dataset");
       check(!!customElements.get("wanas-adaptive-v3-card") && !!customElements.get("wanas-adaptive-v3-card-editor"), "card and editor are registered");
       check(api.isVisible(q(card, ".wa3-top-row")) && qa(card, ".wa3-top-pill").length === 3, "status/date/time pills render");
       check(!!q(card, '[data-wa3-header-shortcut="cooler_mode"]') && !!q(card, '[data-wa3-header-shortcut="fireplace_mode"]'), "Cooling and Fireplace shortcuts render");
@@ -512,7 +515,7 @@
       eq(value("device-name"), "Wanas 355V XF (mock)", "device name from registry");
       eq(value("manufacturer"), "Wanas", "manufacturer from registry");
       eq(value("model"), "Display V2", "model from registry");
-      eq(value("card-version"), "3.8.20", "diagnostics card version");
+      eq(value("card-version"), "3.8.21", "diagnostics card version");
       eq(value("connection"), "Połączono", "connection status from entity");
       check(value("summary-message").includes("Komunikacja działa poprawnie"), "healthy diagnostics summary");
 
@@ -525,7 +528,7 @@
       check(api.isVisible(q(card, ".wa3-card")) && qa(card, ".wa3-status-tile").length === 6, "card remains rendered with unavailable/unknown/missing data");
       const filterTile = q(card, '[data-wa3-function="filter_wear_status"]');
       check(filterTile.classList.contains("wa3-status-tile") && /unavailable|unknown|missing/.test(filterTile.dataset.state || "") && text(filterTile).length > 0, "missing entity degrades to an unavailable tile");
-      check(q(card, ".wa3-diag-summary") && value("card-version") === "3.8.20", "diagnostics remains available after state degradation");
+      check(q(card, ".wa3-diag-summary") && value("card-version") === "3.8.21", "diagnostics remains available after state degradation");
       noHorizontalOverflow(card, "degraded data");
       eq(test.jsErrors.length + test.consoleErrors.length, 0, "degraded states do not produce runtime errors");
     });
@@ -596,9 +599,9 @@
     await group("visual: unified tile spacing and neutral connected status pill", async () => {
       const widths = [360, 390, 640, 1440];
       const themes = [
-        ["default-light", 8], ["default-dark", 8],
-        ["halcyon-v1152-modern-light", 8], ["halcyon-v1152-modern-dark", 8],
-        ["halcyon-v1152-minimal-light", 11.2], ["halcyon-v1152-tactile-dark", 9.2],
+        ["default-light", 12], ["default-dark", 12],
+        ["halcyon-v1152-modern-light", 12], ["halcyon-v1152-modern-dark", 12],
+        ["halcyon-v1152-minimal-light", 16.8], ["halcyon-v1152-tactile-dark", 13.8],
       ];
       for (const [themeName, nominalGap] of themes) {
         for (const width of widths) {
@@ -611,7 +614,7 @@
           if (width === 360 && themeName === "default-light") {
             const telemetry = q(card, ".wa3-telemetry");
             const gaps = boxGaps(Array.from(telemetry.children).filter((tile) => api.isVisible(tile)));
-            check(gaps.vertical.length >= 1 && gaps.vertical.every((gap) => approx(gap, 8)), "wrapped telemetry rows keep the 8px tile gap");
+            check(gaps.vertical.length >= 1 && gaps.vertical.every((gap) => approx(gap, 12)), "wrapped telemetry rows keep the 12px tile gap");
           }
           for (const view of ["settings", "schedule"]) {
             await openSection(card, view);
@@ -625,9 +628,9 @@
           eq(test.jsErrors.length + test.consoleErrors.length + test.networkAttempts.length, 0, `${label}: no runtime, console or network errors`);
         }
       }
-      for (const [gapX, gapY] of [[12, 12], [14, 10], [0, 0]]) {
+      for (const [gapX, gapY] of [[12, 12], [16, 16], [14, 10], [0, 0]]) {
         for (const width of [360, 390, 640, 1440].filter((value) => gapX === 12 || value === 390 || value === 640)) {
-          for (const themeName of gapX === 12 ? ["default-light", "halcyon-v1152-modern-dark"] : ["default-light"]) {
+          for (const themeName of gapX === 12 || gapX === 16 ? ["default-light", "halcyon-v1152-modern-dark"] : ["default-light", "halcyon-v1152-minimal-light"]) {
             cleanup(); api.applyTheme(themeName);
             const config = await fullScenarioConfig();
             config.function_tiles = { layout: { gap_x: gapX, gap_y: gapY } };
@@ -648,7 +651,7 @@
           const { card } = await fresh(await fullScenarioConfig(), options);
           api.setStageWidth(422); await api.waitFrames(3);
           const label = `${themeName} 390px connection ${state}`;
-          assertUnifiedSpacing(card, label, { x: 8, y: 8 });
+          assertUnifiedSpacing(card, label, { x: 12, y: 12 });
           assertConnectionPill(card, label, state);
           eq(test.jsErrors.length + test.consoleErrors.length + test.networkAttempts.length, 0, `${label}: no runtime, console or network errors`);
         }
@@ -658,20 +661,20 @@
       const { card: conditionalCard } = await fresh(await fullScenarioConfig(), conditionOptions);
       api.setStageWidth(422); await api.waitFrames(3);
       check(!!q(conditionalCard, ".wa3-banner.warn") && !!q(conditionalCard, "[data-wa3-errors]"), "conditional offline banner and error section render");
-      assertUnifiedSpacing(conditionalCard, "conditional banner and errors 390px", { x: 8, y: 8 });
+      assertUnifiedSpacing(conditionalCard, "conditional banner and errors 390px", { x: 12, y: 12 });
       cleanup(); api.applyTheme("default-light");
       const { card: reducedCard } = await fresh(baseConfig({ name: "Rekuperacja", sections: { diagnostics: false, extraSensors: false, customTiles: false } }));
       api.setStageWidth(392); await api.waitFrames(3);
       check(qa(reducedCard, ".wa3-status-tile").length === 6 && !q(reducedCard, "[data-wa3-extra-sensors]") && !q(reducedCard, "[data-wa3-custom-tiles]"), "conditionally hidden sections are absent");
-      assertUnifiedSpacing(reducedCard, "hidden sections 360px", { x: 8, y: 8 });
+      assertUnifiedSpacing(reducedCard, "hidden sections 360px", { x: 12, y: 12 });
     });
 
     await group("visual: diagram-to-tile gap matches the shared row gap", async () => {
       const widths = [360, 390, 640, 1440];
       const themeMatrix = [
-        ["halcyon-v1152-modern-dark", 8], ["halcyon-v1152-modern-light", 8],
-        ["halcyon-v1152-minimal-light", 11.2], ["halcyon-v1152-tactile-dark", 9.2],
-        ["default-light", 8], ["default-dark", 8],
+        ["halcyon-v1152-modern-dark", 12], ["halcyon-v1152-modern-light", 12],
+        ["halcyon-v1152-minimal-light", 16.8], ["halcyon-v1152-tactile-dark", 13.8],
+        ["default-light", 12], ["default-dark", 12],
       ];
       const sameGap = (actual, expected) => approx(actual, expected, 0.15);
       const rowsOf = (elements) => {
