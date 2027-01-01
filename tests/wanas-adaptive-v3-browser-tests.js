@@ -162,7 +162,7 @@
     const panel = q(card, "[data-wa3-diag-panel]");
     check(!!panel && details.open && api.isVisible(panel), `${label}: diagnostics panel opens`);
     const rows = qa(card, ".wa3-diag-row").filter((row) => text(row).length > 0);
-    check(rows.length >= 20 && text(panel).includes("Wersja karty") && text(panel).includes("3.8.16"), `${label}: diagnostics rows and card version are visible`);
+    check(rows.length >= 20 && text(panel).includes("Wersja karty") && text(panel).includes("3.8.17"), `${label}: diagnostics rows and card version are visible`);
     check(panel.scrollWidth <= Math.ceil(panel.clientWidth) + 1, `${label}: diagnostics panel has no hidden horizontal overflow`);
   }
   async function closeModal(card) {
@@ -171,13 +171,175 @@
     await api.waitFrames(2);
   }
 
+
+  const approx = (actual, expected, tolerance = 1.1) => Math.abs(actual - expected) <= tolerance;
+  function colorChannels(value) {
+    const color = parseColor(value);
+    return color ? [color.r, color.g, color.b, color.a] : null;
+  }
+  function colorsClose(a, b, tolerance = 2) {
+    const ca = colorChannels(a); const cb = colorChannels(b);
+    return !!ca && !!cb && ca.every((value, index) => Math.abs(value - cb[index]) <= tolerance);
+  }
+  function isGreenish(color) {
+    const c = colorChannels(color);
+    return !!c && c[1] > c[0] + 6 && c[1] > c[2] + 6;
+  }
+  function isReddish(color) {
+    const c = colorChannels(color);
+    return !!c && c[0] > c[1] + 6 && c[0] > c[2] + 6;
+  }
+  function visibleDirectChildren(element, selector = "*") {
+    return Array.from(element.children).filter((child) => child.matches(selector) && api.isVisible(child));
+  }
+  function boxGaps(elements) {
+    const rects = elements.map((element) => element.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+    const rows = [];
+    for (const rect of rects.slice().sort((a, b) => a.top - b.top || a.left - b.left)) {
+      let row = rows.find((candidate) => Math.abs(candidate.items[0].top - rect.top) <= 2);
+      if (!row) { row = { items: [] }; rows.push(row); }
+      row.items.push(rect);
+    }
+    rows.sort((a, b) => a.items[0].top - b.items[0].top);
+    const horizontal = []; const vertical = [];
+    for (const row of rows) {
+      row.items.sort((a, b) => a.left - b.left);
+      for (let index = 1; index < row.items.length; index += 1) {
+        horizontal.push(row.items[index].left - row.items[index - 1].right);
+      }
+    }
+    for (let index = 1; index < rows.length; index += 1) {
+      const previous = rows[index - 1].items;
+      const current = rows[index].items;
+      const previousBottom = Math.max(...previous.map((item) => item.bottom));
+      const currentTop = Math.min(...current.map((item) => item.top));
+      vertical.push(currentTop - previousBottom);
+    }
+    return { horizontal, vertical };
+  }
+  function assertGapValues(gaps, expected, label, allowEmpty = true) {
+    if (!allowEmpty) check(gaps.length > 0, `${label}: expected at least one measured gap`);
+    check(gaps.every((gap) => approx(gap, expected)), `${label}: gaps ${gaps.map((gap) => gap.toFixed(2)).join(",") || "none"} match ${expected.toFixed(2)}px`);
+  }
+  function assertGridSpacing(card, selector, expected, label, childSelector) {
+    const grids = qa(card, selector).filter((grid) => api.isVisible(grid));
+    for (const grid of grids) {
+      const style = getComputedStyle(grid);
+      const rowGap = parseFloat(style.rowGap); const columnGap = parseFloat(style.columnGap);
+      check(approx(rowGap, expected) && approx(columnGap, expected), `${label} ${selector}: gap ${style.rowGap}/${style.columnGap} uses unified ${expected.toFixed(2)}px token`);
+      const items = Array.from(grid.children).filter((child) => child.matches(childSelector) && api.isVisible(child));
+      if (!items.length) continue;
+      const gaps = boxGaps(items);
+      assertGapValues(gaps.horizontal, expected, `${label} ${selector} horizontal`);
+      assertGapValues(gaps.vertical, expected, `${label} ${selector} vertical`);
+    }
+  }
+  function assertUnifiedSpacing(card, label) {
+    const root = q(card, ".wa3-root"); const cardEl = q(card, ".wa3-card");
+    check(!!root && !!cardEl && api.isVisible(cardEl), `${label}: card rendered for spacing audit`);
+    const probe = q(card, ".wa3-telemetry");
+    const expected = parseFloat(getComputedStyle(probe).columnGap);
+    check(Number.isFinite(expected) && expected >= 8, `${label}: unified gap token resolves (${expected})`);
+    const blocks = Array.from(cardEl.children).filter((element) => !element.classList.contains("wa3-card-header") && api.isVisible(element));
+    for (let index = 1; index < blocks.length; index += 1) {
+      const gap = blocks[index].getBoundingClientRect().top - blocks[index - 1].getBoundingClientRect().bottom;
+      check(approx(gap, expected), `${label}: vertical gap before ${blocks[index].className || blocks[index].tagName} = ${gap.toFixed(2)}px (expected ${expected.toFixed(2)}px)`);
+    }
+    for (const section of qa(card, ".wa3-section").filter((item) => api.isVisible(item))) {
+      const head = section.querySelector(":scope > .wa3-section-head"); const body = section.querySelector(":scope > .wa3-section-body");
+      if (!head || !body || !api.isVisible(head) || !api.isVisible(body)) continue;
+      const headStyle = getComputedStyle(head); const bodyStyle = getComputedStyle(body);
+      check(approx(parseFloat(headStyle.paddingTop), 0), `${label}: section head has no extra top padding`);
+      check(approx(parseFloat(bodyStyle.paddingTop), expected), `${label}: section body top gap uses unified token`);
+      const first = visibleDirectChildren(body)[0];
+      if (first) {
+        const gap = first.getBoundingClientRect().top - head.getBoundingClientRect().bottom;
+        check(approx(gap, expected), `${label}: ${section.className}: head-to-content gap ${gap.toFixed(2)}px matches ${expected.toFixed(2)}px`);
+      }
+    }
+    assertGridSpacing(card, ".wa3-telemetry", expected, label, ".wa3-telemetry-tile");
+    assertGridSpacing(card, ".wa3-status-grid", expected, label, ".wa3-status-tile");
+    assertGridSpacing(card, ".wa3-settings-grid", expected, label, "[data-wa3-setting]");
+    assertGridSpacing(card, ".wa3-custom-grid", expected, label, ".wa3-custom-tile");
+    assertGridSpacing(card, ".wa3-extra-groups", expected, label, ".wa3-extra-group");
+    assertGridSpacing(card, ".wa3-extra-row", expected, label, ".wa3-extra-chip");
+    assertGridSpacing(card, ".wa3-error-list", expected, label, ".wa3-error-item");
+    const diagnostics = q(card, "[data-wa3-diag-panel]");
+    if (diagnostics && api.isVisible(diagnostics)) {
+      const groups = visibleDirectChildren(diagnostics, ".wa3-diag-group");
+      assertGapValues(boxGaps(groups).vertical, expected, `${label} diagnostics group spacing`);
+      for (let index = 1; index < groups.length; index += 1) {
+        const style = getComputedStyle(groups[index]);
+        check(approx(parseFloat(style.marginTop), expected) && approx(parseFloat(style.paddingTop), expected), `${label}: diagnostic group separation uses unified token`);
+      }
+    }
+    noHorizontalOverflow(card, label);
+    const topPills = qa(card, ".wa3-top-pill").filter((pill) => api.isVisible(pill));
+    for (const pill of topPills) {
+      const r = pill.getBoundingClientRect(); const row = pill.closest(".wa3-top-row").getBoundingClientRect();
+      check(r.left >= row.left - 1 && r.right <= row.right + 1, `${label}: top pill ${text(pill)} stays inside the top row`);
+    }
+  }
+  function assertConnectionPill(card, label, expectedState = "on") {
+    const pill = q(card, ".wa3-top-status"); const dot = pill && pill.querySelector(".wa3-status-dot"); const value = pill && pill.querySelector(".wa3-status-value");
+    const reference = qa(card, ".wa3-top-date-time .wa3-top-pill").find((item) => api.isVisible(item));
+    check(!!pill && !!dot && !!value && !!reference, `${label}: connection pill and neutral reference pill exist`);
+    if (!pill || !dot || !value || !reference) return;
+    const expectedText = { on: "Połączono", off: "rozłączono", unavailable: "niedostępny", unknown: "nieznany", missing: "brak połączenia" }[expectedState];
+    eq(text(value), expectedText, `${label}: connection status text`);
+    const ps = getComputedStyle(pill); const ds = getComputedStyle(dot); const vs = getComputedStyle(value); const rs = getComputedStyle(reference);
+    eq(pill.classList.contains("is-offline"), expectedState !== "on", `${label}: offline class matches status`);
+    check(approx(parseFloat(ps.height), 28), `${label}: pill height stays 28px`);
+    check(ps.paddingLeft === rs.paddingLeft && ps.paddingRight === rs.paddingRight, `${label}: pill padding matches other top pills`);
+    check(ps.borderRadius === rs.borderRadius, `${label}: pill radius matches other top pills`);
+    check(ps.borderTopWidth === rs.borderTopWidth && ps.borderTopStyle === rs.borderTopStyle, `${label}: pill border matches neutral top pill`);
+    check(colorsClose(ps.backgroundColor, rs.backgroundColor), `${label}: pill background stays neutral (${ps.backgroundColor})`);
+    check(!isGreenish(ps.backgroundColor), `${label}: pill background carries no green tint`);
+    const dotSize = parseFloat(ds.width);
+    check(approx(dotSize, parseFloat(ds.height)) && dotSize >= 4 && dotSize <= 6.2, `${label}: status dot stays a 4-6px circle`);
+    const dotRect = dot.getBoundingClientRect(); const valueRect = value.getBoundingClientRect();
+    const dotTextGap = valueRect.left - dotRect.right;
+    check(dotTextGap >= 4 && dotTextGap <= 6.5 && approx(dotTextGap, parseFloat(ps.gap), 0.8), `${label}: dot-to-text gap ${dotTextGap.toFixed(2)} matches pill gap`);
+    const pillBg = ps.backgroundColor; const textColor = vs.color;
+    if (expectedState === "on") {
+      check(isGreenish(ds.backgroundColor), `${label}: connected dot is green (${ds.backgroundColor})`);
+      check(colorsClose(textColor, rs.color), `${label}: connected label uses normal text colour (${textColor})`);
+      check(ps.fontWeight === rs.fontWeight, `${label}: connected label uses normal pill weight`);
+      check(!isGreenish(textColor), `${label}: connected label is not green`);
+      check(contrast(textColor, pillBg) >= 4.5, `${label}: connected label remains readable (${contrast(textColor, pillBg).toFixed(2)})`);
+    } else {
+      check(isReddish(ds.backgroundColor), `${label}: offline/error dot keeps error colour (${ds.backgroundColor})`);
+      check(isReddish(textColor), `${label}: offline/error label keeps error colour`);
+      check(contrast(textColor, pillBg) >= 4.5, `${label}: offline/error label remains readable (${contrast(textColor, pillBg).toFixed(2)})`);
+    }
+  }
+  async function fullScenarioConfig() {
+    return baseConfig({
+      name: "Rekuperacja",
+      sections: { diagnostics: true },
+      tiles: [
+        { id: "custom-co2", entity_key: "extsen_co2th_co2_dayzone", label: "CO₂ dzień", order: 1 },
+        { id: "custom-temp", entity_key: "extsen_th_temp_livingroom", label: "Temperatura salon", order: 2 },
+        { id: "custom-hum", entity_key: "extsen_th_humidity_livingroom", label: "Wilgotność salon", order: 3 },
+        { id: "custom-out", entity_key: "outdoor_temp", label: "Temperatura zewnętrzna", order: 4 },
+      ],
+    });
+  }
+  const fullSensorOptions = {
+    byKey: {
+      extsen_th_temp_livingroom: "21.4", extsen_th_humidity_livingroom: "48", extsen_th_temp_bathroom1: "23.1", extsen_th_humidity_bathroom1: "55",
+      extsen_th_temp_bathroom2: "22.7", extsen_th_humidity_bathroom2: "53", extsen_co2th_temp_dayzone: "22.2", extsen_co2th_humidity_dayzone: "46",
+      extsen_co2th_co2_dayzone: "790", extsen_co2th_temp_nightzone: "20.1", extsen_co2th_humidity_nightzone: "47", extsen_co2th_co2_nightzone: "850",
+    },
+  };
+
   async function run() {
     await group("initialization and navigation", async () => {
       api.applyTheme("default-light");
       const { card } = await fresh(baseConfig({ name: "Rekuperacja" }));
-      eq(window.WanasAdaptiveV3Card.version, "3.8.16", "public version");
+      eq(window.WanasAdaptiveV3Card.version, "3.8.17", "public version");
       eq(window.WanasAdaptiveV3Card.schemaVersion, 4, "public schema version");
-      eq(card.dataset.wa3Version, "3.8.16", "card version dataset");
+      eq(card.dataset.wa3Version, "3.8.17", "card version dataset");
       check(!!customElements.get("wanas-adaptive-v3-card") && !!customElements.get("wanas-adaptive-v3-card-editor"), "card and editor are registered");
       check(api.isVisible(q(card, ".wa3-top-row")) && qa(card, ".wa3-top-pill").length === 3, "status/date/time pills render");
       check(!!q(card, '[data-wa3-header-shortcut="cooler_mode"]') && !!q(card, '[data-wa3-header-shortcut="fireplace_mode"]'), "Cooling and Fireplace shortcuts render");
@@ -309,7 +471,7 @@
       eq(value("device-name"), "Wanas 355V XF (mock)", "device name from registry");
       eq(value("manufacturer"), "Wanas", "manufacturer from registry");
       eq(value("model"), "Display V2", "model from registry");
-      eq(value("card-version"), "3.8.16", "diagnostics card version");
+      eq(value("card-version"), "3.8.17", "diagnostics card version");
       eq(value("connection"), "Połączono", "connection status from entity");
       check(value("summary-message").includes("Komunikacja działa poprawnie"), "healthy diagnostics summary");
 
@@ -322,7 +484,7 @@
       check(api.isVisible(q(card, ".wa3-card")) && qa(card, ".wa3-status-tile").length === 6, "card remains rendered with unavailable/unknown/missing data");
       const filterTile = q(card, '[data-wa3-function="filter_wear_status"]');
       check(filterTile.classList.contains("wa3-status-tile") && /unavailable|unknown|missing/.test(filterTile.dataset.state || "") && text(filterTile).length > 0, "missing entity degrades to an unavailable tile");
-      check(q(card, ".wa3-diag-summary") && value("card-version") === "3.8.16", "diagnostics remains available after state degradation");
+      check(q(card, ".wa3-diag-summary") && value("card-version") === "3.8.17", "diagnostics remains available after state degradation");
       noHorizontalOverflow(card, "degraded data");
       eq(test.jsErrors.length + test.consoleErrors.length, 0, "degraded states do not produce runtime errors");
     });
@@ -387,6 +549,64 @@
           eq(test.jsErrors.length + test.consoleErrors.length + test.networkAttempts.length, 0, `${label}: no runtime, console or network errors`);
         }
       }
+    });
+
+
+    await group("visual: unified tile spacing and neutral connected status pill", async () => {
+      const widths = [360, 390, 640, 1440];
+      for (const themeName of ["default-light", "default-dark"]) {
+        for (const width of widths) {
+          cleanup(); api.applyTheme(themeName);
+          const { card } = await fresh(await fullScenarioConfig(), fullSensorOptions);
+          api.setStageWidth(width + 32); await api.waitFrames(3);
+          const label = `${themeName} ${width}px`;
+          assertUnifiedSpacing(card, `${label} main`);
+          assertConnectionPill(card, `${label} main`, "on");
+          await openSection(card, "settings");
+          assertUnifiedSpacing(card, `${label} settings`);
+          await openSection(card, "settings");
+          await openSection(card, "schedule");
+          assertUnifiedSpacing(card, `${label} schedule`);
+          await openSection(card, "schedule");
+          const summary = q(card, ".wa3-diag-summary");
+          if (summary) { summary.click(); await api.waitFrames(3); }
+          check(!!q(card, "[data-wa3-diag-panel]") && api.isVisible(q(card, "[data-wa3-diag-panel]")), `${label}: diagnostics panel opens for spacing check`);
+          assertUnifiedSpacing(card, `${label} diagnostics`);
+          eq(test.jsErrors.length + test.consoleErrors.length + test.networkAttempts.length, 0, `${label}: no runtime, console or network errors`);
+        }
+      }
+      for (const themeName of ["halcyon-v1152-modern-light", "halcyon-v1152-modern-dark", "halcyon-v1152-minimal-light", "halcyon-v1152-tactile-dark"]) {
+        cleanup(); api.applyTheme(themeName);
+        const { card } = await fresh(await fullScenarioConfig(), fullSensorOptions);
+        api.setStageWidth(422); await api.waitFrames(3);
+        const label = `${themeName.replace("halcyon-v1152-", "")} 390px`;
+        assertUnifiedSpacing(card, label);
+        assertConnectionPill(card, label, "on");
+        eq(test.jsErrors.length + test.consoleErrors.length + test.networkAttempts.length, 0, `${label}: no runtime, console or network errors`);
+      }
+      for (const themeName of ["default-light", "default-dark"]) {
+        for (const state of ["off", "unavailable", "unknown", "missing"]) {
+          cleanup(); api.applyTheme(themeName);
+          const options = state === "missing" ? { ...fullSensorOptions, removeByKey: { connection_status: true } } : { ...fullSensorOptions, byKey: { ...fullSensorOptions.byKey, connection_status: state } };
+          const { card } = await fresh(await fullScenarioConfig(), options);
+          api.setStageWidth(422); await api.waitFrames(3);
+          const label = `${themeName} 390px connection ${state}`;
+          assertUnifiedSpacing(card, label);
+          assertConnectionPill(card, label, state);
+          eq(test.jsErrors.length + test.consoleErrors.length + test.networkAttempts.length, 0, `${label}: no runtime, console or network errors`);
+        }
+      }
+      cleanup(); api.applyTheme("default-light");
+      const conditionOptions = { ...fullSensorOptions, byKey: { ...fullSensorOptions.byKey, connection_status: "off", extract_fan_error: "on" } };
+      const { card: conditionalCard } = await fresh(await fullScenarioConfig(), conditionOptions);
+      api.setStageWidth(422); await api.waitFrames(3);
+      check(!!q(conditionalCard, ".wa3-banner.warn") && !!q(conditionalCard, "[data-wa3-errors]"), "conditional offline banner and error section render");
+      assertUnifiedSpacing(conditionalCard, "conditional banner and errors 390px");
+      cleanup(); api.applyTheme("default-light");
+      const { card: reducedCard } = await fresh(baseConfig({ name: "Rekuperacja", sections: { diagnostics: false, extraSensors: false, customTiles: false } }));
+      api.setStageWidth(392); await api.waitFrames(3);
+      check(qa(reducedCard, ".wa3-status-tile").length === 6 && !q(reducedCard, "[data-wa3-extra-sensors]") && !q(reducedCard, "[data-wa3-custom-tiles]"), "conditionally hidden sections are absent");
+      assertUnifiedSpacing(reducedCard, "hidden sections 360px");
     });
 
     eq(test.jsErrors.length, 0, "no JavaScript errors during browser suite");

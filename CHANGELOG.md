@@ -2,6 +2,20 @@
 
 All notable changes to WANAS Adaptive Card are documented here.
 
+## [3.8.17] — 2027-01-01
+
+**Unified tile spacing and neutral connected status pill**
+
+### Fixed
+
+- **One spacing token for every tile grid and card section.** Added `--wa3-layout-gap: calc(8px * var(--halcyon-gap, 1))` on the card and wired telemetry, function, settings, custom, extra-sensor/error grids, diagnostic groups, section heads/bodies and top-level card sections to it. This removes the old mixed gaps: the telemetry `clamp(8px, 2.2cqw, 12px)` gap, the custom grid's `8px`/`6px` mismatch, extra-chip gaps of `6px`/`10px`, the `12px` telemetry bottom margin, the `10px` diagnostics margin, the `16px` schedule/settings head margins and the separate `10px`/`8px` section-head/body paddings. Adjacent tiles and sections now use predictable, equal horizontal and vertical gaps in standard HA light/dark and Halcyon themes, without changing tile dimensions, typography, colours or radii.
+- **Connected status pill matches the Power Outages pattern.** When the device is connected, the pill keeps the normal neutral surface, muted text colour and body font weight used by the other top pills; only the small status dot is green. Removed the full green background and green text override while keeping the existing 28px pill, padding, radius, 4-6px dot and dot-to-text gap. Offline, unavailable, unknown and missing states keep their existing messages, error colour dot/text and connection logic unchanged.
+
+### Compatibility
+
+- Card version: `3.8.17`.
+- No changes to `SCHEMA_VERSION = 4`, public custom elements/API, backend/integration, Modbus, entities, services, ventilation control, schedule logic or settings persistence.
+
 ## [3.8.16] — 2026-12-30
 
 **Independent-operation verification, focused tests and documentation**

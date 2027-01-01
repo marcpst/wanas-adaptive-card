@@ -47,7 +47,7 @@ def main() -> int:
                 errors = []
                 browser = getattr(playwright, browser_name).launch(headless=True)
                 try:
-                    page = browser.new_page(viewport={"width": 1000, "height": 1400})
+                    page = browser.new_page(viewport={"width": 1600, "height": 1400})
                     page.on("pageerror", lambda error: errors.append(f"pageerror: {error}"))
                     page.on("console", lambda message: errors.append(f"console: {message.text}") if message.type == "error" else None)
                     page.on("response", lambda response: errors.append(f"HTTP {response.status}: {response.url}") if response.status >= 400 else None)
